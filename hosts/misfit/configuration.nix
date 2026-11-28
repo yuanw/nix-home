@@ -854,7 +854,6 @@
   # declaring membership here merges with their definitions. Deliberately not
   # done for a user no module creates: `users.users.yuanw` is the lesson — an
   # account with isNormalUser/group unset fails the build.
-  users.users.radarr.extraGroups = [ "media" ];
   users.users.sonarr.extraGroups = [ "media" ];
 
   # Both servarr units hard-set UMask = "0022" (servarr/radarr.nix:96). With the
