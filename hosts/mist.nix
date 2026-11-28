@@ -174,7 +174,6 @@
         "Fresh Eyes" = 6480411697;
         "Keystroke Pro" = 1572206224;
       };
-      # taps = [ "homebrew/core" "homebrew/cask" ];
     };
     neru.enable = true;
     browsers = {
@@ -193,9 +192,7 @@
 
     };
     dev = {
-      #agda.enable = true;
       scheme.enable = true;
-      haskell.enable = false;
       python.enable = true;
     };
 
