@@ -133,6 +133,14 @@ let
       command = { "pi", "--session", rex.match.uuid },
     })
 
+    -- Trust agy's OSC 7577 program-resume hook (`agy --conversation <uuid>`,
+    -- wired in modules/coding-agents/antigravity-cli.nix). Omitting `flags`
+    -- matches pi/codex/opencode so launch flags like `--model` or `-c` don't
+    -- block resume.
+    rex.set("resume.trust.agy", {
+      command = { "agy", "--conversation", rex.match.uuid },
+    })
+
     rex.bind(${builtins.toJSON cfg.pickerKey}, "rex_project_picker")
     rex.bind(${builtins.toJSON cfg.sessionPickerKey}, "session.switch")
     rex.bind(${builtins.toJSON cfg.splitDownKey}, "pane.split.down")

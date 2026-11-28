@@ -6,6 +6,77 @@
 }:
 let
   cfg = config.modules.antigravity-cli;
+
+  psBin = if pkgs.stdenv.hostPlatform.isDarwin then "/bin/ps" else "${pkgs.procps}/bin/ps";
+
+  # Emits an OSC 7577 program-resume report (`agy --conversation <uuid>`) on
+  # behalf of the owning `agy` process so Rex can restore the exact conversation
+  # after a server restart. No-op outside Rex (`OSC7577_TOKEN` unset) or without
+  # a controlling terminal (e.g. `agy acp`). Paired with `resume.trust.agy` in
+  # modules/terminal-multiplexer/rex.nix.
+  rexResumeHook = pkgs.writeShellApplication {
+    name = "agy-rex-resume";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''
+      # agy expects valid JSON on stdout from every hook invocation.
+      trap 'printf "{}\n"; exit 0' EXIT
+
+      token="''${OSC7577_TOKEN:-}"
+      if [ -z "$token" ]; then
+        exit 0
+      fi
+
+      conv_id="$(jq -r '.conversationId // empty' 2>/dev/null || true)"
+      if [ -z "$conv_id" ]; then
+        exit 0
+      fi
+
+      # Hooks run under `sh -c`, so walk up ppid to find the owning `agy` PID.
+      agy_pid=""
+      pid="$$"
+      for _ in 1 2 3 4 5 6 7 8; do
+        ppid="$(${psBin} -o ppid= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
+        if [ -z "$ppid" ] || [ "$ppid" -le 1 ] 2>/dev/null; then
+          break
+        fi
+        comm="$(${psBin} -o comm= -p "$ppid" 2>/dev/null || true)"
+        comm="''${comm#"''${comm%%[![:space:]]*}"}"
+        comm="''${comm%"''${comm##*[![:space:]]}"}"
+        if [ "''${comm##*/}" = "agy" ]; then
+          agy_pid="$ppid"
+          break
+        fi
+        pid="$ppid"
+      done
+
+      if [ -z "$agy_pid" ]; then
+        exit 0
+      fi
+
+      # argv = ["agy", "--conversation", conv_id]
+      # "agy" -> YWd5, "--conversation" -> LS1jb252ZXJzYXRpb24=
+      conv_b64="$(printf '%s' "$conv_id" | base64 | tr -d '\r\n')"
+      now="$(date +%s)"
+      body="pid=''${agy_pid}:time=''${now}:argv=YWd5,LS1jb252ZXJzYXRpb24=,''${conv_b64}"
+
+      # printf is a bash builtin, keeping the token out of process arguments.
+      mac="$(printf '%s:%s' "$body" "$token" | sha256sum | cut -c1-64)"
+
+      # \033\134 is ST (ESC \), written in octal to avoid SC1003 on \\'.
+      ( printf '\033]7577;%s:mac=%s\033\134' "$body" "$mac" >/dev/tty ) 2>/dev/null || true
+    '';
+  };
+
+  rexResumeHandler = [
+    {
+      type = "command";
+      command = lib.getExe rexResumeHook;
+      timeout = 5;
+    }
+  ];
 in
 {
   options.modules.antigravity-cli = {
@@ -28,6 +99,15 @@ in
       # MCP -> ~/.gemini/config/mcp_config.json).
       programs.agent-bundle = {
         tools = [ "antigravity" ];
+      };
+
+      home.file.".gemini/config/hooks.json" = lib.mkIf config.modules.rex.enable {
+        text = builtins.toJSON {
+          rex-resume = {
+            SessionStart = rexResumeHandler;
+            PreInvocation = rexResumeHandler;
+          };
+        };
       };
     };
   };
