@@ -131,7 +131,24 @@
   # (base.en is 142 MB, small.en 466 MB; whisper.cpp reads it with -m, and a
   # .bin outside the Nix store is not GC'd, so name it here once it is down).
   modules = {
-    betterdisplay.enable = true;
+    betterdisplay = {
+      enable = true;
+      displays = {
+        "BenQ RD280U" = {
+          main = true;
+          resolution = "1920x1280";
+          hiDPI = true;
+          rotation = 0;
+          placement = "0x0";
+        };
+        "LG HDR 4K" = {
+          resolution = "1080x1920";
+          hiDPI = true;
+          rotation = 90;
+          placement = "-1080x0";
+        };
+      };
+    };
     rex.enable = true;
     h.enable = true;
     _1password.enable = true;

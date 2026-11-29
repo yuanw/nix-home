@@ -50,10 +50,16 @@ let
   # valid for the machine whose displays it was generated on. A host that sets
   # workspaceMonitors gets its own per-workspace assignments layered on top of
   # the template's workspaces; unset, the template is used as-is.
+  #
+  # With syncDisplays enabled (the default), specificDisplay entries can omit
+  # `uuid` and name only the monitor: omniwm-sync-displays resolves live
+  # (name -> UUID) pairs from betterdisplaycli / omniwmctl on this machine,
+  # caches them in ~/.local/state/omniwm/display-uuids.json, and patches both
+  # [[workspaces]] and [[routing.arrangements]] in ~/.config/omniwm/settings.toml.
   monitorAssignment =
     a:
-    if a.type == "main" then
-      { type = "main"; }
+    if a.type != "specificDisplay" then
+      { type = a.type; }
     else
       {
         type = "specificDisplay";
@@ -62,6 +68,148 @@ let
           name = a.name;
         };
       };
+
+  bdEnabled = config.modules.betterdisplay.enable or false;
+  bdCli = if bdEnabled then "${config.modules.betterdisplay.cliPackage}/bin/betterdisplaycli" else "";
+  bdLayout =
+    if bdEnabled && config.modules.betterdisplay.layoutScript != null then
+      "${config.modules.betterdisplay.layoutScript}/bin/betterdisplay-apply-layout"
+    else
+      "";
+
+  syncDisplays = pkgs.writeShellApplication {
+    name = "omniwm-sync-displays";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.diffutils
+      pkgs.jq
+      pkgs.yq-go
+    ];
+    text = ''
+      restart=1
+      apply_layout=0
+      for arg in "$@"; do
+        case "$arg" in
+          --no-restart) restart=0 ;;
+          --apply-layout) apply_layout=1 ;;
+          *)
+            echo "usage: omniwm-sync-displays [--no-restart] [--apply-layout]" >&2
+            exit 2
+            ;;
+        esac
+      done
+
+      SETTINGS="''${OMNIWM_SETTINGS:-${config.my.homeDirectory}/.config/omniwm/settings.toml}"
+      CACHE="''${OMNIWM_DISPLAY_CACHE:-${config.my.homeDirectory}/.local/state/omniwm/display-uuids.json}"
+      BD="''${BETTERDISPLAYCLI:-${bdCli}}"
+      BD_LAYOUT="''${BETTERDISPLAY_APPLY_LAYOUT:-${bdLayout}}"
+      OMNIWMCTL="''${OMNIWMCTL:-${pkgs.omniwm}/bin/omniwmctl}"
+
+      state_dir="$(dirname "$CACHE")"
+      mkdir -p "$state_dir"
+      LOCK_DIR="$state_dir/.sync-displays.lock"
+      acquired=0
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        if mkdir "$LOCK_DIR" 2>/dev/null; then
+          acquired=1
+          break
+        fi
+        sleep 0.2
+      done
+      if [ "$acquired" != "1" ]; then
+        exit 0
+      fi
+
+      MAP_TMP="$(mktemp)"
+      OUT_TMP="$(mktemp)"
+      CACHE_TMP="$(mktemp)"
+      cleanup() {
+        rm -f "$MAP_TMP" "$OUT_TMP" "$CACHE_TMP"
+        rmdir "$LOCK_DIR" 2>/dev/null || true
+      }
+      trap cleanup EXIT
+
+      if [ "$apply_layout" = "1" ] && [ -n "$BD_LAYOUT" ] && [ -x "$BD_LAYOUT" ]; then
+        "$BD_LAYOUT" || true
+      fi
+
+      cached_map='{}'
+      if [ -f "$CACHE" ]; then
+        cached_map="$(jq -c 'if type == "object" then . else {} end' "$CACHE" 2>/dev/null || echo '{}')"
+      fi
+
+      # Collect live (name -> UUID) pairs from BetterDisplay first, then OmniWM.
+      # BetterDisplay outputs comma-separated JSON objects without outer brackets.
+      bd_map='{}'
+      if [ -n "$BD" ] && [ -x "$BD" ]; then
+        raw_bd="$("$BD" get -identifiers 2>/dev/null || true)"
+        if [ -n "$raw_bd" ]; then
+          bd_map="$(printf '[%s]\n' "$raw_bd" | jq -c '
+            [ .[]
+              | select((.deviceType == "Display" or .deviceType == "VirtualScreen") and (.UUID // "") != "")
+              | .UUID as $u
+              | [ .name, .originalName, .productName ]
+              | map(select(. != null and . != "") | { (.): $u })
+              | add // {}
+            ] | add // {}
+          ' 2>/dev/null || echo '{}')"
+        fi
+      fi
+
+      omni_map='{}'
+      if [ -n "$OMNIWMCTL" ] && [ -x "$OMNIWMCTL" ]; then
+        raw_omni="$("$OMNIWMCTL" query displays --format json 2>/dev/null || true)"
+        if [ -n "$raw_omni" ]; then
+          omni_map="$(jq -c '
+            [ (.result.payload.displays // [])[]
+              | select((.name // "") != "" and (.uuid // "") != "")
+              | { (.name): .uuid }
+            ] | add // {}
+          ' <<<"$raw_omni" 2>/dev/null || echo '{}')"
+        fi
+      fi
+
+      merged_map="$(jq -n -S --argjson c "$cached_map" --argjson b "$bd_map" --argjson o "$omni_map" '$c * $b * $o')"
+      printf '%s\n' "$merged_map" > "$CACHE_TMP"
+      if [ ! -f "$CACHE" ] || ! cmp -s "$CACHE_TMP" "$CACHE"; then
+        mv -f "$CACHE_TMP" "$CACHE"
+      fi
+
+      if [ ! -f "$SETTINGS" ] || [ "$merged_map" = "{}" ]; then
+        exit 0
+      fi
+
+      printf '%s\n' "$merged_map" > "$MAP_TMP"
+      cp "$SETTINGS" "$OUT_TMP"
+
+      # shellcheck disable=SC2016 # $m is a yq variable, not a shell expansion
+      if ! MAP_FILE="$MAP_TMP" yq -i -p toml -o toml -P '
+        load(strenv(MAP_FILE)) as $m |
+        with(.workspaces[] | select(.monitorAssignment.type == "specificDisplay") | .monitorAssignment.output;
+          with(select($m[.name] != null); .displayUUID = $m[.name])
+        ) |
+        with(.routing.arrangements[]?.monitors[]?;
+          with(select($m[.monitorName] != null); .monitorDisplayUUID = $m[.monitorName])
+        )
+      ' "$OUT_TMP"; then
+        echo "omniwm-sync-displays: yq patch failed, leaving $SETTINGS untouched" >&2
+        exit 1
+      fi
+
+      if ! yq -p toml -o json '.' "$OUT_TMP" >/dev/null; then
+        echo "omniwm-sync-displays: patched TOML failed validation, leaving $SETTINGS untouched" >&2
+        exit 1
+      fi
+
+      if ! cmp -s "$OUT_TMP" "$SETTINGS"; then
+        chmod u+rw "$OUT_TMP"
+        mv -f "$OUT_TMP" "$SETTINGS"
+        if [ "$restart" = "1" ]; then
+          /bin/launchctl kickstart -k "gui/$(id -u)/org.nixos.omniwm" || true
+        fi
+      fi
+    '';
+  };
 
   finalSettings =
     if
@@ -169,6 +317,17 @@ in
       description = "Seconds between GitHub inbox refreshes.";
     };
 
+    syncDisplays = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Resolve display names to this Mac's live UUIDs via betterdisplaycli /
+        omniwmctl, cache them in ~/.local/state/omniwm/display-uuids.json, and
+        patch ~/.config/omniwm/settings.toml on switch and on display-changed
+        events. Lets `workspaceMonitors` omit per-host UUIDs.
+      '';
+    };
+
     workspaceMonitors = lib.mkOption {
       type = lib.types.nullOr (
         lib.types.listOf (
@@ -177,6 +336,8 @@ in
               type = lib.mkOption {
                 type = lib.types.enum [
                   "main"
+                  "secondary"
+                  "tertiary"
                   "specificDisplay"
                 ];
                 default = "main";
@@ -184,19 +345,19 @@ in
               name = lib.mkOption {
                 type = lib.types.str;
                 default = "";
-                description = "Display name as OmniWM reports it, e.g. \"BenQ RD280U\".";
+                description = "Display name as reported by BetterDisplay / OmniWM, e.g. \"BenQ RD280U\".";
               };
               uuid = lib.mkOption {
                 type = lib.types.str;
                 default = "";
-                description = "Display UUID from `omniwmctl query displays --fields uuid`.";
+                description = "Optional static display UUID fallback. Leave empty when `syncDisplays` is enabled to resolve live UUIDs by name on each host.";
               };
             };
           }
         )
       );
       default = null;
-      description = "Per-workspace monitor assignment, in settings.toml template order. Null keeps the template's own displayUUID assignments (valid only for the host it was generated on).";
+      description = "Per-workspace monitor assignment, in settings.toml template order. Null keeps the template's assignments (whose UUIDs are still rewritten to this host's live UUIDs when `syncDisplays` is enabled).";
     };
   };
 
@@ -215,52 +376,70 @@ in
       {
         assertion =
           cfg.workspaceMonitors == null
-          || lib.all (a: a.type == "main" || (a.name != "" && a.uuid != "")) cfg.workspaceMonitors;
-        message = "modules.wm.omniwm.workspaceMonitors entries with type \"specificDisplay\" need name and uuid (see `omniwmctl query displays --fields name,uuid`).";
+          || lib.all (
+            a: a.type != "specificDisplay" || (a.name != "" && (cfg.syncDisplays || a.uuid != ""))
+          ) cfg.workspaceMonitors;
+        message = "modules.wm.omniwm.workspaceMonitors entries with type \"specificDisplay\" need `name` (and `uuid` when `syncDisplays` is disabled).";
       }
     ];
 
-    home-manager.users.${username} = {
-      home.packages = launcher.packages ++ [
-        pkgs.omniwm
-        focusApp
-      ];
+    home-manager.users.${username} =
+      hm@{ ... }:
+      {
+        home.packages =
+          launcher.packages
+          ++ [
+            pkgs.omniwm
+            focusApp
+          ]
+          ++ lib.optional cfg.syncDisplays syncDisplays;
 
-      # The GitHub inbox button, ported from modules/wm/sketchybar/plugins/github.sh
-      # (see modules/wm/omniwm/widgets/github). It reads what the
-      # omniwm-github-inbox agent publishes, so there is no token to give OmniWM
-      # and no host to allow -- gh still does the auth, as it did for sketchybar.
-      # The top-level shell/widgets folder serves every profile; add it to a lane
-      # in Settings > Styles & Widgets > Bar.
-      xdg.configFile."omniwm/shell/widgets/github".source = ./omniwm/widgets/github;
+        # Runs immediately after mergetools writes settings.toml so this host's
+        # live/cached display UUIDs land in settings.toml before postActivation
+        # kickstarts OmniWM.
+        home.activation.omniwm-sync-displays = lib.mkIf cfg.syncDisplays (
+          hm.config.lib.dag.entryAfter [ "omniwm-settings" ] ''
+            if [ -z "''${DRY_RUN:-}" ]; then
+              "${syncDisplays}/bin/omniwm-sync-displays" --no-restart || true
+            fi
+          ''
+        );
 
-      # OmniWM owns this file: its Settings window rewrites settings.toml, so the
-      # path has to be a regular file OmniWM can write, not a symlink back to the
-      # store that the next switch clobbers (force re-linked the template and the
-      # GUI edits made since were simply gone). mergetools merges the document
-      # below into whatever is there instead: the keys we declare win, keys only
-      # OmniWM writes (new schema keys after an upgrade, state it adds) survive,
-      # and a symlinked or read-only target is materialised to a writable file.
-      # Backups land next to the target as settings.toml.backup.<ts> and
-      # ~/.config/omniwm/.settings.toml.nix-managed shows what Nix forces.
-      #
-      # The template stays the whole document -- see the comment at its top.
-      mergetools.omniwm-settings = {
-        target = "${config.my.homeDirectory}/.config/omniwm/settings.toml";
-        format = "toml";
-        force = true;
-        settings = finalSettings;
+        # The GitHub inbox button, ported from modules/wm/sketchybar/plugins/github.sh
+        # (see modules/wm/omniwm/widgets/github). It reads what the
+        # omniwm-github-inbox agent publishes, so there is no token to give OmniWM
+        # and no host to allow -- gh still does the auth, as it did for sketchybar.
+        # The top-level shell/widgets folder serves every profile; add it to a lane
+        # in Settings > Styles & Widgets > Bar.
+        xdg.configFile."omniwm/shell/widgets/github".source = ./omniwm/widgets/github;
+
+        # OmniWM owns this file: its Settings window rewrites settings.toml, so the
+        # path has to be a regular file OmniWM can write, not a symlink back to the
+        # store that the next switch clobbers (force re-linked the template and the
+        # GUI edits made since were simply gone). mergetools merges the document
+        # below into whatever is there instead: the keys we declare win, keys only
+        # OmniWM writes (new schema keys after an upgrade, state it adds) survive,
+        # and a symlinked or read-only target is materialised to a writable file.
+        # Backups land next to the target as settings.toml.backup.<ts> and
+        # ~/.config/omniwm/.settings.toml.nix-managed shows what Nix forces.
+        #
+        # The template stays the whole document -- see the comment at its top.
+        mergetools.omniwm-settings = {
+          target = "${config.my.homeDirectory}/.config/omniwm/settings.toml";
+          format = "toml";
+          force = true;
+          settings = finalSettings;
+        };
+
+        # Same approach for the shell profile lanes (the bar): OmniWM rewrites
+        # this file too, so merge in place instead of symlinking.
+        mergetools.omniwm-shell = {
+          target = "${config.my.homeDirectory}/.config/omniwm/shell/shell.toml";
+          format = "toml";
+          force = true;
+          settings = builtins.fromTOML (builtins.readFile ./omniwm/shell.toml);
+        };
       };
-
-      # Same approach for the shell profile lanes (the bar): OmniWM rewrites
-      # this file too, so merge in place instead of symlinking.
-      mergetools.omniwm-shell = {
-        target = "${config.my.homeDirectory}/.config/omniwm/shell/shell.toml";
-        format = "toml";
-        force = true;
-        settings = builtins.fromTOML (builtins.readFile ./omniwm/shell.toml);
-      };
-    };
 
     services.skhd = {
       enable = true;
@@ -331,6 +510,28 @@ in
         KeepAlive = true;
         StandardOutPath = "/tmp/omniwm.log";
         StandardErrorPath = "/tmp/omniwm.err.log";
+      };
+    };
+
+    # Watch OmniWM's display-changed events so plugging in a monitor enforces
+    # any declared BetterDisplay layout and learns/syncs that display's UUID
+    # into settings.toml automatically (restarting OmniWM only if a UUID changed).
+    launchd.user.agents.omniwm-display-sync = lib.mkIf cfg.syncDisplays {
+      serviceConfig = {
+        ProgramArguments = [
+          "${pkgs.omniwm}/bin/omniwmctl"
+          "watch"
+          "display-changed"
+          "--no-send-initial"
+          "--reconnect"
+          "--exec"
+          "${syncDisplays}/bin/omniwm-sync-displays"
+          "--apply-layout"
+        ];
+        RunAtLoad = true;
+        KeepAlive = true;
+        StandardOutPath = "/tmp/omniwm-display-sync.log";
+        StandardErrorPath = "/tmp/omniwm-display-sync.log";
       };
     };
 
