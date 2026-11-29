@@ -77,6 +77,13 @@
       url = "github:cursor/plugins";
       flake = false;
     };
+    # Standalone mirror of cursor/plugins/pstack with generated Antigravity
+    # plugin tree (harness/pstack/antigravity), linked via agent-bundle's
+    # `plugins` option in modules/coding-agents/antigravity-cli.nix.
+    pstack-all = {
+      url = "github:qiwihui/pstack-all";
+      flake = false;
+    };
 
     # Fork: adds the upstream skills to the open-code-review package.
     llm-agents.url = "github:numtide/llm-agents.nix";

@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795813120,
-        "narHash": "sha256-sJUWXCoXzoXjJ5AwMAsVNgADL8iJDqY5dJe/vm7DsFQ=",
+        "lastModified": 1795916485,
+        "narHash": "sha256-rcgeSJBDjLArzajv8VAnfzPgKQj7tPCjT7PwCQkqtP8=",
         "owner": "yuanw",
         "repo": "agent-bundle",
-        "rev": "72edd3fd426a6e68249324dd27bc8b12728351e2",
+        "rev": "7ea46c46e9545048bdcc4e48757f4167c51a5264",
         "type": "github"
       },
       "original": {
@@ -1813,6 +1813,22 @@
         "type": "github"
       }
     },
+    "pstack-all": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795578796,
+        "narHash": "sha256-f5FNGTWbzO0UM7tC8+6axQwkbtyo5XbIVbJt6X535ms=",
+        "owner": "qiwihui",
+        "repo": "pstack-all",
+        "rev": "da1ea79e94e6ec81ece729c11ce2a922e5a98a11",
+        "type": "github"
+      },
+      "original": {
+        "owner": "qiwihui",
+        "repo": "pstack-all",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -1859,6 +1875,7 @@
         "pi": "pi",
         "pi-flake": "pi-flake",
         "preservation": "preservation",
+        "pstack-all": "pstack-all",
         "treefmt-nix": "treefmt-nix_8",
         "vicinae": "vicinae",
         "vicinae-extensions": "vicinae-extensions"

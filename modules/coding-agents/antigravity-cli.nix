@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -87,6 +88,14 @@ in
       default = pkgs.llm-agents.antigravity-cli;
       description = "Which antigravity-cli package to use; provides the `agy` command.";
     };
+
+    plugins = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.nullOr lib.types.path);
+      default = {
+        pstack = inputs.pstack-all + /harness/pstack/antigravity;
+      };
+      description = "Antigravity plugin directories linked into ~/.gemini/config/plugins/<name> via agent-bundle. Set an entry to null to omit it.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -96,9 +105,13 @@ in
       # The prompt set is rendered into every enabled tool's skills dir by
       # agent-bundle (see modules/coding-agents/pi). antigravity-cli
       # contributes its own tools entry (skills -> ~/.gemini/config/skills,
-      # MCP -> ~/.gemini/config/mcp_config.json).
+      # plugins -> ~/.gemini/config/plugins, MCP -> ~/.gemini/config/mcp_config.json).
       programs.agent-bundle = {
         tools = [ "antigravity" ];
+        plugins = lib.mapAttrsToList (name: source: {
+          inherit name source;
+          pluginDirs = [ ".gemini/config/plugins" ];
+        }) (lib.filterAttrs (_: v: v != null) cfg.plugins);
       };
 
       home.file.".gemini/config/hooks.json" = lib.mkIf config.modules.rex.enable {
