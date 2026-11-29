@@ -145,7 +145,10 @@
           resolution = "1080x1920";
           hiDPI = true;
           rotation = 90;
-          placement = "-1080x0";
+          # Corner-only staircase placement (bottom-left of 1920x1280 BenQ at 0x0)
+          # per OmniWM's multi-monitor guide so inactive windows don't bleed across
+          # a shared edge; logical left/right order lives in routingMonitors below.
+          placement = "-1080x1280";
         };
       };
     };
@@ -248,7 +251,75 @@
     wm = {
       # OmniWM trial. Revert with yabai.enable = true and
       # yabai.enableJankyborders = true (the two cannot both be on).
-      omniwm.enable = true;
+      omniwm = {
+        enable = true;
+        # Two-monitor Mac mini desk topology (LG left, BenQ right); UUIDs are
+        # resolved automatically by omniwm-sync-displays.
+        routingMonitors = [
+          {
+            name = "LG HDR 4K";
+            gridColumn = 0;
+            gridRow = 0;
+          }
+          {
+            name = "BenQ RD280U";
+            gridColumn = 1;
+            gridRow = 0;
+          }
+        ];
+        workspaceMonitors = [
+          {
+            type = "specificDisplay";
+            name = "BenQ RD280U";
+          } # 1
+          {
+            type = "specificDisplay";
+            name = "BenQ RD280U";
+          } # 2
+          {
+            type = "specificDisplay";
+            name = "BenQ RD280U";
+          } # 3
+          {
+            type = "specificDisplay";
+            name = "LG HDR 4K";
+          } # 4
+          {
+            type = "specificDisplay";
+            name = "LG HDR 4K";
+          } # 5
+          {
+            type = "specificDisplay";
+            name = "LG HDR 4K";
+          } # 6
+          {
+            type = "specificDisplay";
+            name = "LG HDR 4K";
+          } # 7
+          {
+            type = "specificDisplay";
+            name = "LG HDR 4K";
+          } # 8
+          {
+            type = "specificDisplay";
+            name = "LG HDR 4K";
+          } # 9
+        ];
+        extraAppRules = [
+          {
+            id = "9E5F0D5B-B984-4863-ADBD-131BCEE99FE3";
+            bundleId = "org.nixos.librewolf";
+            assignToWorkspace = "6";
+            layout = "tile";
+          }
+          {
+            id = "A4D7196F-00E7-422C-85DF-0EB4D458051F";
+            bundleId = "org.gnu.Emacs";
+            assignToWorkspace = "2";
+            layout = "tile";
+          }
+        ];
+      };
     };
   };
 }

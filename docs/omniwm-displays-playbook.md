@@ -182,7 +182,8 @@ Because OmniWM routes apps to **workspaces** and pins **workspaces** to **displa
 With the app open:
 
 ```bash
-omniwmctl query windows --fields id,pid,app,bundle-id,workspace,display,mode,layout-reason --format table
+omniwmctl query windows --format json \
+  | jq -r '.result.payload.windows[] | [.id, .app.name, .app.bundleId, .workspace.rawName, .display.name, .mode] | @tsv'
 ```
 
 Or without launching OmniWM queries:
