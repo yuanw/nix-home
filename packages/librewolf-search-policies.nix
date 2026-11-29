@@ -18,6 +18,14 @@
         IconURL = "https://nixos.org/favicon.png";
         Alias = "np";
       }
+      {
+        Name = "GitHub Nix Code";
+        Description = "GitHub Nix Code Search";
+        URLTemplate = "https://github.com/search?q={searchTerms}+language%3ANix&type=code";
+        Method = "GET";
+        IconURL = "https://github.com/favicon.ico";
+        Alias = "gn";
+      }
     ];
     # https://github.com/nix-community/home-manager/blob/master/modules/programs/firefox/profiles/search.nix#L212
     Remove = [
