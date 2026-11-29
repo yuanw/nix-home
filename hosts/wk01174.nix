@@ -47,7 +47,6 @@
     ];
   };
   environment.casks = with inputs'.nix-casks.packages; [
-    betterdisplay
     ungoogled-chromium
     slack
     vlc
@@ -57,6 +56,7 @@
     #   enable = true;
     #   supportLocalVirtualBuilder = true;
     # };
+    betterdisplay.enable = true;
     rex.enable = true;
     h.enable = true;
     cursor.enable = true;

@@ -22,7 +22,6 @@
   # rebuilt the 9.3 DMG in place, so the pinned hash can never match (still
   # broken upstream).  For Racket use pkgs.racket / modules.dev.racket instead.
   environment.casks = with inputs'.nix-casks.packages; [
-    betterdisplay
     godot
     vlc
     brave-browser
@@ -132,6 +131,7 @@
   # (base.en is 142 MB, small.en 466 MB; whisper.cpp reads it with -m, and a
   # .bin outside the Nix store is not GC'd, so name it here once it is down).
   modules = {
+    betterdisplay.enable = true;
     rex.enable = true;
     h.enable = true;
     _1password.enable = true;

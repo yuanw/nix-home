@@ -63,6 +63,7 @@
       ./wm/xmonad.nix
     ];
     darwin.imports = [
+      ./betterdisplay.nix
       ./launchd.nix
       ./browsers/librewolf-darwin.nix
       ./browsers/browser-cli-darwin.nix

@@ -5,7 +5,6 @@
   environment.loginItems = {
     enable = true;
     items = [
-      "/Applications/Nix Casks/BetterDisplay.app"
       "/Applications/Fresh Eyes.app"
     ];
   };
