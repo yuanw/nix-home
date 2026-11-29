@@ -109,7 +109,8 @@ let
         backend = "acp:stub";
         provider = "agent-cat";
       };
-    };
+    }
+    // cfg.extraEngines;
 
     models = {
       dgx-spark-local = {
@@ -124,7 +125,8 @@ let
           { exact = "stub-default"; }
         ];
       };
-    };
+    }
+    // cfg.extraModels;
 
     personas = {
       dgx-spark = {
@@ -137,7 +139,11 @@ let
         models = [ "stub-default" ];
         profiles = mkProfileSet "stub-default";
       };
-    };
+    }
+    // cfg.extraPersonas;
+  }
+  // lib.optionalAttrs (cfg.extraSecrets != { }) {
+    secrets = cfg.extraSecrets;
   };
 
   yamlFormat = pkgs.formats.yaml { };
@@ -213,6 +219,60 @@ in
       description = "Default version-2 routing persona when localModel is enabled.";
     };
 
+    extraSecrets = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+      default = { };
+      example = lib.literalExpression ''
+        {
+          openrouter.env = "OPENROUTER_API_KEY";
+        }
+      '';
+      description = ''
+        Additional top-level `secrets` entries merged into the generated
+        version-2 routing.yaml (environment-variable references only; never raw
+        secret values).
+      '';
+    };
+
+    extraEngines = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+      default = { };
+      description = ''
+        Additional `engines` entries merged into the generated version-2
+        routing.yaml (for example OpenRouter via pi-acp or Cursor via
+        cursor-agent-acp).
+      '';
+    };
+
+    extraModels = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+      default = { };
+      description = ''
+        Additional `models` entries merged into the generated version-2
+        routing.yaml.
+      '';
+    };
+
+    extraPersonas = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+      default = { };
+      description = ''
+        Additional `personas` entries merged into the generated version-2
+        routing.yaml (selectable via `--persona NAME`, `AGENT_CAT_PERSONA`, or
+        a project `.agent-cat/routing.yaml`).
+      '';
+    };
+
+    extraPackages = lib.mkOption {
+      type = lib.types.listOf lib.types.package;
+      default = [ ];
+      example = lib.literalExpression "[ pkgs.cursor-agent-acp ]";
+      description = ''
+        Extra packages (such as additional ACP adapters) added to home.packages
+        alongside agentic-run, wf, and acpAdapter.
+      '';
+    };
+
     stateDir = lib.mkOption {
       type = lib.types.addCheck lib.types.str (p: lib.hasPrefix "/" p);
       default = "${home}/.pi/agent/agent-cat";
@@ -280,7 +340,8 @@ in
           cfg.runner
           wf
           cfg.acpAdapter
-        ];
+        ]
+        ++ cfg.extraPackages;
 
         # Installed as a private regular file (mode 0600, dir 0700) rather than a
         # world-readable store symlink, matching agent-cat's routing.yaml policy.
