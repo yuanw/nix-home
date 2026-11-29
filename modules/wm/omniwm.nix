@@ -211,23 +211,95 @@ let
     '';
   };
 
-  finalSettings =
-    if
-      cfg.workspaceMonitors == null
-      || builtins.length cfg.workspaceMonitors != builtins.length wmSettings.workspaces
-    then
-      wmSettings
+  cleanAppRule =
+    rule:
+    lib.filterAttrs (_: v: v != null) {
+      inherit (rule)
+        id
+        bundleId
+        appNameSubstring
+        titleSubstring
+        titleRegex
+        axRole
+        axSubrole
+        layout
+        assignToWorkspace
+        initialContainerPrimarySpan
+        minWidth
+        minHeight
+        ;
+    };
+
+  extraRuleIds = map (r: r.id) cfg.extraAppRules;
+  # Plain bundleId rules (no title/substring/AX matchers) override the template's
+  # matching bundleId rule so a host can reassign an app to a different workspace
+  # without leaving a conflicting duplicate behind.
+  extraPlainBundleIds = map (r: r.bundleId) (
+    builtins.filter (
+      r:
+      (r.bundleId or "") != ""
+      && r.appNameSubstring == null
+      && r.titleSubstring == null
+      && r.titleRegex == null
+      && r.axRole == null
+      && r.axSubrole == null
+    ) cfg.extraAppRules
+  );
+
+  mergedAppRules =
+    if cfg.extraAppRules == [ ] then
+      wmSettings.appRules
     else
-      wmSettings
-      // {
-        workspaces = map (
-          i:
-          builtins.elemAt wmSettings.workspaces i
-          // {
-            monitorAssignment = monitorAssignment (builtins.elemAt cfg.workspaceMonitors i);
+      (builtins.filter (
+        r:
+        !(builtins.elem (r.id or "") extraRuleIds)
+        && !(
+          (r.bundleId or "") != ""
+          && builtins.elem r.bundleId extraPlainBundleIds
+          && !(r ? appNameSubstring)
+          && !(r ? titleSubstring)
+          && !(r ? titleRegex)
+          && !(r ? axRole)
+          && !(r ? axSubrole)
+        )
+      ) wmSettings.appRules)
+      ++ (map cleanAppRule cfg.extraAppRules);
+
+  finalSettings =
+    wmSettings
+    //
+      lib.optionalAttrs
+        (
+          cfg.workspaceMonitors != null
+          && builtins.length cfg.workspaceMonitors == builtins.length wmSettings.workspaces
+        )
+        {
+          workspaces = map (
+            i:
+            builtins.elemAt wmSettings.workspaces i
+            // {
+              monitorAssignment = monitorAssignment (builtins.elemAt cfg.workspaceMonitors i);
+            }
+          ) (builtins.genList (i: i) (builtins.length wmSettings.workspaces));
+        }
+    // lib.optionalAttrs (cfg.routingMonitors != null) {
+      routing = wmSettings.routing // {
+        arrangements = [
+          {
+            id = (builtins.head wmSettings.routing.arrangements).id;
+            monitors = map (m: {
+              gridColumn = m.gridColumn;
+              gridRow = m.gridRow;
+              monitorDisplayUUID = m.uuid;
+              monitorName = m.name;
+            }) cfg.routingMonitors;
           }
-        ) (builtins.genList (i: i) (builtins.length wmSettings.workspaces));
+        ];
       };
+    }
+    // lib.optionalAttrs (cfg.extraAppRules != [ ]) {
+      appRules = mergedAppRules;
+    };
 
   # The workspace trio modules/wm/skhdrc had: focus, send, send and follow, for
   # each workspace the settings template declares. omniwmctl takes the 1-based
@@ -359,6 +431,112 @@ in
       default = null;
       description = "Per-workspace monitor assignment, in settings.toml template order. Null keeps the template's assignments (whose UUIDs are still rewritten to this host's live UUIDs when `syncDisplays` is enabled).";
     };
+
+    routingMonitors = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.listOf (
+          lib.types.submodule {
+            options = {
+              name = lib.mkOption {
+                type = lib.types.str;
+                description = "Display name as reported by BetterDisplay / OmniWM, e.g. \"DELL U2723QE\".";
+              };
+              gridColumn = lib.mkOption {
+                type = lib.types.int;
+                description = "0-based horizontal position in OmniWM's logical routing grid (left to right).";
+              };
+              gridRow = lib.mkOption {
+                type = lib.types.int;
+                default = 0;
+                description = "0-based vertical position in OmniWM's logical routing grid (top to bottom).";
+              };
+              uuid = lib.mkOption {
+                type = lib.types.str;
+                default = "";
+                description = "Optional static display UUID fallback; left empty when `syncDisplays` resolves it by name.";
+              };
+            };
+          }
+        )
+      );
+      default = null;
+      description = ''
+        Per-host override for `routing.arrangements` (used by focus-monitor /
+        move-to-monitor when macOS displays are arranged in a corner-only
+        staircase). Null keeps the template's monitors.
+      '';
+    };
+
+    extraAppRules = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            id = lib.mkOption {
+              type = lib.types.str;
+              description = "Stable UUID for the rule (`uuidgen`).";
+            };
+            bundleId = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "macOS bundle identifier (e.g. \"com.tinyspeck.slackmacgap\").";
+            };
+            appNameSubstring = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            titleSubstring = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            titleRegex = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            axRole = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            axSubrole = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            layout = lib.mkOption {
+              type = lib.types.nullOr (
+                lib.types.enum [
+                  "auto"
+                  "tile"
+                  "float"
+                ]
+              );
+              default = null;
+            };
+            assignToWorkspace = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Workspace name (\"1\"..\"9\") to route matching windows onto.";
+            };
+            initialContainerPrimarySpan = lib.mkOption {
+              type = lib.types.nullOr lib.types.float;
+              default = null;
+            };
+            minWidth = lib.mkOption {
+              type = lib.types.nullOr lib.types.float;
+              default = null;
+            };
+            minHeight = lib.mkOption {
+              type = lib.types.nullOr lib.types.float;
+              default = null;
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = ''
+        Host-specific OmniWM app rules layered onto `settings.toml`'s `appRules`.
+        A rule with the same `id` (or plain `bundleId` without title/AX filters)
+        replaces the template's entry; other entries are appended.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -380,6 +558,12 @@ in
             a: a.type != "specificDisplay" || (a.name != "" && (cfg.syncDisplays || a.uuid != ""))
           ) cfg.workspaceMonitors;
         message = "modules.wm.omniwm.workspaceMonitors entries with type \"specificDisplay\" need `name` (and `uuid` when `syncDisplays` is disabled).";
+      }
+      {
+        assertion =
+          cfg.routingMonitors == null
+          || lib.all (m: m.name != "" && (cfg.syncDisplays || m.uuid != "")) cfg.routingMonitors;
+        message = "modules.wm.omniwm.routingMonitors entries need `name` (and `uuid` when `syncDisplays` is disabled).";
       }
     ];
 

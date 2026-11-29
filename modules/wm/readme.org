@@ -56,7 +56,9 @@ refuses both.
   neighbouring display; OmniWM then adopts them as floating onto that
   display's workspace (BenQ apps "jump" onto the LG). Desk topology for
   focus/move lives in OmniWM's separate Routing Arrangement, not in the
-  macOS map.
+  macOS map. See [[../../docs/omniwm-displays-playbook.md][docs/omniwm-displays-playbook.md]] for the full
+  BetterDisplay + OmniWM multi-monitor and app-rule setup playbook (including
+  UUID-free display syncing on new machines).
 - Rex (modules/terminal-multiplexer/rex.nix) windows came up ~floating~ and took
   no layout command: Rex disables the green full-screen button, which OmniWM's
   auto policy reads as the app opting out of tiling. The ~com.superlogical.rex~
