@@ -8,7 +8,7 @@
 #   for this engine (and found three load/logic bugs), so the recipe is built
 #   on the faster head instead. dc2ca8a1 refuses --drafter/--vision by name;
 #   the recipe patches below add the DSpark/DFlash2 drafters and vision.
-# - recipeSrc: the recipe repo: patches/*.patch (0001–0030) applied in order,
+# - recipeSrc: the recipe repo: patches/*.patch (0001–0049) applied in order,
 #   the same set prepare.sh applies.
 # - zigSrc: Zig 0.17.0 for aarch64-linux (the .zig-version pin; byte-identical
 #   to the tarball packages/tensorfold-zig ships — shared via that src.nix).
@@ -37,8 +37,8 @@
   recipeSrc = fetchFromGitHub {
     owner = "MiaAI-Lab";
     repo = "Inkling-2-Mini-DGX-Spark-TensorFold";
-    rev = "3b210d1fc6a6a040f99add7119c0a7d78f82468c"; # main: patches 0001–0030 (speed3, prefill fusions, 8192 chunks)
-    hash = "sha256-JyYIK+WtTS0WEv6WbDQFQQ0ysyNJGzXhT8sT1h3e8oM=";
+    rev = "df1a5abc8a58aaab749863baf3e8b9f501d58936"; # main: v3, patches 0001–0049 (VCAP/hotvocab/BV/bf16x, FA2/TC, MoE V3)
+    hash = "sha256-fsqrCwqQbHyvhCWBkLuUwRKDqyfY+znVaRi+N3wpfAk=";
   };
 
   xgrammarSrc = fetchgit {

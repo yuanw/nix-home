@@ -1,5 +1,5 @@
 # tensorfold-native built from TensorFold PR #4441 (jschmied's Inkling 2 Mini
-# CUDA engine, dc2ca8a1) plus the recipe's patches 0001–0030, natively — the
+# CUDA engine, dc2ca8a1) plus the recipe's patches 0001–0049, natively — the
 # container build of MiaAI-Lab/Inkling-2-Mini-DGX-Spark-TensorFold replicated
 # without Docker:
 #

@@ -1,6 +1,6 @@
 # Inkling 2 Mini — served natively on the DGX Spark by TensorFold PR #4441's
 # CUDA engine (packages/tensorfold-inkling2: dc2ca8a1 + the
-# Inkling-2-Mini-DGX-Spark-TensorFold recipe's patches 0001–0030). One model
+# Inkling-2-Mini-DGX-Spark-TensorFold recipe's patches 0001–0049). One model
 # at a time on the Spark's 128 GiB, so this unit Conflicts with
 # services.tensorfold-zig (the Qwen3.8-Flash-Next server): starting Inkling
 # stops Qwen, and `systemctl start tensorfold-zig` afterwards stops Inkling.
