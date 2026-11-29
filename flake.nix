@@ -96,6 +96,19 @@
       inputs.llm-agents.follows = "llm-agents";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # agent-cat supplies the runner agentic-run and the ext-pi Pi extension;
+    # agent-workflows supplies wf and its Emacs client. Neither follows
+    # nixpkgs: each builds against the Haskell toolchain its own overrides
+    # were written for, and the delta a nixpkgs bump would make is theirs to
+    # pay, not ours.
+    #
+    # agent-workflows declares its outputs with flake-utils eachDefaultSystem,
+    # so its package exists only for the system it is evaluated on. Do not
+    # enable modules.agent-cat on a host whose system the wf flake does not
+    # build; the default of modules.agent-cat.wfPackage would not evaluate.
+    agent-cat.url = "github:jwiegley/agent-cat";
+    agent-workflows.url = "github:jwiegley/agent-workflows";
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -330,6 +343,13 @@
             rex = pkgs.rex;
             # Same for Ladybird's dmg pin (packages/ladybird/sources.json).
             ladybird-bin = pkgs.ladybird-bin;
+            # Upstream 0ba22467 added engine/decisions/src to agentic.cabal
+            # without adding it to flake.nix's runnerSource fileset; use the
+            # full flake source until upstream adds it.
+            agentic-run = inputs.agent-cat.packages.${system}.agentic-run.overrideAttrs {
+              src = inputs.agent-cat.outPath;
+            };
+            agent-workflows = inputs.agent-workflows.packages.${system}.default;
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
               prompts = agentPrompts;
