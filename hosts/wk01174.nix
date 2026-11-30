@@ -157,6 +157,8 @@
       # yabai.enableJankyborders = true;
       omniwm = {
         enable = true;
+        # Three-monitor laptop topology (LG left, BenQ Middel, build-in on the right); UUIDs are
+        # resolved automatically by omniwm-sync-displays.
         # Display UUIDs are resolved by name on this host via omniwm-sync-displays.
         routingMonitors = [
           {
