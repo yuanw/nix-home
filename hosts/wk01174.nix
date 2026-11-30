@@ -158,6 +158,23 @@
       omniwm = {
         enable = true;
         # Display UUIDs are resolved by name on this host via omniwm-sync-displays.
+        routingMonitors = [
+          {
+            name = "LG HDR 4K";
+            gridColumn = 0;
+            gridRow = 0;
+          }
+          {
+            name = "BenQ RD280U";
+            gridColumn = 1;
+            gridRow = 0;
+          }
+          {
+            name = "Built-in Retina Display";
+            gridColumn = 2;
+            gridRow = 0;
+          }
+        ];
         workspaceMonitors = [
           {
             type = "specificDisplay";
