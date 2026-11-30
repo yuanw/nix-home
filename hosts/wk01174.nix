@@ -147,6 +147,11 @@
     terminal = {
       enable = true;
     };
+    vicinae = {
+      enable = true;
+      passExtension.enable = true;
+      settings.global_shortcuts.toggle = "cmd+space";
+    };
     wm = {
       # yabai.enable = true;
       # yabai.enableJankyborders = true;
