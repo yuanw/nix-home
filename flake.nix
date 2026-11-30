@@ -85,13 +85,7 @@
       flake = false;
     };
 
-    # Fork: adds the upstream skills to the open-code-review package.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Track Pi main directly for unreleased features; switch back to pkgs.llm-agents.pi once released.
-    pi = {
-      url = "github:earendil-works/pi";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # Declarative Pi configuration (programs.pi): MCP servers, extension
     # packages and settings. Follows this repo's nixpkgs and the llm-agents
     # already used for pkgs.llm-agents.pi, so Pi stays one derivation across

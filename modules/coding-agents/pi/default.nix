@@ -221,7 +221,7 @@ in
 
         programs.pi = {
           enable = true;
-          package = lib.mkDefault inputs.pi.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          package = lib.mkDefault pkgs.llm-agents.pi;
 
           mcpServers = cfg.mcpServers;
           linkCursorMcp = cfg.linkCursorMcp;
