@@ -19,14 +19,12 @@ in
                  ladybird-connect
                  ladybird-attach
                  ladybird-start-server)
-      :preface
-      (defun my/ladybird-disable-hel ()
-        "Disable `hel-local-mode' in Ladybird buffers."
-        (when (bound-and-true-p hel-local-mode)
-          (hel-local-mode -1)))
       :custom
       (ladybird-program "${ladybirdProgram}")
-      :hook
-      (ladybird-mode . my/ladybird-disable-hel))
+      :init
+      ;; `ladybird-mode' manages its own command/insert states (`ladybird-command-mode');
+      ;; keep Hel in emacs state so it does not intercept Ladybird's keys.
+      (with-eval-after-load 'hel
+        (hel-set-initial-state 'ladybird-mode 'emacs)))
   '';
 }
