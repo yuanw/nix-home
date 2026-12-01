@@ -1,4 +1,4 @@
-# Pinned sources for the native Inkling 2 Mini engine (MiaAI-Lab's
+# Pinned sources for the native Inkling 2 Mini engine (yuanw/MiaAI-Lab's
 # Inkling-2-Mini-DGX-Spark-TensorFold recipe, packaged without the container).
 #
 # - src: TensorFold at Jürgen Schmied's Inkling 2 Mini CUDA head, PR #4441
@@ -8,7 +8,7 @@
 #   for this engine (and found three load/logic bugs), so the recipe is built
 #   on the faster head instead. dc2ca8a1 refuses --drafter/--vision by name;
 #   the recipe patches below add the DSpark/DFlash2 drafters and vision.
-# - recipeSrc: the recipe repo: patches/*.patch (0001–0049) applied in order,
+# - recipeSrc: the recipe repo: patches/*.patch (0001–0050) applied in order,
 #   the same set prepare.sh applies.
 # - zigSrc: Zig 0.17.0 for aarch64-linux (the .zig-version pin; byte-identical
 #   to the tarball packages/tensorfold-zig ships — shared via that src.nix).
@@ -35,10 +35,10 @@
   };
 
   recipeSrc = fetchFromGitHub {
-    owner = "MiaAI-Lab";
+    owner = "yuanw";
     repo = "Inkling-2-Mini-DGX-Spark-TensorFold";
-    rev = "df1a5abc8a58aaab749863baf3e8b9f501d58936"; # main: v3, patches 0001–0049 (VCAP/hotvocab/BV/bf16x, FA2/TC, MoE V3)
-    hash = "sha256-fsqrCwqQbHyvhCWBkLuUwRKDqyfY+znVaRi+N3wpfAk=";
+    rev = "3c1c460cc9e0d1aeee97060f99c76ea45c8de92d"; # main: v3.5, patches 0001–0050 (stray-call rescue)
+    hash = "sha256-QzO2exSyp4Iax9KDo0Ql21J1uByIk9JFRKj30Y0xQQg=";
   };
 
   xgrammarSrc = fetchgit {
