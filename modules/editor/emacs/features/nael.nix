@@ -14,6 +14,7 @@
   # project, turn on `modules.dev.lean` to install a toolchain globally.
   elisp = ''
     (use-package nael
+      :disable
       :mode ("\\.lean\\'" . nael-mode)
       :preface
       ;; Nael has no evaluation command, and the standalone files under book/code
