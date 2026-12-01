@@ -291,6 +291,21 @@ self: _super:
       inherit (self) melpaBuild;
     }
   );
+  ladybird = (
+    pkgs.callPackage "${packagePath}/ladybird.nix" {
+      inherit (pkgs)
+        lib
+        stdenv
+        fetchFromGitHub
+        writeText
+        zig_0_17
+        runCommand
+        runtimeShell
+        ;
+      apple-sdk = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.apple-sdk else null;
+      inherit (self) melpaBuild;
+    }
+  );
   ob-racket = (
     pkgs.callPackage "${packagePath}/ob-racket.nix" {
       inherit (pkgs) fetchFromGitHub writeText unstableGitUpdater;

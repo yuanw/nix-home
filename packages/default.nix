@@ -240,6 +240,11 @@ in
   # See modules/browsers/ladybird.nix.
   ladybird-bin = prev.callPackage ./ladybird/package.nix { };
 
+  # dakra's Ladybird fork (`emacs-headless' branch) with `--headless=emacs'
+  # server mode for ladybird.el.  Built from source via nixpkgs' ladybird
+  # recipe (apple-sdk_26 + rcodesign on Darwin, no Xcode needed).
+  ladybird-emacs = prev.callPackage ./ladybird-emacs/package.nix { };
+
   # 1.2026.10's test suite fails 6 vega SVG comparisons (stdlib azure/osa2
   # diagrams) on this nixpkgs pin; the failure is in upstream's own rendering
   # checks, not in anything we configure, so the check phase is off.  The
