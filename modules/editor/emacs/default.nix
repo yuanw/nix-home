@@ -155,10 +155,9 @@ with lib;
             ASPELL_CONF = "dict-dir ${aspell}/lib/aspell";
           }
           // lib.optionalAttrs isDarwin {
-            # The daemon's socket lives under the launchd per-user temp dir, but
             # nix-shell/direnv rewrite $TMPDIR, so emacsclient looked in the wrong
-            # place from tmux panes and dev shells. Pin the real path.
-            EMACS_SOCKET_NAME = "$(getconf DARWIN_USER_TEMP_DIR)emacs$(id -u)/server";
+            # place from tmux panes and dev shells. Pin the real socket path.
+            EMACS_SOCKET_NAME = "/tmp/run-${config.my.username}/emacs/server";
             # Match the Emacs launchd agent's XDG_RUNTIME_DIR so socket-based
             # tools (e.g. ladybird.el) share a short, stable socket directory.
             XDG_RUNTIME_DIR = "/tmp/run-${config.my.username}";
