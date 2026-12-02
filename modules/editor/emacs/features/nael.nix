@@ -4,7 +4,7 @@
   # nael.el loads nael-lsp when lsp-mode loads, so it is only needed with the
   # lsp-style LSP client; with Eglot, nael-eglot ships in the nael package.
   epkgs = epkgs: [ epkgs.nael ] ++ (if lspStyle == "lsp-mode" then [ epkgs.nael-lsp ] else [ ]);
-
+  enable = lspStyle == "lsp-mode";
   # nael talks to the Lean server (`lake serve`, or `lean --server` for old
   # lake) through Eglot or lsp-mode, so `lean`/`lake` must be on `exec-path`
   # when the buffer loads.  In a project they come from the flake dev shell,
@@ -14,7 +14,6 @@
   # project, turn on `modules.dev.lean` to install a toolchain globally.
   elisp = ''
     (use-package nael
-      :disable
       :mode ("\\.lean\\'" . nael-mode)
       :preface
       ;; Nael has no evaluation command, and the standalone files under book/code
