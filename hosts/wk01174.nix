@@ -90,7 +90,7 @@
     };
     pi = {
       enable = true;
-      defaultProvider = "cursor";
+      defaultProvider = "cursor-agent";
       defaultModel = "default";
       extensions.cursor-agent.enable = true;
       extensions.subagents.enable = true;
