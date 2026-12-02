@@ -111,8 +111,16 @@ let
       acquired=0
       for _ in 1 2 3 4 5 6 7 8 9 10; do
         if mkdir "$LOCK_DIR" 2>/dev/null; then
+          printf '%s\n' "$$" > "$LOCK_DIR/pid"
           acquired=1
           break
+        fi
+        if [ -f "$LOCK_DIR/pid" ]; then
+          lock_pid="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
+          if [ -n "$lock_pid" ] && ! kill -0 "$lock_pid" 2>/dev/null; then
+            rm -rf "$LOCK_DIR"
+            continue
+          fi
         fi
         sleep 0.2
       done
@@ -125,7 +133,7 @@ let
       CACHE_TMP="$(mktemp)"
       cleanup() {
         rm -f "$MAP_TMP" "$OUT_TMP" "$CACHE_TMP"
-        rmdir "$LOCK_DIR" 2>/dev/null || true
+        rm -rf "$LOCK_DIR" 2>/dev/null || true
       }
       trap cleanup EXIT
 
@@ -179,6 +187,20 @@ let
         exit 0
       fi
 
+      extract_uuids() {
+        yq -p toml -o json '.' "$1" | jq -S -c '
+          {
+            workspaces: [(.workspaces // [])[] | select(.monitorAssignment.type == "specificDisplay") | {name: .monitorAssignment.output.name, displayUUID: .monitorAssignment.output.displayUUID}],
+            routing: [(.routing.arrangements // [])[] | [(.monitors // [])[] | {monitorName, monitorDisplayUUID}]]
+          }
+        '
+      }
+
+      if ! before_uuids="$(extract_uuids "$SETTINGS")"; then
+        echo "omniwm-sync-displays: failed to read $SETTINGS, leaving it untouched" >&2
+        exit 1
+      fi
+
       printf '%s\n' "$merged_map" > "$MAP_TMP"
       cp "$SETTINGS" "$OUT_TMP"
 
@@ -196,12 +218,16 @@ let
         exit 1
       fi
 
-      if ! yq -p toml -o json '.' "$OUT_TMP" >/dev/null; then
+      if ! after_uuids="$(extract_uuids "$OUT_TMP")"; then
         echo "omniwm-sync-displays: patched TOML failed validation, leaving $SETTINGS untouched" >&2
         exit 1
       fi
 
-      if ! cmp -s "$OUT_TMP" "$SETTINGS"; then
+      # Compare resolved UUIDs semantically rather than raw TOML bytes: OmniWM
+      # rewrites settings.toml with its own whitespace/table layout on startup,
+      # which would otherwise differ from yq's formatting and trigger an
+      # endless display-changed -> rewrite -> kickstart loop.
+      if [ "$before_uuids" != "$after_uuids" ]; then
         chmod u+rw "$OUT_TMP"
         mv -f "$OUT_TMP" "$SETTINGS"
         if [ "$restart" = "1" ]; then

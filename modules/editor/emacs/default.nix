@@ -159,6 +159,9 @@ with lib;
             # nix-shell/direnv rewrite $TMPDIR, so emacsclient looked in the wrong
             # place from tmux panes and dev shells. Pin the real path.
             EMACS_SOCKET_NAME = "$(getconf DARWIN_USER_TEMP_DIR)emacs$(id -u)/server";
+            # Match the Emacs launchd agent's XDG_RUNTIME_DIR so socket-based
+            # tools (e.g. ladybird.el) share a short, stable socket directory.
+            XDG_RUNTIME_DIR = "/tmp/run-${config.my.username}";
           };
         };
     }

@@ -4,7 +4,6 @@
   # nael.el loads nael-lsp when lsp-mode loads, so it is only needed with the
   # lsp-style LSP client; with Eglot, nael-eglot ships in the nael package.
   epkgs = epkgs: [ epkgs.nael ] ++ (if lspStyle == "lsp-mode" then [ epkgs.nael-lsp ] else [ ]);
-
   # nael talks to the Lean server (`lake serve`, or `lean --server` for old
   # lake) through Eglot or lsp-mode, so `lean`/`lake` must be on `exec-path`
   # when the buffer loads.  In a project they come from the flake dev shell,
