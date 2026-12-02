@@ -6,10 +6,10 @@
   },
   "app": {
     "version": "0.1.0",
-    "build": "2233"
+    "build": "2237"
   },
   "hashes": {
-    "aarch64-darwin": "sha256-rgkbJqWVlZ8bj3e0AxjnDsOVBMhLBF+hkg3N1v2+L6Q=",
+    "aarch64-darwin": "sha256-gFF0ydaAEj8Yu4/wo/zO7p81xv4PTbNWc3FTyj46H4c=",
     "aarch64-linux": "sha256-lFnZr/Z9T26R4WPgtAgm4cs2215NI8mspkz5IgsUSWY=",
     "x86_64-linux": "sha256-UH+bReoLSwgH5VFRdBHe9wKCZDElFsNf91IonEnDKWY="
   }
