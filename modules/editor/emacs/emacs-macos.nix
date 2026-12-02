@@ -33,7 +33,13 @@ with lib;
     # Since the launch path above is stable, the plist used to be identical
     # across rebuilds and the daemon kept running the old config forever; this
     # variable puts the Emacs build back into the plist so a switch restarts it.
-    launchd.user.agents.emacs.environment.EMACS_BUILD = "${emacsPackage}";
+    # XDG_RUNTIME_DIR gives socket-based tools (like ladybird.el) a short, stable
+    # path that direnv/nix-shell's TMPDIR rewrites cannot push past macOS's
+    # 104-byte sun_path limit.
+    launchd.user.agents.emacs.environment = {
+      EMACS_BUILD = "${emacsPackage}";
+      XDG_RUNTIME_DIR = "/tmp/run-${config.my.username}";
+    };
 
     launchd.user.agents.emacs.serviceConfig = {
       KeepAlive = true;
@@ -48,6 +54,7 @@ with lib;
           notify() { ${alerter} --title "Emacs Launch" --group emacs-launch --timeout 5 --message "$1"; }
           {
             [[ -s "${config.my.homeDirectory}/.wk/profile" ]] && source "${config.my.homeDirectory}/.wk/profile"
+            mkdir -p -m 0700 "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
             sock="$(getconf DARWIN_USER_TEMP_DIR)emacs$(id -u)/server"
             client="${emacsPackage}/bin/emacsclient"
             # A second Emacs can never take the socket: if something already
