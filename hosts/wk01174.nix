@@ -90,8 +90,8 @@
     };
     pi = {
       enable = true;
-      defaultProvider = "anthropic";
-      defaultModel = "claude-opus-5";
+      defaultProvider = "cursor";
+      defaultModel = "default";
       extensions.cursor-agent.enable = true;
       extensions.subagents.enable = true;
       # Cursor's agent shares Pi's mcpServers through ~/.cursor/mcp.json.
