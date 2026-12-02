@@ -54,19 +54,38 @@ with lib;
           notify() { ${alerter} --title "Emacs Launch" --group emacs-launch --timeout 5 --message "$1"; }
           {
             [[ -s "${config.my.homeDirectory}/.wk/profile" ]] && source "${config.my.homeDirectory}/.wk/profile"
+            # direnv/nix-shell (and anything profile.local sources) can rewrite
+            # XDG_RUNTIME_DIR, so pin it for the rest of this script and for the
+            # Emacs we launch -- derive the socket path from this literal, never
+            # from whatever the environment happens to hold.
+            export XDG_RUNTIME_DIR="/tmp/run-${config.my.username}"
             mkdir -p -m 0700 "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-            sock="$(getconf DARWIN_USER_TEMP_DIR)emacs$(id -u)/server"
+            sock="$XDG_RUNTIME_DIR/emacs/server"
             client="${emacsPackage}/bin/emacsclient"
             # A second Emacs can never take the socket: if something already
             # answers there (a hand-started `emacs', or the daemon KeepAlive is
             # racing with), `--fg-daemon' reloads the whole config, fails
             # server-start and exits -- and KeepAlive relaunches it forever.
             # Wait for that server to go away instead of burning a boot per try.
+            # Bounded: if it still answers after a few attempts (a stale daemon
+            # from a previous build, or an unresponsive GUI), quit it and start
+            # the current build.
             # The log line is what tells a wait apart from a hung start.
             # `-a ""' so emacsclient never launches ALTERNATE_EDITOR as a side effect.
             if "$client" -a "" -e nil >/dev/null 2>&1; then
               echo "$(date): Emacs server already answers on $sock, waiting for it to exit."
-              while "$client" -a "" -e nil >/dev/null 2>&1; do sleep 30; done
+              tries=0
+              while "$client" -a "" -e nil >/dev/null 2>&1; do
+                tries=$((tries + 1))
+                if [ "$tries" -ge 4 ]; then
+                  echo "$(date): Emacs server still answering after $((tries * 30))s, quitting it."
+                  notify "Quitting unresponsive Emacs"
+                  "$client" -a "" -e '(kill-emacs)' >/dev/null 2>&1
+                  sleep 5
+                  break
+                fi
+                sleep 30
+              done
             fi
             notify "Attempting to start Emacs..."
             /bin/wait4path "${emacsApp}" && {
