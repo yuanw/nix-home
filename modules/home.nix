@@ -274,6 +274,10 @@ hm@{ pkgs, ... }:
       enableCompletion = true;
       dotDir = "${hm.config.xdg.configHome}/zsh";
       sessionVariables = {
+        # Force agents to emit OSC 8 hyperlinks instead of bare URLs, which
+        # Rex then renders as whole clickable links even when they wrap across
+        # lines (claude-code#106261, pi#11131).
+        FORCE_HYPERLINK = "1";
         PLANTUML_JAR_PATH = "${pkgs.plantuml}/lib/plantuml.jar";
         # EUKLEIDES_PATH = "${pkgs.eukleides}/bin/eukleides";
         LANG = "en_US.UTF-8";
