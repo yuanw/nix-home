@@ -1,4 +1,4 @@
-;;; nael-x-repl.el --- Lean 4 REPL and scratch buffer for Nael  -*- lexical-binding: t; -*-
+;;; nael-extra-repl.el --- Lean 4 REPL and scratch buffer for Nael  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026
 
@@ -8,8 +8,8 @@
 
 ;;; Commentary:
 
-;; Provides an interactive Lean 4 REPL (`nael-x-repl') and project-aware
-;; scratch buffer (`nael-x-scratch') built on top of `nael-x-eglot'.
+;; Provides an interactive Lean 4 REPL (`nael-extra-repl') and project-aware
+;; scratch buffer (`nael-extra-scratch') built on top of `nael-extra-eglot'.
 ;;
 ;; The default REPL backend reuses the project's running `lake serve` Eglot
 ;; server via a virtual document URI (`textDocument/didOpen' / `didChange').
@@ -27,32 +27,32 @@
 (require 'subr-x)
 (require 'nael)
 (require 'nael-eglot)
-(require 'nael-x-eglot)
-(require 'nael-x-eval)
+(require 'nael-extra-eglot)
+(require 'nael-extra-eval)
 
-(defgroup nael-x-repl nil
+(defgroup nael-extra-repl nil
   "Interactive Lean 4 REPL for `nael-mode'."
-  :group 'nael-x
-  :prefix "nael-x-repl-")
+  :group 'nael-extra
+  :prefix "nael-extra-repl-")
 
-(defcustom nael-x-repl-prompt "lean> "
-  "Prompt string for `nael-x-repl-mode'."
+(defcustom nael-extra-repl-prompt "lean> "
+  "Prompt string for `nael-extra-repl-mode'."
   :type 'string
-  :group 'nael-x-repl)
+  :group 'nael-extra-repl)
 
-(defcustom nael-x-repl-settle-delay 0.05
+(defcustom nael-extra-repl-settle-delay 0.05
   "Seconds to wait after fileProgress clears before reading diagnostics."
   :type 'number
-  :group 'nael-x-repl)
+  :group 'nael-extra-repl)
 
-(defcustom nael-x-repl-timeout 120
+(defcustom nael-extra-repl-timeout 120
   "Maximum seconds to wait for a single REPL evaluation (allows Mathlib load)."
   :type 'number
-  :group 'nael-x-repl)
+  :group 'nael-extra-repl)
 
 ;;;; Input classification:
 
-(defconst nael-x-repl--declaration-regexp
+(defconst nael-extra-repl--declaration-regexp
   (rx string-start
       (* space)
       (or (seq (or "private" "protected" "noncomputable" "partial" "unsafe"
@@ -68,7 +68,7 @@
           "#"))
   "Regexp matching Lean commands/declarations sent verbatim to the server.")
 
-(defconst nael-x-repl--query-regexp
+(defconst nael-extra-repl--query-regexp
   (rx string-start
       (* space)
       "#"
@@ -76,7 +76,7 @@
       (or space line-end))
   "Regexp matching ephemeral Lean query commands.")
 
-(defun nael-x-repl-classify-input (input)
+(defun nael-extra-repl-classify-input (input)
   "Classify user INPUT string for the Lean REPL.
 Returns a plist `(:kind KIND :code CODE :arg ARG)':
 - KIND is `meta' for `:t', `:p', `:r', `:s', `:import', `:load', `:reset',
@@ -113,14 +113,14 @@ Returns a plist `(:kind KIND :code CODE :arg ARG)':
            (list :kind 'meta :meta 'help))
           (_
            (list :kind 'meta :meta 'unknown :arg cmd)))))
-     ((string-match-p nael-x-repl--query-regexp trimmed)
+     ((string-match-p nael-extra-repl--query-regexp trimmed)
       (list :kind 'query :code trimmed))
-     ((string-match-p nael-x-repl--declaration-regexp trimmed)
+     ((string-match-p nael-extra-repl--declaration-regexp trimmed)
       (list :kind 'decl :code trimmed))
      (t
       (list :kind 'query :code (format "#eval (%s)" trimmed))))))
 
-(defun nael-x-repl--extract-imports (buffer)
+(defun nael-extra-repl--extract-imports (buffer)
   "Extract leading `import ...' lines from BUFFER."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
@@ -142,31 +142,31 @@ Returns a plist `(:kind KIND :code CODE :arg ARG)':
 
 ;;;; Buffer-local REPL state:
 
-(defvar-local nael-x-repl--server nil
-  "Active `nael-x-eglot-server' backing this REPL.")
-(defvar-local nael-x-repl--uri nil
+(defvar-local nael-extra-repl--server nil
+  "Active `nael-extra-eglot-server' backing this REPL.")
+(defvar-local nael-extra-repl--uri nil
   "Virtual LSP document URI for this REPL.")
-(defvar-local nael-x-repl--version 0
+(defvar-local nael-extra-repl--version 0
   "Current LSP document version of the virtual document.")
-(defvar-local nael-x-repl--imports nil
+(defvar-local nael-extra-repl--imports nil
   "List of `import ...' lines at the top of the virtual document.")
-(defvar-local nael-x-repl--decls nil
+(defvar-local nael-extra-repl--decls nil
   "List of committed persistent Lean snippets (oldest first).")
-(defvar-local nael-x-repl--source-buffer nil
+(defvar-local nael-extra-repl--source-buffer nil
   "Originating `nael-mode' buffer, if any.")
-(defvar-local nael-x-repl--pending nil
+(defvar-local nael-extra-repl--pending nil
   "Plist describing the currently evaluating REPL request, or nil.")
-(defvar-local nael-x-repl--doc-open nil
-  "Non-nil if `textDocument/didOpen' has been sent for `nael-x-repl--uri'.")
+(defvar-local nael-extra-repl--doc-open nil
+  "Non-nil if `textDocument/didOpen' has been sent for `nael-extra-repl--uri'.")
 
-(defvar nael-x-repl--uri-buffers (make-hash-table :test #'equal)
+(defvar nael-extra-repl--uri-buffers (make-hash-table :test #'equal)
   "Map from virtual document URI to its live REPL buffer.")
 
-(defun nael-x-repl--build-document (&optional extra-snippet)
+(defun nael-extra-repl--build-document (&optional extra-snippet)
   "Assemble the virtual document text from imports, decls, and EXTRA-SNIPPET.
 Returns a plist `(:text TEXT :start-line START :end-line END)' where START
 and END are 0-based line numbers of EXTRA-SNIPPET (or nil if none)."
-  (let* ((prefix-parts (append nael-x-repl--imports nael-x-repl--decls))
+  (let* ((prefix-parts (append nael-extra-repl--imports nael-extra-repl--decls))
          (prefix (if prefix-parts
                      (concat (mapconcat #'identity prefix-parts "\n\n") "\n\n")
                    ""))
@@ -180,76 +180,76 @@ and END are 0-based line numbers of EXTRA-SNIPPET (or nil if none)."
           (list :text full :start-line start-line :end-line end-line))
       (list :text prefix :start-line nil :end-line nil))))
 
-(defun nael-x-repl--send-did-open (text)
+(defun nael-extra-repl--send-did-open (text)
   "Send `textDocument/didOpen' for the REPL virtual document with TEXT."
-  (setq nael-x-repl--version 0
-        nael-x-repl--doc-open t)
+  (setq nael-extra-repl--version 0
+        nael-extra-repl--doc-open t)
   (jsonrpc-notify
-   nael-x-repl--server
+   nael-extra-repl--server
    :textDocument/didOpen
-   (list :textDocument (list :uri nael-x-repl--uri
+   (list :textDocument (list :uri nael-extra-repl--uri
                              :languageId "lean4"
-                             :version nael-x-repl--version
+                             :version nael-extra-repl--version
                              :text text)
          :dependencyBuildMode "never")))
 
-(defun nael-x-repl--send-did-change (text)
+(defun nael-extra-repl--send-did-change (text)
   "Send full-text `textDocument/didChange' for the REPL virtual document."
-  (cl-incf nael-x-repl--version)
+  (cl-incf nael-extra-repl--version)
   (jsonrpc-notify
-   nael-x-repl--server
+   nael-extra-repl--server
    :textDocument/didChange
-   (list :textDocument (list :uri nael-x-repl--uri
-                             :version nael-x-repl--version)
+   (list :textDocument (list :uri nael-extra-repl--uri
+                             :version nael-extra-repl--version)
          :contentChanges (vector (list :text text)))))
 
-(defun nael-x-repl--send-did-close ()
+(defun nael-extra-repl--send-did-close ()
   "Send `textDocument/didClose' if the virtual document is open."
-  (when (and nael-x-repl--doc-open
-             nael-x-repl--server
-             (jsonrpc-running-p nael-x-repl--server))
+  (when (and nael-extra-repl--doc-open
+             nael-extra-repl--server
+             (jsonrpc-running-p nael-extra-repl--server))
     (ignore-errors
       (jsonrpc-notify
-       nael-x-repl--server
+       nael-extra-repl--server
        :textDocument/didClose
-       (list :textDocument (list :uri nael-x-repl--uri)))))
-  (setq nael-x-repl--doc-open nil))
+       (list :textDocument (list :uri nael-extra-repl--uri)))))
+  (setq nael-extra-repl--doc-open nil))
 
 ;;;; Output & prompt helpers:
 
-(defun nael-x-repl--emit (text &optional prompt-p)
+(defun nael-extra-repl--emit (text &optional prompt-p)
   "Insert TEXT into the current REPL buffer via `comint-output-filter'.
-If PROMPT-P is non-nil, append `nael-x-repl-prompt'."
+If PROMPT-P is non-nil, append `nael-extra-repl-prompt'."
   (when-let* ((proc (get-buffer-process (current-buffer))))
     (let ((out (concat text
                        (if (or (string-empty-p text)
                                (string-suffix-p "\n" text))
                            "" "\n")
-                       (if prompt-p nael-x-repl-prompt ""))))
+                       (if prompt-p nael-extra-repl-prompt ""))))
       (comint-output-filter proc out))))
 
-(defun nael-x-repl--cancel-timers (pending)
+(defun nael-extra-repl--cancel-timers (pending)
   "Cancel any timers stored in PENDING plist."
   (when-let* ((t1 (plist-get pending :settle-timer)))
     (when (timerp t1) (cancel-timer t1)))
   (when-let* ((t2 (plist-get pending :timeout-timer)))
     (when (timerp t2) (cancel-timer t2))))
 
-(defun nael-x-repl--finish-pending ()
+(defun nael-extra-repl--finish-pending ()
   "Collect diagnostics for the pending REPL snippet and print results."
-  (when-let* ((pending nael-x-repl--pending))
-    (nael-x-repl--cancel-timers pending)
-    (setq nael-x-repl--pending nil)
+  (when-let* ((pending nael-extra-repl--pending))
+    (nael-extra-repl--cancel-timers pending)
+    (setq nael-extra-repl--pending nil)
     (let* ((start (plist-get pending :start-line))
            (end (plist-get pending :end-line))
            (kind (plist-get pending :kind))
            (code (plist-get pending :code))
            (callback (plist-get pending :callback))
-           (all-diags (gethash nael-x-repl--uri nael-x-eglot--uri-diagnostics))
+           (all-diags (gethash nael-extra-repl--uri nael-extra-eglot--uri-diagnostics))
            (diags (seq-filter
                    (lambda (d)
-                     (and (nael-x-eglot-diagnostic-visible-p d)
-                          (when-let* ((lines (nael-x-eglot-diagnostic-lines d)))
+                     (and (nael-extra-eglot-diagnostic-visible-p d)
+                          (when-let* ((lines (nael-extra-eglot-diagnostic-lines d)))
                             (and (<= (car lines) end)
                                  (<= start (cdr lines))))))
                    all-diags))
@@ -265,98 +265,98 @@ If PROMPT-P is non-nil, append `nael-x-repl-prompt'."
       ;; Commit persistent declarations only when they succeeded without error.
       (cond
        ((and (eq kind 'decl) (not has-error))
-        (setq nael-x-repl--decls (append nael-x-repl--decls (list code)))
+        (setq nael-extra-repl--decls (append nael-extra-repl--decls (list code)))
         (when (string-empty-p output)
           (setq output (propertize "ok" 'face 'shadow))))
        ((and (eq kind 'decl) has-error)
         ;; Roll back failed declaration so the virtual doc stays healthy.
-        (let ((clean (nael-x-repl--build-document)))
-          (nael-x-repl--send-did-change (plist-get clean :text))))
+        (let ((clean (nael-extra-repl--build-document)))
+          (nael-extra-repl--send-did-change (plist-get clean :text))))
        ((eq kind 'query)
         ;; Keep the virtual doc clean of previous ephemeral queries on next turn.
         nil))
       (if callback
           (funcall callback output has-error)
-        (nael-x-repl--emit output t)))))
+        (nael-extra-repl--emit output t)))))
 
-(defun nael-x-repl--schedule-finish ()
-  "Schedule finishing the pending request after `nael-x-repl-settle-delay'."
-  (when-let* ((pending nael-x-repl--pending))
+(defun nael-extra-repl--schedule-finish ()
+  "Schedule finishing the pending request after `nael-extra-repl-settle-delay'."
+  (when-let* ((pending nael-extra-repl--pending))
     (when-let* ((old (plist-get pending :settle-timer)))
       (when (timerp old) (cancel-timer old)))
     (let ((buf (current-buffer)))
       (plist-put pending :settle-timer
                  (run-with-timer
-                  nael-x-repl-settle-delay nil
+                  nael-extra-repl-settle-delay nil
                   (lambda ()
                     (when (buffer-live-p buf)
                       (with-current-buffer buf
-                        (nael-x-repl--finish-pending)))))))))
+                        (nael-extra-repl--finish-pending)))))))))
 
-(defun nael-x-repl--on-file-progress (_server uri processing)
+(defun nael-extra-repl--on-file-progress (_server uri processing)
   "Handle `$/lean/fileProgress' for REPL virtual document URI."
-  (when-let* ((buf (gethash uri nael-x-repl--uri-buffers)))
+  (when-let* ((buf (gethash uri nael-extra-repl--uri-buffers)))
     (when (buffer-live-p buf)
       (with-current-buffer buf
-        (when-let* ((pending nael-x-repl--pending))
+        (when-let* ((pending nael-extra-repl--pending))
           (let ((start (plist-get pending :start-line))
                 (end (plist-get pending :end-line)))
-            (if (nael-x-eglot-processing-range-p processing start end)
+            (if (nael-extra-eglot-processing-range-p processing start end)
                 ;; Still elaborating our range; cancel any premature settle timer.
                 (when-let* ((t1 (plist-get pending :settle-timer)))
                   (when (timerp t1) (cancel-timer t1))
                   (plist-put pending :settle-timer nil))
               ;; Done elaborating our range!
-              (nael-x-repl--schedule-finish))))))))
+              (nael-extra-repl--schedule-finish))))))))
 
-(defun nael-x-repl--on-diagnostics (_server uri _diagnostics)
+(defun nael-extra-repl--on-diagnostics (_server uri _diagnostics)
   "Handle `textDocument/publishDiagnostics' for REPL virtual document URI."
-  (when-let* ((buf (gethash uri nael-x-repl--uri-buffers)))
+  (when-let* ((buf (gethash uri nael-extra-repl--uri-buffers)))
     (when (buffer-live-p buf)
       (with-current-buffer buf
-        (when-let* ((pending nael-x-repl--pending))
-          (let* ((processing (gethash uri nael-x-eglot--uri-progress))
+        (when-let* ((pending nael-extra-repl--pending))
+          (let* ((processing (gethash uri nael-extra-eglot--uri-progress))
                  (start (plist-get pending :start-line))
                  (end (plist-get pending :end-line)))
-            (unless (nael-x-eglot-processing-range-p processing start end)
-              (nael-x-repl--schedule-finish))))))))
+            (unless (nael-extra-eglot-processing-range-p processing start end)
+              (nael-extra-repl--schedule-finish))))))))
 
-(add-hook 'nael-x-eglot-uri-file-progress-functions #'nael-x-repl--on-file-progress)
-(add-hook 'nael-x-eglot-uri-diagnostics-functions #'nael-x-repl--on-diagnostics)
+(add-hook 'nael-extra-eglot-uri-file-progress-functions #'nael-extra-repl--on-file-progress)
+(add-hook 'nael-extra-eglot-uri-diagnostics-functions #'nael-extra-repl--on-diagnostics)
 
 ;;;; Evaluating code & meta-commands:
 
-(cl-defun nael-x-repl--eval-snippet (kind code &optional callback)
+(cl-defun nael-extra-repl--eval-snippet (kind code &optional callback)
   "Send Lean snippet CODE of KIND (`query' or `decl') to the LSP server.
 If CALLBACK is non-nil, call `(funcall CALLBACK OUTPUT HAS-ERROR)' instead
 of printing to the REPL buffer."
-  (unless (and nael-x-repl--server (jsonrpc-running-p nael-x-repl--server))
+  (unless (and nael-extra-repl--server (jsonrpc-running-p nael-extra-repl--server))
     (if callback
         (funcall callback "Lean LSP server is not running" t)
-      (nael-x-repl--emit (propertize "Lean LSP server is not running" 'face 'error) t))
-    (cl-return-from nael-x-repl--eval-snippet nil))
-  (when nael-x-repl--pending
-    (nael-x-repl--cancel-timers nael-x-repl--pending)
-    (setq nael-x-repl--pending nil))
-  (let* ((doc (nael-x-repl--build-document code))
+      (nael-extra-repl--emit (propertize "Lean LSP server is not running" 'face 'error) t))
+    (cl-return-from nael-extra-repl--eval-snippet nil))
+  (when nael-extra-repl--pending
+    (nael-extra-repl--cancel-timers nael-extra-repl--pending)
+    (setq nael-extra-repl--pending nil))
+  (let* ((doc (nael-extra-repl--build-document code))
          (text (plist-get doc :text))
          (start (plist-get doc :start-line))
          (end (plist-get doc :end-line))
          (buf (current-buffer))
          (timeout-timer
           (run-with-timer
-           nael-x-repl-timeout nil
+           nael-extra-repl-timeout nil
            (lambda ()
              (when (buffer-live-p buf)
                (with-current-buffer buf
-                 (when nael-x-repl--pending
-                   (nael-x-repl--cancel-timers nael-x-repl--pending)
-                   (setq nael-x-repl--pending nil)
+                 (when nael-extra-repl--pending
+                   (nael-extra-repl--cancel-timers nael-extra-repl--pending)
+                   (setq nael-extra-repl--pending nil)
                    (let ((msg (propertize "Timed out waiting for Lean server." 'face 'error)))
                      (if callback
                          (funcall callback msg t)
-                       (nael-x-repl--emit msg t))))))))))
-    (setq nael-x-repl--pending
+                       (nael-extra-repl--emit msg t))))))))))
+    (setq nael-extra-repl--pending
           (list :kind kind
                 :code code
                 :start-line start
@@ -364,15 +364,15 @@ of printing to the REPL buffer."
                 :callback callback
                 :settle-timer nil
                 :timeout-timer timeout-timer))
-    (if nael-x-repl--doc-open
-        (nael-x-repl--send-did-change text)
-      (nael-x-repl--send-did-open text))))
+    (if nael-extra-repl--doc-open
+        (nael-extra-repl--send-did-change text)
+      (nael-extra-repl--send-did-open text))))
 
-(defun nael-x-repl--handle-meta (meta arg)
+(defun nael-extra-repl--handle-meta (meta arg)
   "Execute REPL meta-command META with ARG."
   (pcase meta
     ('help
-     (nael-x-repl--emit
+     (nael-extra-repl--emit
       (concat
        "Lean REPL commands:\n"
        "  <expr>          Evaluate expression (#eval)\n"
@@ -389,34 +389,34 @@ of printing to the REPL buffer."
       t))
     ('import
      (if (string-empty-p arg)
-         (nael-x-repl--emit "Usage: :import Module.Name" t)
+         (nael-extra-repl--emit "Usage: :import Module.Name" t)
        (let ((line (if (string-prefix-p "import " arg) arg (concat "import " arg))))
-         (unless (member line nael-x-repl--imports)
-           (setq nael-x-repl--imports (append nael-x-repl--imports (list line))))
-         (nael-x-repl--send-did-close)
-         (nael-x-repl--send-did-open (plist-get (nael-x-repl--build-document) :text))
-         (nael-x-repl--emit (format "Imported %s" arg) t))))
+         (unless (member line nael-extra-repl--imports)
+           (setq nael-extra-repl--imports (append nael-extra-repl--imports (list line))))
+         (nael-extra-repl--send-did-close)
+         (nael-extra-repl--send-did-open (plist-get (nael-extra-repl--build-document) :text))
+         (nael-extra-repl--emit (format "Imported %s" arg) t))))
     ('load
-     (if (buffer-live-p nael-x-repl--source-buffer)
+     (if (buffer-live-p nael-extra-repl--source-buffer)
          (progn
-           (setq nael-x-repl--imports
-                 (nael-x-repl--extract-imports nael-x-repl--source-buffer)
-                 nael-x-repl--decls nil)
-           (nael-x-repl--send-did-close)
-           (nael-x-repl--send-did-open (plist-get (nael-x-repl--build-document) :text))
-           (nael-x-repl--emit
+           (setq nael-extra-repl--imports
+                 (nael-extra-repl--extract-imports nael-extra-repl--source-buffer)
+                 nael-extra-repl--decls nil)
+           (nael-extra-repl--send-did-close)
+           (nael-extra-repl--send-did-open (plist-get (nael-extra-repl--build-document) :text))
+           (nael-extra-repl--emit
             (format "Reloaded imports from %s (%d imports)"
-                    (buffer-name nael-x-repl--source-buffer)
-                    (length nael-x-repl--imports))
+                    (buffer-name nael-extra-repl--source-buffer)
+                    (length nael-extra-repl--imports))
             t))
-       (nael-x-repl--emit "No live source buffer associated with this REPL." t)))
+       (nael-extra-repl--emit "No live source buffer associated with this REPL." t)))
     ('reset
-     (setq nael-x-repl--decls nil)
-     (nael-x-repl--send-did-close)
-     (nael-x-repl--send-did-open (plist-get (nael-x-repl--build-document) :text))
-     (nael-x-repl--emit "Session reset." t))
+     (setq nael-extra-repl--decls nil)
+     (nael-extra-repl--send-did-close)
+     (nael-extra-repl--send-did-open (plist-get (nael-extra-repl--build-document) :text))
+     (nael-extra-repl--emit "Session reset." t))
     ('doc
-     (let ((text (plist-get (nael-x-repl--build-document) :text))
+     (let ((text (plist-get (nael-extra-repl--build-document) :text))
            (buf (get-buffer-create "*nael-repl-doc*")))
        (with-current-buffer buf
          (let ((inhibit-read-only t))
@@ -425,61 +425,61 @@ of printing to the REPL buffer."
            (nael-mode)
            (view-mode 1)))
        (display-buffer buf)
-       (nael-x-repl--emit "" t)))
+       (nael-extra-repl--emit "" t)))
     (_
-     (nael-x-repl--emit (format "Unknown command :%s (try :help)" arg) t))))
+     (nael-extra-repl--emit (format "Unknown command :%s (try :help)" arg) t))))
 
-(defun nael-x-repl--input-sender (_proc input)
-  "Comint input sender for `nael-x-repl-mode'."
-  (let ((parsed (nael-x-repl-classify-input input)))
+(defun nael-extra-repl--input-sender (_proc input)
+  "Comint input sender for `nael-extra-repl-mode'."
+  (let ((parsed (nael-extra-repl-classify-input input)))
     (pcase (plist-get parsed :kind)
       ('empty
-       (nael-x-repl--emit "" t))
+       (nael-extra-repl--emit "" t))
       ('meta
-       (nael-x-repl--handle-meta (plist-get parsed :meta)
+       (nael-extra-repl--handle-meta (plist-get parsed :meta)
                                  (plist-get parsed :arg)))
       ((and kind (or 'query 'decl))
-       (nael-x-repl--eval-snippet kind (plist-get parsed :code))))))
+       (nael-extra-repl--eval-snippet kind (plist-get parsed :code))))))
 
-(defun nael-x-repl-interrupt ()
+(defun nael-extra-repl-interrupt ()
   "Cancel any pending REPL evaluation and restore prompt."
   (interactive)
-  (when nael-x-repl--pending
-    (nael-x-repl--cancel-timers nael-x-repl--pending)
-    (setq nael-x-repl--pending nil)
-    (nael-x-repl--emit (propertize "Interrupted." 'face 'warning) t)))
+  (when nael-extra-repl--pending
+    (nael-extra-repl--cancel-timers nael-extra-repl--pending)
+    (setq nael-extra-repl--pending nil)
+    (nael-extra-repl--emit (propertize "Interrupted." 'face 'warning) t)))
 
-(defun nael-x-repl--on-kill ()
+(defun nael-extra-repl--on-kill ()
   "Clean up virtual document and registry when the REPL buffer is killed."
-  (when nael-x-repl--pending
-    (nael-x-repl--cancel-timers nael-x-repl--pending)
-    (setq nael-x-repl--pending nil))
-  (nael-x-repl--send-did-close)
-  (when nael-x-repl--uri
-    (remhash nael-x-repl--uri nael-x-repl--uri-buffers)
-    (remhash nael-x-repl--uri nael-x-eglot--uri-diagnostics)
-    (remhash nael-x-repl--uri nael-x-eglot--uri-progress)))
+  (when nael-extra-repl--pending
+    (nael-extra-repl--cancel-timers nael-extra-repl--pending)
+    (setq nael-extra-repl--pending nil))
+  (nael-extra-repl--send-did-close)
+  (when nael-extra-repl--uri
+    (remhash nael-extra-repl--uri nael-extra-repl--uri-buffers)
+    (remhash nael-extra-repl--uri nael-extra-eglot--uri-diagnostics)
+    (remhash nael-extra-repl--uri nael-extra-eglot--uri-progress)))
 
 ;;;; Major mode:
 
-(defvar-keymap nael-x-repl-mode-map
+(defvar-keymap nael-extra-repl-mode-map
   :parent comint-mode-map
-  "C-c C-c" #'nael-x-repl-interrupt)
+  "C-c C-c" #'nael-extra-repl-interrupt)
 
-(define-derived-mode nael-x-repl-mode comint-mode "Nael-REPL"
+(define-derived-mode nael-extra-repl-mode comint-mode "Nael-REPL"
   "Major mode for interacting with a Lean 4 REPL via `lake serve'."
   :syntax-table nael-mode-syntax-table
   (setq-local comint-prompt-regexp
-              (concat "^" (regexp-quote nael-x-repl-prompt)))
+              (concat "^" (regexp-quote nael-extra-repl-prompt)))
   (setq-local comint-prompt-read-only t)
   (setq-local comint-use-prompt-regexp t)
-  (setq-local comint-input-sender #'nael-x-repl--input-sender)
+  (setq-local comint-input-sender #'nael-extra-repl--input-sender)
   (setq-local font-lock-defaults nael-font-lock-defaults)
-  (add-hook 'kill-buffer-hook #'nael-x-repl--on-kill nil t))
+  (add-hook 'kill-buffer-hook #'nael-extra-repl--on-kill nil t))
 
 ;;;; Entry points & source-buffer commands:
 
-(defun nael-x-repl--project-root ()
+(defun nael-extra-repl--project-root ()
   "Return the current Lean project root directory."
   (or (when-let* ((proj (project-current)))
         (project-root proj))
@@ -487,59 +487,59 @@ of printing to the REPL buffer."
       (locate-dominating-file default-directory "lakefile.toml")
       default-directory))
 
-(defun nael-x-repl--find-server ()
-  "Find an active `nael-x-eglot-server' for the current buffer or project."
+(defun nael-extra-repl--find-server ()
+  "Find an active `nael-extra-eglot-server' for the current buffer or project."
   (or (let ((s (eglot-current-server)))
-        (and (cl-typep s 'nael-x-eglot-server) s))
+        (and (cl-typep s 'nael-extra-eglot-server) s))
       (cl-some (lambda (buf)
                  (with-current-buffer buf
                    (let ((s (eglot-current-server)))
-                     (and (cl-typep s 'nael-x-eglot-server) s))))
+                     (and (cl-typep s 'nael-extra-eglot-server) s))))
                (buffer-list))))
 
-(defun nael-x-repl--buffer-name (root)
+(defun nael-extra-repl--buffer-name (root)
   "Return the REPL buffer name for project ROOT."
   (format "*nael-repl:%s*"
           (file-name-nondirectory (directory-file-name root))))
 
-(defun nael-x-repl--ensure-buffer (&optional source-buf)
+(defun nael-extra-repl--ensure-buffer (&optional source-buf)
   "Return (creating if needed) the REPL buffer for SOURCE-BUF's project."
   (let* ((src (or source-buf (current-buffer)))
-         (server (with-current-buffer src (nael-x-repl--find-server)))
-         (root (with-current-buffer src (nael-x-repl--project-root)))
-         (buf-name (nael-x-repl--buffer-name root))
+         (server (with-current-buffer src (nael-extra-repl--find-server)))
+         (root (with-current-buffer src (nael-extra-repl--project-root)))
+         (buf-name (nael-extra-repl--buffer-name root))
          (existing (get-buffer buf-name)))
     (unless server
-      (user-error "No active `nael-x-eglot-server'; start Eglot in a Lean buffer first (C-c C-e)"))
+      (user-error "No active `nael-extra-eglot-server'; start Eglot in a Lean buffer first (C-c C-e)"))
     (if (and existing
              (with-current-buffer existing
-               (and nael-x-repl--server (jsonrpc-running-p nael-x-repl--server))))
+               (and nael-extra-repl--server (jsonrpc-running-p nael-extra-repl--server))))
         existing
       (let* ((lake-dir (expand-file-name ".lake" root))
              (virtual-path (expand-file-name
                             "nael-repl.lean"
                             (if (file-directory-p lake-dir) lake-dir root)))
-             (uri (nael-x-eglot-path-to-uri virtual-path))
-             (imports (nael-x-repl--extract-imports src))
+             (uri (nael-extra-eglot-path-to-uri virtual-path))
+             (imports (nael-extra-repl--extract-imports src))
              (buf (get-buffer-create buf-name)))
         (with-current-buffer buf
           (let ((inhibit-read-only t))
             (erase-buffer))
           (setq default-directory root)
-          (nael-x-repl-mode)
-          (setq nael-x-repl--server server
-                nael-x-repl--uri uri
-                nael-x-repl--imports imports
-                nael-x-repl--decls nil
-                nael-x-repl--source-buffer src)
-          (puthash uri buf nael-x-repl--uri-buffers)
-          (let ((proc (make-pipe-process :name "nael-x-repl"
+          (nael-extra-repl-mode)
+          (setq nael-extra-repl--server server
+                nael-extra-repl--uri uri
+                nael-extra-repl--imports imports
+                nael-extra-repl--decls nil
+                nael-extra-repl--source-buffer src)
+          (puthash uri buf nael-extra-repl--uri-buffers)
+          (let ((proc (make-pipe-process :name "nael-extra-repl"
                                          :buffer buf
                                          :noquery t)))
             (set-marker (process-mark proc) (point-max)))
-          (nael-x-repl--send-did-open
-           (plist-get (nael-x-repl--build-document) :text))
-          (nael-x-repl--emit
+          (nael-extra-repl--send-did-open
+           (plist-get (nael-extra-repl--build-document) :text))
+          (nael-extra-repl--emit
            (format "Nael Lean REPL (LSP: %s, %d imports). Type :help for commands.\n"
                    (file-name-nondirectory (directory-file-name root))
                    (length imports))
@@ -547,17 +547,17 @@ of printing to the REPL buffer."
         buf))))
 
 ;;;###autoload
-(defun nael-x-repl ()
+(defun nael-extra-repl ()
   "Start or switch to the Lean 4 REPL for the current project."
   (interactive)
-  (let ((buf (nael-x-repl--ensure-buffer (current-buffer))))
+  (let ((buf (nael-extra-repl--ensure-buffer (current-buffer))))
     (pop-to-buffer buf)))
 
 ;;;###autoload
-(defun nael-x-repl-send-string (string)
+(defun nael-extra-repl-send-string (string)
   "Send STRING to the project's Lean REPL and display the REPL."
   (interactive "sLean expression/command: ")
-  (let ((buf (nael-x-repl--ensure-buffer (current-buffer))))
+  (let ((buf (nael-extra-repl--ensure-buffer (current-buffer))))
     (display-buffer buf)
     (with-current-buffer buf
       (goto-char (point-max))
@@ -565,7 +565,7 @@ of printing to the REPL buffer."
       (comint-send-input))))
 
 ;;;###autoload
-(defun nael-x-eval-region (beg end)
+(defun nael-extra-eval-region (beg end)
   "Evaluate the region between BEG and END in the Lean REPL.
 If no region is active, prompt for an expression to evaluate."
   (interactive
@@ -575,29 +575,29 @@ If no region is active, prompt for an expression to evaluate."
   (let ((code (if (and beg end)
                   (string-trim (buffer-substring-no-properties beg end))
                 (read-string "Lean eval: "))))
-    (nael-x-repl-send-string code)))
+    (nael-extra-repl-send-string code)))
 
 ;;;###autoload
-(defun nael-x-repl-send-defun ()
+(defun nael-extra-repl-send-defun ()
   "Send the Lean declaration at point to the REPL."
   (interactive)
   (save-excursion
     (let ((beg (progn (beginning-of-defun) (point)))
           (end (progn (end-of-defun) (point))))
-      (nael-x-repl-send-string
+      (nael-extra-repl-send-string
        (string-trim (buffer-substring-no-properties beg end))))))
 
 ;;;###autoload
-(defun nael-x-scratch ()
+(defun nael-extra-scratch ()
   "Open a project-aware `nael-mode' scratch buffer with live `#eval' overlays."
   (interactive)
   (let* ((src (current-buffer))
-         (root (nael-x-repl--project-root))
+         (root (nael-extra-repl--project-root))
          (lake-dir (expand-file-name ".lake" root))
          (scratch-path (expand-file-name
                         "nael-scratch.lean"
                         (if (file-directory-p lake-dir) lake-dir root)))
-         (imports (nael-x-repl--extract-imports src))
+         (imports (nael-extra-repl--extract-imports src))
          (existed (file-exists-p scratch-path))
          (buf (find-file-noselect scratch-path)))
     (with-current-buffer buf
@@ -608,10 +608,10 @@ If no region is active, prompt for an expression to evaluate."
         (save-buffer))
       (unless (derived-mode-p 'nael-mode)
         (nael-mode))
-      (nael-x-eval-overlay-mode 1)
+      (nael-extra-eval-overlay-mode 1)
       (eglot-ensure))
     (pop-to-buffer buf)))
 
-(provide 'nael-x-repl)
+(provide 'nael-extra-repl)
 
-;;; nael-x-repl.el ends here
+;;; nael-extra-repl.el ends here
