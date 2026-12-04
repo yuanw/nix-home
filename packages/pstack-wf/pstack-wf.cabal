@@ -1,0 +1,38 @@
+cabal-version:   3.0
+name:            pstack-wf
+version:         0.1.0.0
+synopsis:        pstack engineering workflows as statically priced agent-cat programs
+description:
+  Selected skills and playbooks from cursor/plugins/pstack compiled into typed,
+  statically priced agent-cat workflows. Reuses agent-cat's CLI, TUI, version-2
+  routing personas, and Emacs client via Agentic.Cli.cliMain.
+
+build-type:      Simple
+license:         MIT
+
+common settings
+  ghc-options:      -Wall
+  default-language: Haskell2010
+  build-depends:
+    , agentic
+    , base
+    , text
+
+library
+  import:          settings
+  hs-source-dirs:  src
+  exposed-modules:
+    PStack.BugFix
+    PStack.Evidence
+    PStack.Interrogate
+    PStack.NoComments
+    PStack.Parties
+    PStack.Registry
+    PStack.Rubrics
+
+executable pstack-wf
+  import:          settings
+  hs-source-dirs:  bin
+  main-is:         Main.hs
+  build-depends:   pstack-wf
+  ghc-options:     -threaded
