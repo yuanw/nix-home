@@ -182,6 +182,16 @@ in
       description = "wf and wf-taskmaster-stage.";
     };
 
+    pstackWfPackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = inputs.self.packages.${system}.pstack-wf;
+      description = ''
+        pstack-wf binary compiling selected cursor/plugins/pstack skills and
+        playbooks (interrogate, no-comments, bug-fix) into priced agent-cat
+        workflows. Set to null to omit from PATH.
+      '';
+    };
+
     acpAdapter = lib.mkOption {
       type = lib.types.package;
       default = pkgs.pi-acp;
@@ -341,6 +351,7 @@ in
           wf
           cfg.acpAdapter
         ]
+        ++ lib.optional (cfg.pstackWfPackage != null) cfg.pstackWfPackage
         ++ cfg.extraPackages;
 
         # Installed as a private regular file (mode 0600, dir 0700) rather than a
@@ -353,16 +364,22 @@ in
         );
 
         programs.pi.environment.variables = lib.optionalAttrs piEnabled {
-          AGENT_CAT_RUNNERS = builtins.toJSON [
-            {
-              id = "agent-cat";
-              executable = lib.getExe cfg.runner;
+          AGENT_CAT_RUNNERS = builtins.toJSON (
+            [
+              {
+                id = "agent-cat";
+                executable = lib.getExe cfg.runner;
+              }
+              {
+                id = "agent-workflows";
+                executable = "${wf}/bin/wf";
+              }
+            ]
+            ++ lib.optional (cfg.pstackWfPackage != null) {
+              id = "pstack-wf";
+              executable = lib.getExe cfg.pstackWfPackage;
             }
-            {
-              id = "agent-workflows";
-              executable = "${wf}/bin/wf";
-            }
-          ];
+          );
           AGENT_CAT_STATE_DIR = cfg.stateDir;
         };
       };

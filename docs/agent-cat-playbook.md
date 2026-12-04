@@ -488,10 +488,75 @@ wf run wiggum-duet \
   --input-arg parity=
 ```
 
+---
+
+## Playbook 5: Running `pstack-wf` (`interrogate`, `no-comments`, `bug-fix`)
+
+`pstack-wf` (`packages/pstack-wf`) compiles selected `cursor/plugins/pstack` skills and playbooks into statically priced `agent-cat` workflows using the same `Agentic.Cli.cliMain` runner, `--tui`, Emacs `wf.el` (`(setq wf-program "pstack-wf")`), and version-2 `routing.yaml` profile names (`opus`, `fable`, `gemini-3.1-pro-preview`, `gpt-5.5-pro`).
+
+| Row | Shape | What it enforces |
+|---|---|---|
+| `interrogate` | `pipeline` (10 asks, 1 path) | Frozen `git` receipts (`--no-ext-diff`) -> intent framing -> 3-seat read-only `panelText` (`fable` / `opus` / `gemini`) -> `act` command verifier -> unslopped synthesis |
+| `no-comments` | `branch` (5–11 asks, 6 paths) | Comment Sicko -> independent inspector (`atMost 1` retry; stops cleanly on 2nd rejection) -> `/architect` sketch -> `act` fix -> `confirm (person "owner")` gate for constraint encodings |
+| `bug-fix` | `branch` (6–12 asks, 4 paths) | Baseline `repro` receipt (`drawing 0`) -> root-cause diagnosis & critique (`atMost 1`) -> `/architect` sketch -> `act` implementer -> post-fix `repro` receipt (`drawing 1`) + `git diff` -> verbatim before/after reply |
+
+### Inspect & rehearse offline (free)
+
+```bash
+pstack-wf list
+pstack-wf cost interrogate
+pstack-wf plan no-comments --require-pinned
+
+# Rehearse any row with canned replies
+pstack-wf run interrogate --scripted --input-arg scope= --input-arg intent=
+pstack-wf run no-comments --scripted --input-arg scope=
+pstack-wf run bug-fix --scripted --input-arg symptom='scroll drifts' --input-arg repro='npm test' --input-arg scope=
+```
+
+### Run live against a repository
+
+> **Important:** Always pass `--scratch "$PWD"` for `--engine acp` runs of git-based workflows. Without `--scratch`, `agent-cat` defaults `cwd` to a fresh temporary directory and `git` receipts abort with exit code 3. Give `act` turns a generous `--timeout` (e.g. `600000` ms) when verification commands run builds or test suites.
+
+```bash
+# Adversarial review on a diff range (local DGX Spark via pi-acp)
+pstack-wf run interrogate \
+  --engine acp \
+  --adapter "$(command -v pi-acp)" \
+  --model dgx-spark/Inkling-2-Mini \
+  --effort medium \
+  --scratch "$PWD" \
+  --timeout 600000 \
+  --input-arg scope='main..HEAD' \
+  --input-arg intent=
+
+# Pre-review comment & workaround cleanup
+pstack-wf run no-comments \
+  --engine acp \
+  --adapter "$(command -v pi-acp)" \
+  --model dgx-spark/Inkling-2-Mini \
+  --effort high \
+  --scratch "$PWD" \
+  --timeout 600000 \
+  --input-arg scope=
+
+# Scientific bug fix with verbatim before/after repro receipts
+pstack-wf run bug-fix \
+  --engine acp \
+  --adapter "$(command -v pi-acp)" \
+  --model dgx-spark/Inkling-2-Mini \
+  --effort high \
+  --scratch "$PWD" \
+  --timeout 600000 \
+  --input-arg symptom='scroll drifts every 750ms when idle' \
+  --input-arg repro='npm test -- scroll' \
+  --input-arg scope='src/scroll.ts'
+```
+
 ### Troubleshooting Quick Reference
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `git exited 128 ... not a git repository` | `--engine acp` defaults `cwd` to a fresh `/tmp` scratch directory. | Pass `--scratch "$PWD"` when running git-based workflows (`pstack-wf`, `wf`). |
 | `wf: transport: ACP session/new failed: ... stream was destroyed` | `pi` failed to boot inside `pi-acp` (for example an incompatible Pi extension). | Test `pi --print "hi"` directly to see the Node error; keep `modules.agent-cat.piExtension.enable = false` on Pi 1.7.x. |
 | `warning: model alias 'dgx-spark-local' is static-unverified` | Normal for `exact:` selectors with no loopback `catalogue:` URL. | Informational only — ACP preflight verifies the model against `pi-acp` before any prompt. |
 | `refusal: authored fallback chain combined with multi-rung YAML chain` | A `routing.yaml` profile for `opus`/`fable`/`gpt-5.5-pro`/`gemini-3.1-pro-preview` has 2+ rungs. | Keep each profile's `chain:` to a single rung; let `Workflows.Parties` own fallback order. |

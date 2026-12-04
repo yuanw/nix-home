@@ -361,6 +361,11 @@
               src = inputs.agent-cat.outPath;
             };
             agent-workflows = inputs.agent-workflows.packages.${system}.default;
+            pstack-wf = import ./packages/pstack-wf {
+              inherit pkgs;
+              agentCatSrc = inputs.agent-cat.outPath;
+              agenticRun = inputs.agent-cat.packages.${system}.agentic-run;
+            };
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
               prompts = agentPrompts;
