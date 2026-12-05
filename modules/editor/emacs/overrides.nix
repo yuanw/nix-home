@@ -203,22 +203,6 @@ self: _super:
       inherit (self) melpaBuild;
     }
   );
-  magit = (
-    pkgs.callPackage "${packagePath}/magit.nix" {
-      inherit (pkgs) fetchFromGitHub;
-      inherit lib;
-      inherit (self)
-        melpaBuild
-        compat
-        cond-let
-        llama
-        magit-section
-        seq
-        transient
-        with-editor
-        ;
-    }
-  );
   ask-mode = (
     pkgs.callPackage "${packagePath}/ask-mode" {
       inherit (pkgs) haskellPackages;

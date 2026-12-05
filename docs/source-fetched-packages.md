@@ -54,7 +54,6 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `ghostel` | `0.66.0` (`v0.66.0`) | `fetchFromGitHub` | `github:dakra/ghostel` | `modules/editor/emacs/ghostel.nix` | Also pins `zigDeps` |
 | `rexel` / `consult-rexel` | `0.6.0` (`v0.6.0`) | `fetchFromGitHub` | `github:dakra/rexel` | `modules/editor/emacs/features/rexel.nix` | |
 | `ladybird` | `0.1.0-unstable-2026-11-24` (`ca3cbfb`) | `fetchFromGitHub` | `github:dakra/ladybird.el` | `packages/emacs/ladybird.nix` | |
-| `magit` | `4.7.1-unstable-2026-10-02` (`e170858`) | `fetchFromGitHub` | `github:magit/magit` | `packages/emacs/magit.nix` | |
 | `ecss` | `0.1.0-unstable-2026-10-22` (`bfb553a`) | `fetchFromGitHub` | `github:emacs-taf/ecss` | `packages/emacs/ecss.nix` | ETAF stack |
 | `ebox` | `3.1.2-unstable-2026-11-14` (`09f5ab3`) | `fetchFromGitHub` | `github:emacs-taf/ebox` | `packages/emacs/ebox.nix` | ETAF stack |
 | `etaf` | `0.3.5-unstable-2026-11-09` (`59bf3c6`) | `fetchFromGitHub` | `github:emacs-taf/etaf` | `packages/emacs/etaf.nix` | ETAF stack |
