@@ -61,6 +61,12 @@ in
           ping = "http://127.0.0.1:${toString port}";
         };
       })
+      (lib.optionalAttrs (options ? my && options.my ? uptime-kuma) {
+        my.uptime-kuma.monitors.harmonia = {
+          type = "port";
+          inherit port;
+        };
+      })
     ]
   );
 }

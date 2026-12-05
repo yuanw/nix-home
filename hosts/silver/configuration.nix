@@ -167,6 +167,44 @@
     };
   };
 
+  # ─── Uptime Kuma ────────────────────────────────────────────────────
+  # Local silver services (Cockpit, Harmonia, Homepage, Uptime Kuma) register
+  # their own monitors via `my.uptime-kuma.monitors`; remote LAN services are
+  # declared here. Exposed on :3001 and proxied as https://uptime-kuma.yuanw.me
+  # by misfit's Caddy.
+  #
+  # After creating the admin user in the UI, add an agenix secret containing
+  # AUTOKUMA__KUMA__USERNAME and AUTOKUMA__KUMA__PASSWORD and set
+  # `credentialsFile` to enable automatic monitor sync via AutoKuma.
+  my.uptime-kuma = {
+    enable = true;
+    openFirewall = true;
+    monitors = {
+      jellyfin.url = "https://jellyfin.yuanw.me";
+      sonarr.url = "https://sonarr.yuanw.me";
+      radarr.url = "https://radarr.yuanw.me";
+      prowlarr.url = "https://prowlarr.yuanw.me";
+      qbittorrent.url = "https://qbittorrent.yuanw.me";
+      home-assistant.url = "https://ha.yuanw.me";
+      healthsave.url = "https://healthsave.yuanw.me";
+      dgx-spark-cockpit = {
+        type = "port";
+        host = "dgx-spark.lan";
+        port = 9090;
+      };
+      tensorfold = {
+        type = "port";
+        host = "dgx-spark.lan";
+        port = 8888;
+      };
+      adguard-home = {
+        host = "192.168.1.1";
+        port = 3000;
+      };
+      openwrt.url = "http://192.168.1.2";
+    };
+  };
+
   # ─── Swap ───────────────────────────────────────────────────────────
   zramSwap.enable = true;
 

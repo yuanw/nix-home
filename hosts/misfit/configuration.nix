@@ -319,6 +319,12 @@
         host = "silver.lan";
         port = 8082;
       };
+
+      # Uptime Kuma running on silver (hosts/silver/configuration.nix).
+      uptime-kuma = {
+        host = "silver.lan";
+        port = 3001;
+      };
     };
   };
 

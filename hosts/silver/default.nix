@@ -7,6 +7,7 @@
     inputs.agenix.nixosModules.default
     ../../modules/cockpit.nix
     ../../modules/homepage.nix
+    ../../modules/uptime-kuma.nix
     ../../modules/services/cache/harmonia.nix
     ../../modules/services/cache/push.nix
     ../../modules/services/monitoring/pcp.nix

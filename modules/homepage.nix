@@ -112,6 +112,7 @@ in
           style = "row";
           columns = 3;
           widgets = [
+            "Uptime Kuma"
             "Cockpit"
             "Harmonia"
             "DGX Spark Cockpit"
@@ -226,6 +227,9 @@ in
       }
       (lib.optionalAttrs (options ? my && options.my ? caddy) {
         my.caddy.services.${cfg.subdomain}.port = cfg.port;
+      })
+      (lib.optionalAttrs (options ? my && options.my ? uptime-kuma) {
+        my.uptime-kuma.monitors.homepage.port = cfg.port;
       })
     ]
   );
