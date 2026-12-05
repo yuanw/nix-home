@@ -38,6 +38,17 @@ with lib;
     mdutil -i off -d / &> /dev/null
     mdutil -E / &> /dev/null
     echo "ok"
+
+    # Prevent fseventsd from emitting live events on /nix (stops Finder from
+    # pegging CPU when viewing symlinks into /nix/store). fseventsd checks
+    # no_log before ignore, so no_log must be absent for ignore to take effect.
+    # Ref: https://sandydoo.me/writing/2026-12-finder-on-macos-is-slowing-down-your-nix-builds/
+    if [ ! -e /nix/.fseventsd/ignore ] || [ -e /nix/.fseventsd/no_log ]; then
+      mkdir -p /nix/.fseventsd
+      rm -f /nix/.fseventsd/no_log
+      touch /nix/.fseventsd/ignore
+      echo "note: /nix/.fseventsd/ignore updated; reboot for fseventsd to pick it up"
+    fi
   '';
 
   services.nix-daemon = {
