@@ -49,7 +49,6 @@
       ./terminal/h.nix
       ./terminal-multiplexer/rex.nix
       ./terminal-multiplexer/tmux.nix
-      ./terminal-multiplexer/zellij.nix
       ./typing
       ./vicinae
     ];
