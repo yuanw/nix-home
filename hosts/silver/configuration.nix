@@ -89,6 +89,84 @@
     ];
   };
 
+  # ─── Homepage dashboard ─────────────────────────────────────────────
+  # Local silver services (Cockpit, Harmonia) register themselves via
+  # `my.homepage.services`; remote LAN services are listed here.
+  # Exposed on :8082 for LAN access and proxied as https://homepage.yuanw.me
+  # by misfit's Caddy.
+  my.homepage = {
+    enable = true;
+    openFirewall = true;
+    services = {
+      Jellyfin = {
+        icon = "jellyfin.png";
+        href = "https://jellyfin.yuanw.me";
+        description = "Media server";
+        siteMonitor = "https://jellyfin.yuanw.me";
+      };
+      Sonarr = {
+        icon = "sonarr.png";
+        href = "https://sonarr.yuanw.me";
+        description = "TV shows";
+        siteMonitor = "https://sonarr.yuanw.me";
+      };
+      Radarr = {
+        icon = "radarr.png";
+        href = "https://radarr.yuanw.me";
+        description = "Movies";
+        siteMonitor = "https://radarr.yuanw.me";
+      };
+      Prowlarr = {
+        icon = "prowlarr.png";
+        href = "https://prowlarr.yuanw.me";
+        description = "Indexers";
+        siteMonitor = "https://prowlarr.yuanw.me";
+      };
+      qBittorrent = {
+        icon = "qbittorrent.png";
+        href = "https://qbittorrent.yuanw.me";
+        description = "Torrent client";
+        siteMonitor = "https://qbittorrent.yuanw.me";
+      };
+      "Home Assistant" = {
+        icon = "home-assistant.png";
+        href = "https://ha.yuanw.me";
+        description = "Home automation";
+        siteMonitor = "https://ha.yuanw.me";
+      };
+      HealthSave = {
+        icon = "mdi-heart-pulse";
+        href = "https://healthsave.yuanw.me";
+        description = "HealthSave Observatory API";
+        siteMonitor = "https://healthsave.yuanw.me";
+      };
+      "DGX Spark Cockpit" = {
+        icon = "cockpit.png";
+        href = "https://cockpit.yuanw.me";
+        description = "Server management (dgx-spark)";
+        ping = "http://dgx-spark.lan:9090";
+      };
+      TensorFold = {
+        icon = "mdi-brain";
+        href = "https://tensorfold.yuanw.me";
+        description = "Local LLM inference (dgx-spark)";
+        ping = "http://dgx-spark.lan:8888";
+      };
+      "AdGuard Home" = {
+        icon = "adguard-home.png";
+        href = "https://agh.yuanw.me";
+        description = "LAN DNS & ad blocking";
+        ping = "http://192.168.1.1:3000";
+      };
+      OpenWrt = {
+        icon = "openwrt.png";
+        href = "https://openwrt.yuanw.me";
+        description = "Access point (e8450)";
+        ping = "http://192.168.1.2";
+      };
+    };
+  };
+
   # ─── Swap ───────────────────────────────────────────────────────────
   zramSwap.enable = true;
 

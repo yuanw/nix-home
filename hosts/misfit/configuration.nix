@@ -313,6 +313,12 @@
         host = "192.168.1.1";
         port = 3000;
       };
+
+      # Homepage dashboard running on silver (hosts/silver/configuration.nix).
+      homepage = {
+        host = "silver.lan";
+        port = 8082;
+      };
     };
   };
 
