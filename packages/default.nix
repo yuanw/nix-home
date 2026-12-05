@@ -247,9 +247,7 @@ in
 
   # 1.2026.10's test suite fails 6 vega SVG comparisons (stdlib azure/osa2
   # diagrams) on this nixpkgs pin; the failure is in upstream's own rendering
-  # checks, not in anything we configure, so the check phase is off.  The
-  # plantuml-c4 wrapper is a thin symlinkJoin over plantuml, so the base
-  # package is what needs the override.
+  # checks, not in anything we configure, so the check phase is off.
   plantuml = prev.plantuml.overrideAttrs (
     _finalAttrs: _previousAttrs: {
       doCheck = false;

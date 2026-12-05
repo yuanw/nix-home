@@ -17,7 +17,6 @@ self: _super:
         ./patches/system-appearance.patch
         ./patches/fix-ns-x-colors.patch
         ./patches/round-undecorated-frame.patch
-        ./patches/fix-ffap-bypass-xcode.patch
       ])
       ++ (prev.patches or [ ]);
   });

@@ -24,7 +24,7 @@ with pkgs;
   #unrar
   unzip
   graphviz
-  plantuml-c4
+  plantuml
   xclip
   pass
   zlib
