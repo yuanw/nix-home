@@ -50,53 +50,11 @@ in
         platforms = platforms.darwin;
       };
     };
-  # https://github.com/Homebrew/homebrew-cask/blob/f144ade7bcc8884fdf2a57b114cf11e7d98b2c93/Casks/c/calibre.rb
-  calibre_mac = _final.installApplication rec {
-    name = "calibre";
-    version = "8.4.0";
-    src = prev.fetchurl {
-      url = "https://download.calibre-ebook.com/${version}/calibre-${version}.dmg";
-      # hash = prev.lib.fakeHash;
-      hash = "sha256-NngNwMrQ0bLhDYc/Gnf/cFisAC+fMR7JQeXBjH/+m68=";
-    };
-    description = "e-book library management";
-    homepage = "https://calibre-ebook.com/";
-    # postInsall ln -s "$out/Applications/calibre.app/Contents/MacOS/ebook-convert" "$out/bin/ebook-convert"
-  };
 
   alerter = prev.callPackage ./alerter { };
   dart = prev.callPackage ./dart.nix { };
   hosts = prev.callPackage ./hosts.nix { };
   reveal-js = prev.callPackage ./reveal-js.nix { };
-  # https://github.com/NixOS/nixpkgs/pull/295747
-  # yabai = prev.yabai.overrideAttrs (_finalAttrs: _previousAttrs: {
-  #   version = "7.0.2";
-  #   src =
-  #     if prev.hostPlatform.system == "x86_64-darwin" then
-  #       (
-  #         prev.fetchFromGitHub {
-  #           owner = "koekeishiya";
-  #           repo = "yabai";
-  #           rev = "v7.0.2";
-  #           hash = "sha256-/MOAKsY7MlRWdvUQwHeITTeGJbCUdX7blZZAl2zXuic=";
-  #         }
-  #       ) else
-  #       (prev.fetchzip {
-  #         url = "https://github.com/koekeishiya/yabai/releases/download/v7.0.2/yabai-v7.0.2.tar.gz";
-  #         hash = "sha256-FeNiJJM5vdzFT9s7N9cTjLYxKEfzZnKE9br13lkQhJo=";
-  #       });
-  # });
-  # jdt-language-server = prev.jdt-language-server.overrideAttrs (
-  #   _finalAttrs: _previousAttrs: {
-  #     postPatch = ''
-  #       # We store the plugins, config, and features folder in different locations
-  #       # than in the original package. In addition, hard-code the path to the jdk
-  #       # in the wrapper, instead of searching for it in PATH at runtime.
-  #       substituteInPlace bin/jdtls.py \
-  #         --replace "jdtls_base_path = Path(__file__).parent.parent" "jdtls_base_path = Path(\"$out/share/java/jdtls/\")"
-  #     '';
-  #   }
-  # );
 
   # The 1Password desktop app, pinned by packages/_1password-gui/sources.json so
   # a release does not have to wait for nixpkgs to notice it -- see the note in
@@ -108,42 +66,6 @@ in
       ask = haskellPackagesNew.callPackage ./ask/release.nix { };
     };
   };
-  agnix =
-    with prev;
-    rustPlatform.buildRustPackage rec {
-      pname = "agnix";
-      version = "0.16.5";
-
-      src = fetchFromGitHub {
-        owner = "avifenesh";
-        repo = "agnix";
-        tag = "v${version}";
-        hash = "sha256-VUd+i1vogfLMkoJ/hzYR6besxlnKWSyH4LBYPfs1h0o=";
-      };
-
-      cargoHash = "sha256-amLDxWS4kIMeMsgAlhqECuixXd8xuYLVCzi3K9mEg1M=";
-
-      cargoBuildFlags = [
-        "--package"
-        "agnix-cli"
-        "--package"
-        "agnix-lsp"
-        "--package"
-        "agnix-mcp"
-      ];
-
-      doCheck = false;
-
-      meta = with lib; {
-        description = "Linter and LSP for AI coding assistant config files (CLAUDE.md, AGENTS.md, hooks, MCP)";
-        homepage = "https://github.com/avifenesh/agnix";
-        license = with licenses; [
-          mit
-          asl20
-        ];
-        mainProgram = "agnix";
-      };
-    };
   tccutil-manage = prev.python3Packages.callPackage ./tccutil { };
   bandcamp-dl = prev.python3Packages.callPackage ./bandcamp { };
   font-hack-nerd-font = prev.callPackage ./font-hack-nerd-font.nix { };
@@ -161,7 +83,6 @@ in
         makeWrapper ${prev.writeShellScriptBin "install-fonts" (builtins.readFile ../scripts/install-fonts)}/bin/install-fonts $out/bin/install-fonts \
           --prefix PATH : ${prev.lib.makeBinPath [ prev.fonttools ]}
       '';
-  sketchybar-cpu-helper = prev.callPackage ./sketchybar-cpu-helper { };
   mermaid-cli-wrapped = prev.callPackage ./mermaid-cli-wrapped.nix { };
   cursor-agent-acp = prev.callPackage ./cursor-agent-acp.nix { };
   pi-acp = prev.callPackage ./pi-acp.nix { };
@@ -214,10 +135,6 @@ in
     paths = [ prev.comfyuiPackages.comfyui-unwrapped ];
     meta.mainProgram = "comfyui";
   };
-
-  # sm121-vllm-nvfp4: SM121-optimized vLLM v0.24.0 NVFP4 KV Docker image
-  # Builds from source (vLLM + FlashInfer patches) — ~60 min on DGX Spark
-  sm121-vllm-nvfp4 = prev.callPackage ./sm121-vllm-nvfp4 { };
 
   # Performance Co-Pilot — system performance monitoring toolkit
   # Re-adds pcp removed from nixpkgs (PR #495646)
