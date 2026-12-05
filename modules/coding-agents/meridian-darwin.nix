@@ -13,9 +13,15 @@ let
   cfg = config.modules.meridian;
   inherit (lib) mkIf;
   home = config.my.homeDirectory;
-  meridian = pkgs.callPackage "${inputs.meridian}/nix/pkgs/meridian/package.nix" {
-    self = inputs.meridian;
-  };
+  # Use meridian's own nixpkgs for the build so bun matches the upstream
+  # node_modules FOD hash, while injecting our unfree-enabled claude-code.
+  meridian =
+    inputs.meridian.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.callPackage
+      "${inputs.meridian}/nix/pkgs/meridian/package.nix"
+      {
+        self = inputs.meridian;
+        inherit (pkgs) claude-code;
+      };
 in
 {
   options.modules.meridian = {
