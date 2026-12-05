@@ -19,7 +19,7 @@ let
   # Upstream publishes no package and its compose file does `build: .`, so the
   # release tag is the thing we pin: the Python derivation, the dashboards, the
   # migrations and the analysis config all come from v${version}, one hash.
-  version = "1.1.0";
+  version = "1.5.4";
   raw = "https://raw.githubusercontent.com/umutkeltek/healthsave-observatory/v${version}";
 
   # Upstream's example config: every analysis job off, no LLM egress.

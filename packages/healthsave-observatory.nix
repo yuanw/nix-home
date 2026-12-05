@@ -73,12 +73,12 @@
 # there is no console script to own.
 buildPythonPackage rec {
   pname = "healthsave-observatory";
-  version = "1.1.0";
+  version = "1.5.4";
   pyproject = true;
 
   src = fetchzip {
     url = "https://github.com/umutkeltek/healthsave-observatory/archive/refs/tags/v${version}.tar.gz";
-    hash = "sha256-Lyw+Ec6tCytZPNQTHN0jWJCA7mtrdbJT0dxzPASLwqQ=";
+    hash = "sha256-qOqfsjK4kPzTyEAnF19ycDtq2lZCwZ+bNROF+dQsz3Q=";
   };
 
   build-system = [
@@ -229,6 +229,7 @@ buildPythonPackage rec {
     "db"
     "runtime"
     "homeassistant_mqtt"
+    "licensing"
     "storage"
     "normalization"
     "replay"

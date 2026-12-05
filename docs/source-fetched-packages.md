@@ -14,8 +14,6 @@ These packages are not updated automatically by `just nix-update` and must be bu
 
 | Package | Current Pin | Fetcher | Upstream Source | Definition | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `agnix` | `0.16.5` (`v0.16.5`) | `fetchFromGitHub` | `github:avifenesh/agnix` | `packages/default.nix` | Also pins `cargoHash` |
-| `calibre_mac` | `8.4.0` | `fetchurl` | `https://download.calibre-ebook.com/8.4.0/calibre-8.4.0.dmg` | `packages/default.nix` | macOS `.dmg` |
 | `go-jira` | `unstable-2025-11-27` (`748b7d5`) | `fetchFromGitHub` | `github:go-jira/jira` | `modules/common.nix` | Overlay override |
 | `jiratui` | `unstable-2025-11-27` (`fc97e1d`) | `fetchFromGitHub` | `github:whyisdifficult/jiratui` | `modules/common.nix` | Overlay override |
 | `ask` | `0.1.0.0` (`51ee4b6`) | `fetchFromGitHub` | `github:msp-strath/ask` | `packages/ask/release.nix` | Haskell package |
@@ -24,14 +22,11 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `cockpit-gpu` | `0.0.0` (`3cb1708`) | `fetchFromGitHub` | `github:binbinsh/cockpit-gpu` | `packages/cockpit-gpu.nix` | |
 | `configarr` | `1.39.2` | `fetchurl` | `github:raydak-labs/configarr` (`linux-x64.tar.xz`) | `packages/configarr.nix` | |
 | `dart` | `2.19.6` | `fetchurl` | `storage.googleapis.com/dart-archive` (`macos-arm64`) | `packages/dart.nix` | |
-| `font-hack-nerd-font` | `3.4.0` | `fetchurl` | `github:ryanoasis/nerd-fonts` (`Hack.zip`) | `packages/font-hack-nerd-font.nix` | |
-| `healthsave-observatory` | `1.1.0` | `fetchzip` / `fetchurl` | `github:umutkeltek/healthsave-observatory` | `packages/healthsave-observatory.nix`, `modules/healthsave-observatory.nix` | Module also fetches `config.yaml.example` from same tag |
+| `healthsave-observatory` | `1.5.4` | `fetchzip` / `fetchurl` | `github:umutkeltek/healthsave-observatory` | `packages/healthsave-observatory.nix`, `modules/healthsave-observatory.nix` | Module also fetches `config.yaml.example` from same tag |
 | `timescaledb` | `2.32.0` | `fetchFromGitHub` | `github:timescale/timescaledb` | `modules/healthsave-observatory.nix` | Inline in module |
 | `StevenBlack-hosts` | `3.9.30` | `fetchFromGitHub` | `github:StevenBlack/hosts` | `packages/hosts.nix` | |
-| `ical-buddy` | `1.10.1` | `fetchFromGitHub` | `github:dkaluta/icalBuddy64` | `packages/ical-buddy.nix` | Currently commented out in `packages/default.nix` |
 | `ladybird-emacs` | `0-unstable-2026-11-24` (`51afc35`) | `fetchFromGitHub` / `fetchurl` | `github:dakra/ladybird` + `github:llvm/llvm-project` | `packages/ladybird-emacs/package.nix` | Also pins `cargoDeps` |
 | `pcp` | `7.1.1-unstable-2026-03-28` (`fd1045a`) | `fetchFromGitHub` | `github:performancecopilot/pcp` | `packages/pcp/package.nix` | Re-adds `pcp` removed from nixpkgs |
-| `proton-vpn-cli` | `0.1.2` (`refs/heads/stable`) | `fetchFromGitHub` | `github:ProtonVPN/proton-vpn-cli` | `packages/proton-vpn-cli/default.nix` | |
 | `reveal-js` | `5.1.0` | `fetchFromGitHub` | `github:hakimel/reveal.js` | `packages/reveal-js.nix` | |
 | `spookfox-firefox-extension` | `0.8.1` | `fetchurl` | `github:bitspook/spookfox` (`spookfox-ff.xpi`) | `packages/spookfox-firefox-extension.nix` | |
 | `tree-sitter-moonbit` | `unstable-2026-04-07` (`82237f3`) | `fetchFromGitHub` | `github:moonbitlang/tree-sitter-moonbit` | `packages/tree-sitter-moonbit.nix` | |
