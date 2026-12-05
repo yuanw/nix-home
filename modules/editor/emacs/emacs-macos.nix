@@ -71,16 +71,17 @@ with lib;
             # from a previous build, or an unresponsive GUI), quit it and start
             # the current build.
             # The log line is what tells a wait apart from a hung start.
-            # `-a ""' so emacsclient never launches ALTERNATE_EDITOR as a side effect.
-            if "$client" -a "" -e nil >/dev/null 2>&1; then
+            # `-a false' so emacsclient never launches ALTERNATE_EDITOR or a
+            # background daemon (`-a ""' starts `emacs --daemon').
+            if "$client" -s "$sock" -a false -e nil >/dev/null 2>&1; then
               echo "$(date): Emacs server already answers on $sock, waiting for it to exit."
               tries=0
-              while "$client" -a "" -e nil >/dev/null 2>&1; do
+              while "$client" -s "$sock" -a false -e nil >/dev/null 2>&1; do
                 tries=$((tries + 1))
                 if [ "$tries" -ge 4 ]; then
                   echo "$(date): Emacs server still answering after $((tries * 30))s, quitting it."
                   notify "Quitting unresponsive Emacs"
-                  "$client" -a "" -e '(kill-emacs)' >/dev/null 2>&1
+                  "$client" -s "$sock" -a false -e '(kill-emacs)' >/dev/null 2>&1
                   sleep 5
                   break
                 fi
