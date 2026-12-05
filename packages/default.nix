@@ -144,13 +144,8 @@ in
         mainProgram = "agnix";
       };
     };
-  chroma-mcp = prev.python3Packages.callPackage ./chroma-mcp.nix { };
-  sketchybar-app-font = prev.callPackage ./sketchybar-app-font.nix { };
   tccutil-manage = prev.python3Packages.callPackage ./tccutil { };
   bandcamp-dl = prev.python3Packages.callPackage ./bandcamp { };
-  choose-mac = prev.callPackage ./choose-mac.nix { };
-  proton-vpn-cli = prev.python3Packages.callPackage ./proton-vpn-cli { };
-  sf-symbols = prev.callPackage ./sf_symbols.nix { };
   font-hack-nerd-font = prev.callPackage ./font-hack-nerd-font.nix { };
   install-fonts =
     prev.runCommand "install-fonts"
@@ -166,7 +161,6 @@ in
         makeWrapper ${prev.writeShellScriptBin "install-fonts" (builtins.readFile ../scripts/install-fonts)}/bin/install-fonts $out/bin/install-fonts \
           --prefix PATH : ${prev.lib.makeBinPath [ prev.fonttools ]}
       '';
-  # ical-buddy = prev.callPackage ./ical-buddy.nix { };
   sketchybar-cpu-helper = prev.callPackage ./sketchybar-cpu-helper { };
   mermaid-cli-wrapped = prev.callPackage ./mermaid-cli-wrapped.nix { };
   cursor-agent-acp = prev.callPackage ./cursor-agent-acp.nix { };
