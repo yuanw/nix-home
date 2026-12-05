@@ -210,6 +210,7 @@
 
     };
   };
+  my.caddy.services.ha.port = 8123;
   services.isponsorblocktv.enable = true;
 
   # Apple Watch -> HealthSave iOS app -> this API. Rootless podman units, all
@@ -282,6 +283,39 @@
     };
   };
 
+  my.caddy = {
+    enable = true;
+    # Remote LAN services proxied by misfit. The board's dnsmasq sends every
+    # *.yuanw.me to misfit (hosts/mono-gateway/default.nix), so these are
+    # LAN-only by DNS. If that ever changes, gate them: a router admin UI, a
+    # Cockpit root shell, and an unauthenticated inference API must not be
+    # internet-facing.
+    #
+    # Upstreams here must resolve via plain DNS on misfit (mDNS `.local` does
+    # not — see hosts/misfit/default.nix), so use `.lan` names or static IPs.
+    services = {
+      # The e8450 AP answers LuCI on .2 (it gave up .1 to the Mono gateway).
+      openwrt.host = "192.168.1.2";
+
+      cockpit = {
+        host = "dgx-spark.lan";
+        port = 9090;
+      };
+
+      # TensorFold Zig (OpenAI-compatible API, no auth) on dgx-spark.
+      tensorfold = {
+        host = "dgx-spark.lan";
+        port = 8888;
+      };
+
+      # AdGuard Home UI on the Mono gateway (hosts/mono-gateway/default.nix).
+      agh = {
+        host = "192.168.1.1";
+        port = 3000;
+      };
+    };
+  };
+
   # only meaningful while jellyfin is enabled (see below)
   users.users.${config.services.jellyfin.user} = pkgs.lib.mkIf config.services.jellyfin.enable {
     extraGroups = [
@@ -305,6 +339,7 @@
     enable = true;
     group = "data";
   };
+  my.caddy.services.jellyfin.port = 8096;
 
   # Jellarr applies the rest of the server configuration through Jellyfin's own
   # REST API (https://github.com/venkyr77/jellarr). It replaced
@@ -554,6 +589,9 @@
       authentication = "forms";
     };
   };
+  # No basic_auth: Prowlarr has its own forms login now, so keep this vhost
+  # free of a second prompt.
+  my.caddy.services.prowlarr.port = 9696;
 
   # DynamicUser + StateDirectory put the real tree at /var/lib/private/prowlarr,
   # and /var/lib/private is already in the /persist list above — so unlike the
@@ -683,6 +721,7 @@
       isProxied = true;
     };
   };
+  my.caddy.services.radarr.port = 7878;
 
   services.sonarr = {
     enable = true;
@@ -691,6 +730,9 @@
       isProxied = true;
     };
   };
+  my.caddy.services.sonarr.port = 8989;
+  # No bazarr.yuanw.me, deliberately: Bazarr ships with auth disabled by default,
+  # so use `ssh -N -L 6767:127.0.0.1:6767 misfit` when its UI is needed.
 
   # Authentication, and why it is here rather than clicked in the UI.
   #

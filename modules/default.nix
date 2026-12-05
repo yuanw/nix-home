@@ -54,6 +54,7 @@
     ];
 
     linux.imports = [
+      ./caddy.nix
       ./cockpit.nix
       ./mullvad.nix
       ./qmk.nix
