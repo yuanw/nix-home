@@ -20,7 +20,7 @@ let
   username = config.my.username;
   # Absolute path: the skhd agent runs with launchd's PATH, not the user's.
   omni = args: "${pkgs.omniwm}/bin/omniwmctl command ${args}";
-  launcher = import ./skhd-launcher.nix { inherit config pkgs; };
+  launcher = import ./skhd-launcher.nix { inherit config; };
 
   # Focus an app: find its window in the WM and raise it.  Rex's Lua actions
   # call this by name to focus Emacs and Rex; the query-then-focus pair lives

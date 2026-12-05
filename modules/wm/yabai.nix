@@ -13,7 +13,7 @@
 with lib;
 let
   cfg = config.modules.wm.yabai;
-  launcher = import ./skhd-launcher.nix { inherit config pkgs; };
+  launcher = import ./skhd-launcher.nix { inherit config; };
   # to escape $ propertly, config uses that create fsspace
   moveConfig = builtins.readFile ./skhdrc;
   # it is nice to reference pkgs full path
