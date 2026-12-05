@@ -9,12 +9,12 @@
 }:
 melpaBuild {
   pname = "gptel-agent";
-  version = "0-unstable-2026-10-12";
+  version = "0-unstable-2026-12-05";
   src = fetchFromGitHub {
     owner = "karthink";
     repo = "gptel-agent";
-    rev = "2fbe4f6c71a6a1355c647ce90151c8c2bc1c4bdf";
-    sha256 = "sha256-gAmXGecE6c4zcNHFHmaiQdf740wgfMPkNDWV6dA0ky8=";
+    rev = "e5b92d8bca40516d811acd34839095d05d347e78";
+    sha256 = "sha256-NzcRsMpmWq0l9/8NhYTqCBpfWxkm0w+biQ3FS0dcmFI=";
   };
 
   packageRequires = [
