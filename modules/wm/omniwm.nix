@@ -596,13 +596,11 @@ in
     home-manager.users.${username} =
       hm@{ ... }:
       {
-        home.packages =
-          launcher.packages
-          ++ [
-            pkgs.omniwm
-            focusApp
-          ]
-          ++ lib.optional cfg.syncDisplays syncDisplays;
+        home.packages = [
+          pkgs.omniwm
+          focusApp
+        ]
+        ++ lib.optional cfg.syncDisplays syncDisplays;
 
         # Runs immediately after mergetools writes settings.toml so this host's
         # live/cached display UUIDs land in settings.toml before postActivation
