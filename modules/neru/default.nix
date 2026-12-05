@@ -37,12 +37,6 @@ in
   };
 
   config = mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = !config.modules.mouseless.enable;
-        message = "modules.neru and modules.mouseless cannot both be enabled on the same host";
-      }
-    ];
 
     services.neru = {
       enable = true;

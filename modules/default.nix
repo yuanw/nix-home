@@ -76,7 +76,6 @@
       ./wm/yabai.nix
       ./login-items.nix
       ./macintosh.nix
-      ./mouseless
       ./neru
       ./nix-casks.nix
       ./terminal/codesign-darwin.nix
