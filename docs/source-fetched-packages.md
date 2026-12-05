@@ -18,7 +18,6 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `calibre_mac` | `8.4.0` | `fetchurl` | `https://download.calibre-ebook.com/8.4.0/calibre-8.4.0.dmg` | `packages/default.nix` | macOS `.dmg` |
 | `go-jira` | `unstable-2025-11-27` (`748b7d5`) | `fetchFromGitHub` | `github:go-jira/jira` | `modules/common.nix` | Overlay override |
 | `jiratui` | `unstable-2025-11-27` (`fc97e1d`) | `fetchFromGitHub` | `github:whyisdifficult/jiratui` | `modules/common.nix` | Overlay override |
-| `alerter` | `26.5` | `fetchurl` | `github:vjeantet/alerter` (release `.zip`) | `packages/alerter/default.nix` | |
 | `ask` | `0.1.0.0` (`51ee4b6`) | `fetchFromGitHub` | `github:msp-strath/ask` | `packages/ask/release.nix` | Haskell package |
 | `bandcamp-dl` | `1.0.0.dev1` (`0bf086b`) | `fetchFromGitHub` | `github:Evolution0/bandcamp-dl` | `packages/bandcamp/default.nix` | Maintained fork |
 | `unicode-slugify` | `0.1.5` | `fetchPypi` | PyPI `unicode-slugify` | `packages/bandcamp/unicode-slugify.nix` | Dependency of `bandcamp-dl` |
@@ -47,12 +46,6 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `mlx` / `mlx_metal` | `0.31.1` | `fetchPypi` | PyPI `mlx`, `mlx-metal` | `packages/flake.nix` | Sub-flake overlay |
 | `tensorfold-zig` | `db28187`, `e1f564e`, Zig `0.17.0` | `fetchFromGitHub` / `fetchurl` | `github:ashhart/TensorFold`, `github:MiaAI-Lab/Qwen3.8-Flash-Next-Single-DGX-Spark-TensorFold`, `ziglang.org` | `packages/tensorfold-zig/src.nix` | |
 | `tensorfold-inkling2` | `dc2ca8a`, `3c1c460`, `9778737` | `fetchFromGitHub` / `fetchgit` / `fetchurl` | `github:jschmied/TensorFold`, `github:yuanw/Inkling-2-Mini-DGX-Spark-TensorFold`, `github:mlc-ai/xgrammar`, `libjpeg-turbo` `3.1.4.1`, `libwebp` `1.6.0` | `packages/tensorfold-inkling2/src.nix` | |
-
-### Pi Extensions
-
-| Package | Current Pin | Fetcher | Upstream Source | Definition | Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `pi-better` | `0.2.0` (`v0.2.0`) | `fetchFromGitHub` | `github:nicobailon/pi-better` | `packages/pi-extensions/pi-better.nix` | Exposed in `packages/release.nix`, but not listed in `just nix-update` |
 
 ### Emacs Packages
 
@@ -91,6 +84,7 @@ Defined in `justfile` (using `nix-update` against `packages/release.nix`, plus `
 | `cursor-agent-acp` | `0.7.1` (`caf3583`) | `github:blowmage/cursor-agent-acp-npm` | `packages/cursor-agent-acp.nix` |
 | `pi-acp` | `0.0.35-unstable-2026-11-21` (`41fb17a`) | `github:svkozak/pi-acp` | `packages/pi-acp.nix` |
 | `tccutil-manage` | `1.5.5` (`v1.5.5`) | `github:jacobsalmela/tccutil` | `packages/tccutil/default.nix` |
+| `alerter` | `26.5` (`v26.5`) | `github:vjeantet/alerter` | `packages/alerter/default.nix` |
 | `rex` | server `1.0.2-snapshot.3025`, app `1.0.1` (`2308`) | `blob.superlogical.com` / `pkgs.superlogical.com` | `packages/rex/package.nix`, `packages/rex/sources.json` (`just update-rex`) |
 | `ladybird-bin` | `2026.49.1` | `download.ladybird.org` | `packages/ladybird/package.nix`, `packages/ladybird/sources.json` (`just update-ladybird`) |
 
@@ -102,6 +96,7 @@ Defined in `justfile` (using `nix-update` against `packages/release.nix`, plus `
 | `pi-permission-gate` | `0-unstable-2026-09-22` (`798cf28`) | `github:rytswd/pi-agent-extensions` | `packages/pi-extensions/pi-permission-gate.nix` |
 | `pi-slow-mode` | `0-unstable-2026-09-22` (`798cf28`) | `github:rytswd/pi-agent-extensions` | `packages/pi-extensions/pi-slow-mode.nix` |
 | `pi-ponytail` | `5.3.3-unstable-2026-11-22` (`ebd8654`) | `github:DietrichGebert/ponytail` | `packages/pi-extensions/pi-ponytail.nix` |
+| `pi-better` | `0.2.0` | `github:nicobailon/pi-better` | `packages/pi-extensions/pi-better.nix` |
 | `pi-subagents` | `0.90.0` | `github:nicobailon/pi-subagents` | `packages/pi-extensions/pi-subagents.nix` |
 | `pi-antigravity` | `0.16.0-unstable-2026-11-27` (`09c16ae`) | `github:Rahularya01/pi-antigravity` | `packages/pi-extensions/pi-antigravity.nix` *(vendored lockfile)* |
 

@@ -3,11 +3,8 @@
   ...
 }:
 rec {
-  sketchybar-cpu-helper = pkgs.callPackage ./sketchybar-cpu-helper { };
+  alerter = pkgs.callPackage ./alerter { };
   bandcamp-dl = pkgs.python3Packages.callPackage ./bandcamp { };
-  choose-mac = pkgs.callPackage ./choose-mac.nix { };
-  sf-symbols = pkgs.callPackage ./sf_symbols.nix { };
-  font-hack-nerd-font = pkgs.callPackage ./font-hack-nerd-font.nix { };
   cursor-agent-acp = pkgs.callPackage ./cursor-agent-acp.nix { };
   pi-acp = pkgs.callPackage ./pi-acp.nix { };
   auto-save = pkgs.callPackage ./emacs/auto-save.nix {
