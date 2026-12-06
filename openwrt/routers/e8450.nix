@@ -81,6 +81,7 @@
       _type = "wifi-device";
       type = "mac80211";
       phy = "wl1";
+      country = "CA";
       band = "5g";
       channel = "36";
       htmode = "HE80";

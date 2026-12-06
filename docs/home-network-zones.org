@@ -1,17 +1,59 @@
-#+TITLE: IoT zone on the house network — plan
+#+TITLE: Home network zones & bottlenecks — plan
 #+DATE: 2026-10-18
 #+OPTIONS: toc:t
 
 * Status
 
-*Draft, nothing applied.* Renamed from =home-vlan-plan.org= on 2026-10-18: the
-ask is a *zone* for IoT, and on this hardware the cheapest way to get one is a
-dedicated physical port, not 802.1Q VLANs. Scope is one new zone. Guest, server
-and management zones are out — same recipe when asked for.
+*Draft, nothing applied (updated 2026-12-06).* Renamed from =home-vlan-plan.org=
+on 2026-10-18: the ask is a *zone* for IoT, and on this hardware the cheapest way
+to get one is a dedicated physical port, not 802.1Q VLANs. Scope is the =iot=
+zone first, plus the speed/security bottlenecks identified across =mono-gateway=
+and the =e8450= AP (and an optional 10G =servers= zone on =eth3=/=eth4=). Guest
+and management zones follow the same recipe when needed.
 
 Sits on top of [[file:mono-gateway-cutover.org][the cutover design]] and [[file:mono-gateway-adguardhome.org][the AGH plan]]: the board is the router at
 =192.168.1.1=, the e8450 is a dumb AP at =.2=, dnsmasq answers =.lan= /
 =*.yuanw.me=, AGH owns =:53=. None of that is reopened.
+
+* Current bottlenecks (speed & security)
+
+Audited against =hosts/mono-gateway/default.nix=, =openwrt/routers/e8450-ap.nix=,
+and =openwrt/routers/e8450.nix=:
+
+** Speed / throughput
+1. *1 GbE east-west fabric while 10 GbE hardware sits idle.* =mono-gateway= has
+   2×10 GbE SFP+ (=eth3=/=eth4=) dark, =misfit= (=192.168.1.190=) has dual 10G
+   =i40e= SFP+ ports idle while running on onboard =r8169=, and =dgx-spark=
+   (=192.168.1.185=) shares the same 1G LAN. Heavy transfers (Harmonia cache,
+   model/storage traffic) cap at ~940 Mbps and contend with house traffic.
+2. *Double NAT on WAN.* =eth2= (=172.16.1.22=) sits behind a non-bridged SaskTel
+   gateway (=172.16.1.254=), adding extra NAT state/latency, breaking direct
+   inbound port forwards (port 50000 to =misfit=), and blocking native IPv6 PD.
+3. *E8450 5 GHz radio missing =country = "CA"=.* =wireless.radio0= sets
+   =country = "CA"=, but =wireless.radio1= (5 GHz, HE80 ch 36) omits it —
+   falling back to world-regdom defaults that can cap TX power and channels.
+4. *Shared broadcast domain & airtime.* All wired, 5G, and 2.4G IoT clients
+   share =br-lan=, so chatty IoT broadcast/multicast wakes trusted devices.
+   Legacy router daemons (=adguardhome=, =https-dns-proxy=, =odhcpd=, =fw4=)
+   also still run on the dumb AP.
+5. *ASK fast-path cliffs.* Plain/NAT forwarding offloads at ~0.4% CPU, but
+   hairpin NAT (=loopbackIPs=) breaks under ASK and any non-offloaded flow
+   (software IPsec/WireGuard, or unsupported nft/bridge setups) spikes to
+   30–50% CPU at 1G.
+6. *Two-hop plaintext DNS.* =AGH (:53) -> dnsmasq (:5354) -> plaintext UDP=
+   (=94.140.14.14= / =1.1.1.1=), with no DNS hijack (=force_dns=) to catch
+   hardcoded resolvers.
+
+** Security
+1. *Flat L2 (=192.168.1.0/24=).* Switch/AP traffic never reaches =mono-gateway='s
+   nftables, so any compromised IoT device has direct lateral access to
+   =misfit=, =dgx-spark=, =silver=, and =Mac=.
+2. *No default-drop =forward= chain.* NixOS's stock firewall emits no forward
+   filtering on this board; adding a second subnet without an explicit stateful
+   =forward= policy will silently route traffic between zones.
+3. *Management plane exposed to the whole LAN.* =192.168.1.1:22= (SSH), =:3000=
+   (AGH plain HTTP), =:45876= (Beszel), and =192.168.1.2= (E8450 LuCI/SSH) are
+   reachable from any host on =br-lan=.
 
 * The one idea this plan turns on
 
@@ -36,28 +78,32 @@ on whether the e8450 will tag.
 
 * Design
 
-| Zone | Bridge | Net | Board port | AP side |
-|------|--------+-----+------------+---------|
-| =trusted= (today, unchanged) | =br-lan= | =192.168.1.0/24= | =eth1= | =br-lan=, =NoneAndVoid= / =-5G= |
-| =iot= (new) | =br-iot= | =192.168.20.0/24= | =eth0= (freed from =br-lan=) | =br-iot= over =lan3= + a new SSID |
+| Zone | Board interface | Net | Board port | AP / switch side |
+|------|-----------------+-----+------------+------------------|
+| =trusted= (today, unchanged) | =br-lan= (over =eth1=) | =192.168.1.0/24= | =eth1= | House switch + E8450 =br-lan=, =NoneAndVoid= / =-5G= |
+| =iot= (new) | =eth0= (direct, no bridge) | =192.168.20.0/24= | =eth0= (freed from =br-lan=) | Point-to-point to E8450 =lan3= (=br-iot= + =NoneAndVoid-IoT=) |
+| =servers= / 10G (optional) | =eth3= / =eth4= | =192.168.10.0/24= (or P2P =/30=) | =eth3=/=eth4= (SFP+) | DACs to =misfit= (=i40e=) & =dgx-spark= |
 
 The house subnet does not move, so nothing renumbers and the board's management
-path never changes.
+path never changes. Putting =iot= directly on =eth0= (no single-port Linux
+software bridge on the router) keeps the L2 path simple for ASK hardware offload;
+=br-lan= stays over =eth1= to avoid churning existing interface references (and
+can be simplified to direct =eth1= later if desired).
 
 ** Policy (the zone itself)
 
 Default deny between zones; return traffic (=established,related=) always
-allowed. This is fw4's =zone= + =forwarding= model, expressed in nftables on the
-board.
+allowed. This is fw4's =zone= + =forwarding= model, expressed as an explicit
+stateful nftables =forward= chain on the board.
 
 | From | To | Rule |
 |------+----+------|
 | trusted | iot | allow (the phone controls the bulb) |
-| iot | trusted | *drop* (the bulb never reaches the Mac) |
-| iot | iot | allow (local control keeps working) |
+| iot | trusted | *drop* (the bulb never reaches the Mac, misfit, or E8450 =.2=) |
+| iot | iot | allow (or block WiFi-to-WiFi via AP =isolate = "1"= if not needed) |
 | iot | internet | allow |
-| iot | =192.168.1.1:22=/=:3000=, the AP's UI | drop |
-| iot | any other resolver than =192.168.20.1:53= | drop / hijack (Phase 4) |
+| iot | =192.168.1.1:22=/=:3000=/=:45876=, the AP's UI | drop |
+| iot | any other resolver than =192.168.20.1:53= | drop / hijack (Phase 4) + drop TCP/853 (DoT) |
 
 No mDNS/SSDP crosses the boundary and no Avahi reflection. If a cast device or
 a Chromecast needs to be discovered from =trusted=, the lazy answer is *that
@@ -67,80 +113,102 @@ device belongs on =trusted=* — not another rule. Decide those devices in Phase
 
 #+begin_src nix
 # hosts/mono-gateway/default.nix — all of it is networking.*/services.*, no custom code.
-# eth0 leaves br-lan (it was folded in at the swap; its staging 10.0.0.2 is already gone).
+# eth0 leaves br-lan (its staging 10.0.0.2 is already gone) and serves iot directly.
 networking.bridges.br-lan.interfaces = [ "eth1" ];
-networking.bridges.br-iot.interfaces = [ "eth0" ];
-networking.interfaces.br-iot.ipv4.addresses = [
+networking.interfaces.eth0.ipv4.addresses = [
   { address = "192.168.20.1"; prefixLength = 24; }
 ];
 
-# A bridge missing here has NO internet — same family of bug as the cutover's
+# An interface missing here has NO internet — same family of bug as the cutover's
 # udp/67 and udp/53 misses.
-networking.nat.internalInterfaces = [ "br-lan" "br-iot" ];
+networking.nat.internalInterfaces = [ "br-lan" "eth0" ];
 
-# The full set or the zone boots dead. Copy br-lan's, do not trim.
-networking.firewall.interfaces."br-iot" = {
+# Input chain: eth0 gets DHCP + DNS only. Never expose 22, 3000, or 45876 on eth0.
+networking.firewall.interfaces."eth0" = {
   allowedUDPPorts = [ 67 53 ];
   allowedTCPPorts = [ 53 ];
 };
 
-networking.firewall.extraForwardRules = ''
-  ip saddr 192.168.20.0/24 oifname "br-lan" drop
-  ip saddr 192.168.20.0/24 oifname "eth2"  accept   # iot -> internet
-'';
+# Explicit stateful forward policy: NixOS's stock firewall emits no forward filter
+# on this board, so default-drop must be declared explicitly.
+networking.nftables.tables.zone-filter = {
+  family = "inet";
+  content = ''
+    chain forward {
+      type filter hook forward priority filter; policy drop;
+      ct state established,related accept
+      iifname "br-lan" oifname { "eth2", "eth0" } accept
+      iifname "eth0"   oifname "eth2" accept
+    }
+  '';
+};
 #+end_src
 
-Verify, do not assume: NixOS's forward chain between two =br-*= interfaces may or
-may not default to drop, and =extraForwardRules= / the nftables-era option names
-should be read off =nft list ruleset= after a build-only pass.
+Optionally tighten the management ports on =br-lan= via nftables =input= rules
+so =:3000= (AGH UI) only accepts =192.168.1.190= (misfit Caddy) + =192.168.1.212=
+(Mac), and =:45876= (Beszel) only accepts =192.168.1.216= (silver). Verify the
+merged ruleset with =nft list ruleset= after a build-only pass and check that
+=zone-filter= does not conflict with =networking.nat='s forward rules.
 
-** DNS — four things break per zone, not one
+** DNS & DHCP — four things break per zone, not one
 
 The cutover's =udp/53= miss generalises: one resolver, bound to one address,
 opened by one rule.
 
-1. dnsmasq binds =br-lan= only (=interface = "br-lan"=). Give it both bridges with
-   tags, per-zone pools, per-zone option 6, and keep the internal wildcard on
-   =trusted= only:
+1. *dnsmasq binds =br-lan= only* (=interface = "br-lan"=). Give it both
+   interfaces, tag the IoT pool with =set:iot=, and emit per-zone options 3 and 6:
 
    #+begin_src nix
    settings = {
-     interface = [ "br-lan,#trusted" "br-iot,#iot" ];
+     interface = [ "br-lan" "eth0" ];
      dhcp-range = [
        "192.168.1.100,192.168.1.249,12h"
-       "192.168.20.100,192.168.20.200,12h"
+       "set:iot,192.168.20.100,192.168.20.200,12h"
      ];
-     # option 6 must name the zone's own gateway — 192.168.1.1 is a resolver an
-     # IoT client is firewalled from.
+     # option 6 must name the zone's own gateway — 192.168.1.1 is on br-lan.
      dhcp-option = [
-       "3,192.168.1.1" "6,192.168.1.1"
-       "tag:#iot,3,192.168.20.1" "tag:#iot,6,192.168.20.1"
+       "3,192.168.1.1"
+       "6,192.168.1.1"
+       "tag:iot,3,192.168.20.1"
+       "tag:iot,6,192.168.20.1"
      ];
-     address = "/.yuanw.me/192.168.1.190,#trusted";
    };
    #+end_src
 
-   Check that =settings.interface= / =settings.dhcp-option= accept lists in this
-   nixpkgs' option type, and read the generated conf-file out of the built
-   closure the way the cutover runbook does (=preStart= runs =dnsmasq --test=, so a
-   bad key fails activation rather than the house).
-2. *AGH binds =192.168.1.1= only* (=bind_hosts=). Add =192.168.20.1= or the zone gets
+   Note on =*.yuanw.me= (corrected 2026-12-06): an earlier draft proposed
+   =address = "/.yuanw.me/192.168.1.190,#trusted"=. That does *not* work for two
+   reasons: dnsmasq's =address== directive does not support =#tag= scoping, and
+   because *AGH sits in front of dnsmasq* on =127.0.0.1:5354=, dnsmasq only ever
+   sees =127.0.0.1= as the DNS client anyway. Access to =192.168.1.190= is
+   already blocked at L3 by the =forward= drop above; if you also want to hide
+   the DNS answer from IoT, add a client-specific rule for =192.168.20.0/24= in
+   AGH. Check the generated =dnsmasq.conf= in the built closure (=preStart= runs
+   =dnsmasq --test=).
+2. *AGH binds =192.168.1.1= only* (=bind_hosts=). Add =192.168.20.1=
+   (=bind_hosts = [ "192.168.1.1" "192.168.20.1" ]=) or the zone gets
    connection-refused, which from a sofa is indistinguishable from dead internet.
 3. *DHCP option 6* per zone (above).
-4. =*.yuanw.me= must stop answering for IoT — the tag does it. =.lan= is harmless,
-   leave it.
+4. *Hardcoded resolvers* (=8.8.8.8=, =1.1.1.1=, DoT/853): handled in Phase 4 via
+   nftables DNAT on =eth0= (:53 -> =192.168.20.1:53=) and dropping TCP/853.
 
 Per-zone *filtering policy* (different blocklists for IoT) is the expensive axis
 and is not in scope: AGH 0.107.71 has exactly one upstream list and no
 domain-specific-upstream, probed, per the comment in the board config.
 
-** AP side (=openwrt/routers/e8450-ap.nix=)
+** AP side (=openwrt/routers/e8450-ap.nix= & =e8450.nix=)
 
 A second bridge on the e8450, purely L2 — the board is the only L3 in the
 house. This is the same anonymous =config device= list =e8450.nix= already uses
 for =br-lan=, so it is declarable, and no VLAN tagging is involved:
 
 #+begin_src nix
+# In openwrt/routers/e8450.nix: fix missing regulatory domain on 5 GHz radio
+wireless.radio1 = {
+  # ...existing options...
+  country = "CA";
+};
+
+# In openwrt/routers/e8450-ap.nix:
 network.device = [
   { _type = "device"; name = "br-lan"; type = "bridge";
     ports = [ "lan1" "lan2" "lan4" ]; }          # lan3 moves out
@@ -151,13 +219,19 @@ network.iot = { _type = "interface"; device = "br-iot"; proto = "none"; };
 wireless.iot_radio0 = {
   _type = "wifi-iface"; device = "radio0"; network = "iot"; mode = "ap";
   ssid = "NoneAndVoid-IoT"; encryption = "psk2"; key = "@wireless_key@";
+  # Optional: block IoT-to-IoT lateral movement on WiFi (omit if local IoT
+  # devices must talk to each other directly).
+  isolate = "1";
 };
 #+end_src
 
 Deliberate choices: IoT on =radio0= (2.4G) only — these devices are 2.4G and it
 keeps 5G's airtime clean; =proto none= and *no firewall zone* on =network.iot=, so
 the AP never becomes a gateway for it; =lan1/lan2/lan4= stay on =trusted=, so
-wired devices keep their ports.
+wired devices keep their ports; adding =country = "CA"= to =radio1= unlocks
+proper Canadian 5 GHz TX power and channels. Optionally disable unused legacy
+router daemons (=adguardhome=, =https-dns-proxy=, =odhcpd=, =firewall=) on
+=e8450-ap= to free AP RAM/CPU.
 
 *What this costs*, said plainly:
 
@@ -175,6 +249,17 @@ wired devices keep their ports.
   safety net. If you want to keep it, the alternative is spending an SFP+ cage
   with an RJ45 module instead.
 
+** Optional speed upgrades (10G SFP+ & WAN bridge mode)
+
+- *10G east-west (=eth3=/=eth4= SFP+):* Either run a direct DAC between
+  =dgx-spark= and =misfit= (uses =misfit='s idle =i40e= SFP+ port, zero router
+  involvement), or cable both into =mono-gateway='s =eth3=/=eth4= as a dedicated
+  =servers= zone (=192.168.10.0/24=) so =mono-gateway='s ASK fast path offloads
+  10G L3 routing + firewalling between =trusted= and =servers= at ~1–2% CPU.
+- *Bridge the SaskTel gateway (=172.16.1.254=):* Eliminates double NAT, unblocks
+  direct port forwarding to =misfit= (port 50000), and enables native IPv6 PD on
+  =mono-gateway=.
+
 * Phases
 
 Each is one deploy, one gate, one independent back-out.
@@ -182,20 +267,16 @@ Each is one deploy, one gate, one independent back-out.
 | # | What | Gate | Back out |
 |---+------+------+----------|
 | 0 | Inventory: list every IoT device, its radio (2.4G?), and anything that must be reachable across the boundary (cast, HA hub, printer). Decide which of those just move to =trusted=. | every device has a zone; the cross-zone list is short and named | n/a |
-| 1 | Board only: add =br-iot= on =eth0=, nothing cabled to the AP. Test with a laptop. | lease from =.20.100-=, gw+DNS =.20.1=; external name resolves via =.20.1=; =nslookup x 8.8.8.8= from the laptop fails or is hijacked (Phase 4) or is allowed (Phases 1–3 — know which); =ping= a =trusted= host (misfit =.190=) gets no reply.
-   Do *not* test with =ping 192.168.1.1= — that is the board's own input path on
-   =br-iot= and answers without being a leak. =nft list ruleset= shows the forward drop; house untouched | =just mono-gateway-rollback= one generation |
-| 2 | Re-cable =eth0= off the house side, AP apply: =br-iot= + =lan3= + SSID, one test device | the AP is still reachable at =.2=, =br-lan= comes back, main SSID unaffected, the test device joins =NoneAndVoid-IoT= and gets =.20.x= | re-apply the previous declaration with the watchdog; re-join the device to the main SSID |
+| 1 | Board only: move =eth0= out of =br-lan= with =192.168.20.1/24=, add =zone-filter= forward chain, update dnsmasq + AGH =bind_hosts=. Nothing cabled to the AP yet; test with a laptop on =eth0=. | lease from =.20.100-=, gw+DNS =.20.1=; external name resolves via =.20.1=; =ping= a =trusted= host (misfit =.190=) gets no reply; =ssh=/:3000/:45876 to =192.168.1.1= and =192.168.20.1= dropped. Do *not* test isolation with =ping 192.168.1.1= — ICMP input answers on the router without being a forward leak. =nft list ruleset= shows the forward drop; house untouched | =just mono-gateway-rollback= one generation |
+| 2 | Re-cable =eth0= to E8450 =lan3=, AP apply: =br-iot= + =lan3= + =NoneAndVoid-IoT= (+ =country = "CA"= on =radio1=), one test device | the AP is still reachable at =.2=, =br-lan= comes back, main SSID unaffected, the test device joins =NoneAndVoid-IoT= and gets =.20.x= | re-apply the previous declaration with the watchdog; re-join the device to the main SSID |
 | 3 | Migrate in batches of ~5, one batch a day | each batch works after re-pairing; nothing on =trusted= notices | re-join the batch to the main SSID |
-| 4 | Optional hardening: force DNS (nft =dnat= of :53 to =.20.1= on =br-iot=) plus a drop set of public-resolver IPs, to close the "device hardcodes 1.1.1.1" bypass the cutover left open | filtered even when the client asks for 8.8.8.8 | revert the two nft blocks |
+| 4 | Hardening: force DNS (nft =dnat= of UDP/TCP :53 to =192.168.20.1:53= on =eth0=) + drop TCP/853 (DoT) on =eth0= (+ optional AGH client rule for =192.168.20.0/24= to hide =*.yuanw.me=), plus tighten =br-lan= :3000/:45876 to =misfit=/=Mac=/=silver= | filtered even when the client asks =8.8.8.8=; DoT blocked | revert the nft blocks |
+| 5 | Speed follow-ups (independent): add DAC(s) for =dgx-spark= / =misfit= 10G (=eth3=/=eth4= or direct P2P), and put SaskTel gateway in bridge mode | 10G =iperf3= line rate; single NAT on =eth2= | remove DAC / unbridge |
 
 Re-run the build plan §5.5 iperf3/CPU check at the end of Phase 1 and Phase 2:
 the baseline is gigabit NAT + conntrack at 0.3–2.6 % CPU, and a jump toward tens
 of percent means the ASK fast path stopped offloading — that is a rollback, not
 a "works".
-
-Unrelated to all of the above, and still the only real speed item in the house:
-a DAC between dgx-spark and misfit.
 
 * Questions (blocking)
 
