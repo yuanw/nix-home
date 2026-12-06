@@ -66,7 +66,6 @@ in
       80
       443
     ];
-    networking.firewall.allowedUDPPorts = [ 443 ];
 
     services.caddy =
       let
@@ -105,6 +104,11 @@ in
         enable = true;
         globalConfig = ''
           auto_https off
+          # Disable HTTP/3 (QUIC): Firefox coalesces *.yuanw.me over h3 and
+          # fails WebSocket upgrades (code 1006) to HTTP/1.1 backends like Cockpit.
+          servers {
+            protocols h1 h2
+          }
         '';
         virtualHosts = lib.mkMerge [
           {
