@@ -325,7 +325,18 @@
         host = "silver.lan";
         port = 3001;
       };
+
+      # Beszel hub running on silver (hosts/silver/configuration.nix).
+      beszel = {
+        host = "silver.lan";
+        port = 8090;
+      };
     };
+  };
+
+  my.beszel.agent = {
+    enable = true;
+    openFirewall = true;
   };
 
   # only meaningful while jellyfin is enabled (see below)

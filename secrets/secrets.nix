@@ -89,4 +89,9 @@ in
   "sonarr-auth.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
+
+  # AutoKuma credentials for Uptime Kuma on silver (modules/uptime-kuma.nix).
+  # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.
+  # Cleartext password lives in pass at uptime-kuma/password.
+  "uptime-kuma-credentials.age".publicKeys = users ++ [ silver ];
 }

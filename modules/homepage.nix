@@ -53,6 +53,13 @@ in
       description = "Mount points whose usage is shown in the resources widget.";
     };
 
+    environmentFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = "/run/agenix/homepage-secrets";
+      description = "EnvironmentFile with HOMEPAGE_VAR_* secrets for service widgets.";
+    };
+
     services = lib.mkOption {
       type = with lib.types; attrsOf (lazyAttrsOf anything);
       default = { };
@@ -112,6 +119,7 @@ in
           style = "row";
           columns = 3;
           widgets = [
+            "Beszel"
             "Uptime Kuma"
             "Cockpit"
             "Harmonia"
@@ -119,6 +127,16 @@ in
             "TensorFold"
             "AdGuard Home"
             "OpenWrt"
+          ];
+        }
+        {
+          name = "Hosts";
+          style = "row";
+          columns = 3;
+          widgets = [
+            "Silver"
+            "Misfit"
+            "Mono Gateway"
           ];
         }
       ];
@@ -133,6 +151,7 @@ in
           listenPort = cfg.port;
           openFirewall = cfg.openFirewall;
           allowedHosts = lib.concatStringsSep "," cfg.allowedHosts;
+          environmentFile = lib.mkIf (cfg.environmentFile != null) cfg.environmentFile;
 
           settings = {
             title = "Home: ${cfg.domain}";

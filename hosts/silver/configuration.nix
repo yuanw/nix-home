@@ -172,13 +172,12 @@
   # their own monitors via `my.uptime-kuma.monitors`; remote LAN services are
   # declared here. Exposed on :3001 and proxied as https://uptime-kuma.yuanw.me
   # by misfit's Caddy.
-  #
-  # After creating the admin user in the UI, add an agenix secret containing
-  # AUTOKUMA__KUMA__USERNAME and AUTOKUMA__KUMA__PASSWORD and set
-  # `credentialsFile` to enable automatic monitor sync via AutoKuma.
+  age.secrets.uptime-kuma-credentials.file = ../../secrets/uptime-kuma-credentials.age;
+
   my.uptime-kuma = {
     enable = true;
     openFirewall = true;
+    credentialsFile = config.age.secrets.uptime-kuma-credentials.path;
     monitors = {
       jellyfin.url = "https://jellyfin.yuanw.me";
       sonarr.url = "https://sonarr.yuanw.me";
@@ -203,6 +202,18 @@
       };
       openwrt.url = "http://192.168.1.2";
     };
+  };
+
+  # ─── Beszel ─────────────────────────────────────────────────────────
+  # Hub runs on :8090 (proxied as https://beszel.yuanw.me by misfit's Caddy)
+  # and auto-registers with Homepage and Uptime Kuma. Local agent stays
+  # behind the firewall (hub polls it via 127.0.0.1:45876).
+  my.beszel = {
+    hub = {
+      enable = true;
+      openFirewall = true;
+    };
+    agent.enable = true;
   };
 
   # ─── Swap ───────────────────────────────────────────────────────────

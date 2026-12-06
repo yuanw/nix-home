@@ -54,6 +54,7 @@
     ];
 
     linux.imports = [
+      ./beszel.nix
       ./caddy.nix
       ./cockpit.nix
       ./homepage.nix
