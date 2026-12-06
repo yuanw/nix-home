@@ -187,8 +187,34 @@ in
       default = inputs.self.packages.${system}.pstack-wf;
       description = ''
         pstack-wf binary compiling selected cursor/plugins/pstack skills and
-        playbooks (interrogate, no-comments, bug-fix) into priced agent-cat
+        playbooks (interrogate, no-comments, bug-fix) into typed agent-cat 0.2
         workflows. Set to null to omit from PATH.
+      '';
+    };
+
+    acpBridgePackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = inputs.self.packages.${system}.agent-cat-acp;
+      description = ''
+        agent-cat-acp bridge driving agent-cat 0.2 engines (agent-cat, pstack-wf)
+        against an ACP stdio server such as `agy acp`. Set to null to omit from PATH.
+      '';
+    };
+
+    acpModels = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {
+        deep = "gemini-4-neon";
+        balanced = "gemini-4-carbon";
+        opus = "claude-opus-5-5";
+        fable = "claude-sonnet-5-5";
+        "gemini-3.1-pro-preview" = "gemini-4-neon";
+        "gpt-5.5-pro" = "gemini-4-hydrogen";
+      };
+      description = ''
+        Symbolic workflow model map written to ~/.config/agent-cat/acp-models.json
+        for agent-cat-acp (maps workflow model names like opus/fable/deep to ACP
+        model IDs advertised by `agy acp`). Set to `{ }` to skip writing the file.
       '';
     };
 
@@ -351,6 +377,7 @@ in
           cfg.acpAdapter
         ]
         ++ lib.optional (cfg.pstackWfPackage != null) cfg.pstackWfPackage
+        ++ lib.optional (cfg.acpBridgePackage != null) cfg.acpBridgePackage
         ++ cfg.extraPackages;
 
         # Installed as a private regular file (mode 0600, dir 0700) rather than a
@@ -359,6 +386,18 @@ in
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
             install -d -m 0700 "${home}/.config/agent-cat"
             install -m 0600 "${routingStoreFile}" "${home}/.config/agent-cat/routing.yaml"
+          ''
+        );
+
+        home.activation.agentCatAcpModels = lib.mkIf (cfg.acpModels != { }) (
+          let
+            acpModelsFile = pkgs.writeText "agent-cat-acp-models.json" (
+              builtins.toJSON { models = cfg.acpModels; }
+            );
+          in
+          lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            install -d -m 0700 "${home}/.config/agent-cat"
+            install -m 0600 "${acpModelsFile}" "${home}/.config/agent-cat/acp-models.json"
           ''
         );
 

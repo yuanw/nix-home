@@ -344,6 +344,7 @@
             # Same for Ladybird's dmg pin (packages/ladybird/sources.json).
             ladybird-bin = pkgs.ladybird-bin;
             agent-cat = inputs.agent-cat.packages.${system}.agent-cat;
+            agent-cat-acp = import ./packages/agent-cat-acp { inherit pkgs; };
             agent-workflows = inputs.agent-workflows.packages.${system}.default;
             pstack-wf = import ./packages/pstack-wf {
               inherit pkgs;
