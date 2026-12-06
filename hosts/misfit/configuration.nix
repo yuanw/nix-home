@@ -643,6 +643,79 @@
   # Docker image it never downloads a driver at runtime.
   services.flaresolverr.enable = true;
 
+  # SABnzbd — Usenet downloads. Declarative like the arr stack: the whole INI is
+  # rendered by nixpkgs from `settings`; web-UI writes are off (allowConfigWrite =
+  # false, the nixpkgs module then installs the merged ini 0400 root-owned by the
+  # service user). configFile = null is required on this stateVersion — the default
+  # for <= 26.05 would use a .ini that nothing else can configure and would warn.
+  #
+  # Port 8081, not 8080: qBittorrent (in the same seeder namespace) owns 8080 on
+  # the veth peer.
+  #
+  # News-server credentials and the Radarr/Sonarr API key are deliberately NOT
+  # declared yet — no *.age secret files exist for them yet, and fabricating values
+  # would be worse than an obvious TODO. To wire them, add to secrets/secrets.nix:
+  #   "sabnzbd-api-key.age".publicKeys = [ misfit ];
+  #   "sabnzbd-nzb-key.age".publicKeys = [ misfit ];
+  #   "sabnzbd-news-host.age".publicKeys = [ misfit ];
+  #   "sabnzbd-news-username.age".publicKeys = [ misfit ];
+  #   "sabnzbd-news-password.age".publicKeys = [ misfit ];
+  # then generate each with `agenix -e secrets/<name>.age < <value` (from the repo
+  # root, with AGENIX_RULES=secrets/secrets.nix), then add age.secrets entries with
+  # owner = "sabnzbd", and extend the settings below with:
+  #   misc.api_key  = "@sabnzbd_api_key@";
+  #   misc.nzb_key  = "@sabnzbd_nzb_key@";
+  #   servers.<name> = { name = "<host>"; host = "@news_server_host@"; username = "@news_server_username@"; password = "@news_server_password@"; port = 563; }
+  # and a secretValues block mapping those @placeholders@ to the secret paths.
+  services.sabnzbd = {
+    enable = true;
+    configFile = null;
+    allowConfigWrite = false;
+    # bind the namespace veth, not the host loopback: the unit runs in the seeder
+    # namespace, so a loopback bind would be unreachable from the host (same
+    # reasoning as the qBittorrent WebUI through the namespace).
+    settings = {
+      misc = {
+        host = "0.0.0.0";
+        port = 8081;
+        download_dir = "/data/Downloads.tmp";
+        complete_dir = "/data/Downloads";
+        bandwidth_perc = 100;
+        cache_limit = "1G";
+        direct_unpack = true;
+        direct_unpack_tested = true;
+        backup_for_duplicates = true;
+        history_retention_number = 1;
+        url_base = "/";
+      };
+      # Disable NotifyOSD: we have no notification path on this host.
+      ntfosd = {
+        ntfosd_enable = false;
+      };
+    };
+  };
+
+  # Behind Mullvad like the seeder: same trick as the qbittorrent block in
+  # modules/mullvad.nix, kept here rather than in that module so the module stays
+  # qBittorrent-shaped. nzbget → sabnzbd is a swap, not a new privacy posture:
+  # Usenet traffic leaves through the same tunnel and dies to the same kill switch.
+  systemd.services.sabnzbd = {
+    after = [ "seeder-netns.service" ];
+    requires = [ "seeder-netns.service" ];
+    serviceConfig.NetworkNamespacePath = "/run/netns/seeder";
+  };
+
+  # Caddy: sabnzbd.yuanw.me → the WebUI inside the seeder namespace, same veth path
+  # as qBittorrent's vhost (modules/mullvad.nix). No basic_auth — neither nzbget nor sabnzbd has a
+  # login; it is only safe while *.yuanw.me is LAN-only
+  # by DNS (hosts/mono-gateway). Until that DNS posture is re-verified, treat
+  # every visitor as authenticated and keep the firewall closed; same condition
+  # as the tensorfold vhost.
+  my.caddy.services.sabnzbd = {
+    host = "10.240.0.2";
+    port = 8081;
+  };
+
   # ─── The arr stack: Radarr, Sonarr, Bazarr, configarr ─────────────────────
   #
   # Plan: nix-home-private/docs/misfit-arr.org — read it before changing any of
@@ -1092,6 +1165,9 @@
       "/var/lib/radarr"
       "/var/lib/sonarr"
       "/var/lib/bazarr"
+      # SABnzbd's state (the generated ini + download history). The @blank rollback
+      # silently returns an unlisted entry to first-run.
+      "/var/lib/sabnzbd"
       "/etc/secrets"
     ];
   };
