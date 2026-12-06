@@ -105,6 +105,12 @@ in
         }
         // cfg.agent.extraEnvironment;
       };
+
+      # nixpkgs sets DeviceAllow=/dev/zfs rw alongside PrivateDevices=true, which
+      # hides /dev/zfs inside the unit's mount namespace. Bind it in on ZFS hosts
+      # so beszel-agent can query zpool/zfs directly.
+      systemd.services.beszel-agent.serviceConfig.BindPaths = lib.mkIf (config.boot.zfs.enabled or false
+      ) [ "/dev/zfs" ];
     })
   ];
 }

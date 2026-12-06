@@ -337,6 +337,12 @@
   my.beszel.agent = {
     enable = true;
     openFirewall = true;
+    extraEnvironment = {
+      # `/` is the impermanence ephemeral dataset (zroot/root, ~74M used);
+      # use /data (zroot/data) as the primary disk metric so the summary bar
+      # reflects actual storage usage rather than 0%.
+      FILESYSTEM = "/data";
+    };
   };
 
   # only meaningful while jellyfin is enabled (see below)
