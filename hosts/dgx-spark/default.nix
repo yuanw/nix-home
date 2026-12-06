@@ -5,6 +5,7 @@
     inputs.agenix.nixosModules.default
     inputs.dgx-spark.nixosModules.dgx-spark
     inputs.disko.nixosModules.disko
+    ../../modules/beszel.nix
     ../../modules/cockpit.nix
     ../../modules/inkling2.nix
     ../../modules/tensorfold-zig.nix

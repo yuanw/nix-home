@@ -192,6 +192,13 @@
   # ─── PCP (Performance Co-Pilot) — required by cockpit
   services.pcp.enable = true;
 
+  # ─── Beszel agent ───────────────────────────────────────────────────
+  # Polled by silver's Beszel hub over LAN (:45876).
+  my.beszel.agent = {
+    enable = true;
+    openFirewall = true;
+  };
+
   # ─── Firewall ───────────────────────────────────────────────────────
   # (TensorFold's API port 8888 is opened by the inkling2 unit below)
 

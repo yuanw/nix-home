@@ -132,11 +132,12 @@ in
         {
           name = "Hosts";
           style = "row";
-          columns = 3;
+          columns = 2;
           widgets = [
             "Silver"
             "Misfit"
             "Mono Gateway"
+            "DGX Spark"
           ];
         }
       ];
