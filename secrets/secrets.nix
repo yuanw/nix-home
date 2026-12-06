@@ -89,6 +89,11 @@ in
   "sonarr-auth.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
+  # SABnzbd's own API key, for the Radarr/Sonarr download client and the apply
+  # oneshot.  Same exposure class as the two API keys above: bare key, owner set
+  # to the service user in age.secrets (owner = "sabnzbd") so the ini substitution
+  # can read it and the key is otherwise out of reach of everything else on the box.
+  "sabnzbd-api-key.age".publicKeys = users ++ [ misfit ];
 
   # AutoKuma credentials for Uptime Kuma on silver (modules/uptime-kuma.nix).
   # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.
