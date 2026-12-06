@@ -1,9 +1,9 @@
-# Declarative surface for agent-cat: the agentic-run runner, the wf toolbox
-# binary, pi-acp, version-2 routing.yaml for the local DGX Spark model, and
-# the ext-pi Pi extension.
+# Declarative surface for agent-cat: the agent-cat Pi workflow engine, the wf
+# toolbox binary, pi-acp, version-2 routing.yaml for the local DGX Spark model,
+# and the ext-pi Pi extension.
 #
 # Configuration is environment variables and one routing file. Neither touches
-# manager state: `agentic-run --manager init` creates its own root,
+# manager state: `wf --manager init` creates its own root,
 # certificate and client profile, so no part of this module generates a
 # credential or starts a manager service.
 {
@@ -159,7 +159,7 @@ in
 {
   options.modules.agent-cat = {
     enable = lib.mkEnableOption ''
-      agent-cat (agentic-run) and agent-workflows (wf) on PATH, with version-2
+      agent-cat and agent-workflows (wf) on PATH, with version-2
       routing targeting the local DGX Spark model via pi-acp.
 
       Nothing here starts a service. The Pi extension is enabled through
@@ -168,9 +168,9 @@ in
 
     runner = lib.mkOption {
       type = lib.types.package;
-      default = inputs.self.packages.${system}.agentic-run;
+      default = inputs.self.packages.${system}.agent-cat;
       description = ''
-        The derivation that agentic-run comes from. This is the direct
+        The derivation that agent-cat comes from. This is the direct
         agent-cat input, not the revision that agent-workflows pins inside wf
         for the library it links.
       '';
@@ -219,7 +219,7 @@ in
       example = "dgx-spark/Inkling-2-Mini";
       description = ''
         Exact model identifier advertised by acpAdapter for the local DGX Spark
-        endpoint. Verify with `agentic-run adapter-options --adapter pi-acp`.
+        endpoint. Verify with `wf adapter-options --adapter pi-acp`.
       '';
     };
 
@@ -279,7 +279,7 @@ in
       example = lib.literalExpression "[ pkgs.cursor-agent-acp ]";
       description = ''
         Extra packages (such as additional ACP adapters) added to home.packages
-        alongside agentic-run, wf, and acpAdapter.
+        alongside agent-cat, wf, and acpAdapter.
       '';
     };
 
@@ -309,10 +309,9 @@ in
         default = false;
         description = ''
           Load agent-cat's ext-pi extension into programs.pi.
-          Off by default because ext-pi/src/pi-remote-runtime.mjs imports
-          @earendil-works/pi-client and @earendil-works/chord at load time,
-          which are only present in agent-cat's 1.0.1 Pi fork and cause
-          upstream Pi 1.7.x (and pi-acp) to fail startup if enabled.
+          Off by default because ext-pi imports @earendil-works/pi-ai,
+          @earendil-works/pi-coding-agent, and @earendil-works/pi-tui from the
+          agent-cat Pi fork rather than upstream @mariozechner/pi-coding-agent.
         '';
       };
     };
@@ -364,22 +363,7 @@ in
         );
 
         programs.pi.environment.variables = lib.optionalAttrs piEnabled {
-          AGENT_CAT_RUNNERS = builtins.toJSON (
-            [
-              {
-                id = "agent-cat";
-                executable = lib.getExe cfg.runner;
-              }
-              {
-                id = "agent-workflows";
-                executable = "${wf}/bin/wf";
-              }
-            ]
-            ++ lib.optional (cfg.pstackWfPackage != null) {
-              id = "pstack-wf";
-              executable = lib.getExe cfg.pstackWfPackage;
-            }
-          );
+          AGENT_CAT = lib.getExe cfg.runner;
           AGENT_CAT_STATE_DIR = cfg.stateDir;
         };
       };

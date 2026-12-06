@@ -1,39 +1,29 @@
 -- |
 -- Module      : PStack.BugFix
 -- Description : pstack bug-fix playbook — baseline repro receipt, root-cause
---               hypothesis + critique (atMost 1), architect plan, implement
+--               hypothesis + critique (1 retry), architect plan, implement
 --               fix, post-fix repro receipt, and verbatim before/after reply.
-{-# LANGUAGE BlockArguments #-}
-{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
-{-# LANGUAGE RebindableSyntax #-}
 
 module PStack.BugFix
-  ( bugFixProgram,
+  ( bugFix,
     bugFixDoc,
-    bugFixHelp,
-    bugFixScript,
   )
 where
 
-import Agentic.Workflow
-import qualified Agentic.Workflow.Do as W
-import Data.String (fromString)
-import Data.Text (Text)
+import Agentic
 import qualified Data.Text as T
 import PStack.Evidence (gitDiff, gitLogRecent, gitStatus, reproCommand)
 import PStack.Parties (codeRole, judgeRole)
 import PStack.Rubrics (architectRubric, corePrinciples, unslopRule, verdictSpec)
-import Prelude
 
 bugFixDoc :: Text
 bugFixDoc = "pstack bug-fix playbook: baseline repro receipt, root-cause diagnosis, architect plan, fix, and post-fix repro verification"
 
 investigateBrief :: Text
 investigateBrief =
-  [wft|
+  [prompt|
   Diagnose the root cause scientifically from the symptom, baseline repro
   output, and recent git history.
 
@@ -46,7 +36,7 @@ investigateBrief =
 
 criticBrief :: Text
 criticBrief =
-  [wft|
+  [prompt|
   Review this root-cause diagnosis and fix plan against pstack principles.
   Object (OBJECTION) if:
   - The diagnosis guesses instead of tying to the baseline repro evidence.
@@ -57,13 +47,13 @@ criticBrief =
 
 revisePlanBrief :: Text
 revisePlanBrief =
-  [wft|
+  [prompt|
   Revise the root-cause diagnosis and fix plan to address every objection below.
   Keep only what the runtime evidence justifies.|]
 
 implementBrief :: Text
 implementBrief =
-  [wft|
+  [prompt|
   Implement the approved root-cause fix in the working tree:
   1. When a cheap local test path exists, add a failing regression test first
      (TDD / sequence-verifiable-units).
@@ -74,7 +64,7 @@ implementBrief =
 
 verifyReportBrief :: Text
 verifyReportBrief =
-  [wft|
+  [prompt|
   Write the final pstack bug-fix reply with four sections:
   - What was broken
   - Root cause
@@ -85,48 +75,65 @@ verifyReportBrief =
 
 unsettledBrief :: Text
 unsettledBrief =
-  [wft|
+  [prompt|
   The root-cause plan did not pass independent critique within the revision
   bound, so no files were modified. Summarize the surviving hypotheses, the
   outstanding objections, and what additional instrumentation or repro data is
   needed next.|]
+
+-- | Parse "symptom [| repro [| scope]]".
+parseArg :: Text -> (Text, Text, Text)
+parseArg raw =
+  case map T.strip (T.splitOn "|" raw) of
+    (s : r : sc : _) -> (s, r, sc)
+    [s, r] -> (s, r, "")
+    [s] -> (s, "", "")
+    [] -> ("", "", "")
 
 scopeNote :: Text -> Text
 scopeNote raw
   | T.null (T.strip raw) = "(no subsystem hint provided)"
   | otherwise = T.strip raw
 
-bugFixProgram :: ParameterizedOf 'CodeText
-bugFixProgram =
-  taking (input "symptom" :> input "repro" :> input "scope" :> noInputs) \symptom repro scopeIn ->
-    let scopeText = scopeNote scopeIn
-     in workflow W.do
-          baseline <- ask (reproCommand repro `drawing` 0) [wf|Run baseline reproduction command before any edits.|]
-          status <- ask gitStatus [wf|Capture working tree status before edits.|]
-          commits <- ask gitLogRecent [wf|Capture recent commits for regression history.|]
+bugFix :: Text -> Workflow Text
+bugFix rawArg = do
+  let (symptom, repro, scopeIn) = parseArg rawArg
+      scopeText = scopeNote scopeIn
 
-          draftPlan <- ask (judgeRole (model "bug-investigator")) [wf|
-              {investigateBrief}
+  baseline <- ask (text (reproCommand repro `redraw` 0) [prompt|Run baseline reproduction command before any edits.|])
+  status <- ask (text gitStatus [prompt|Capture working tree status before edits.|])
+  commits <- ask (text gitLogRecent [prompt|Capture recent commits for regression history.|])
 
-              {corePrinciples}
+  draftPlan <-
+    ask
+      ( text
+          (judgeRole (model "bug-investigator"))
+          [prompt|
+            {investigateBrief}
 
-              Symptom:
-              {symptom}
+            {corePrinciples}
 
-              Subsystem hint:
-              {scopeText}
+            Symptom:
+            {symptom}
 
-              Baseline repro output:
-              {baseline}
+            Subsystem hint:
+            {scopeText}
 
-              Working tree status:
-              {status}
+            Baseline repro output:
+            {baseline}
 
-              Recent commits:
-              {commits}|]
+            Working tree status:
+            {status}
 
-          checkedPlan <- revising draftPlan (atMost 1) \plan -> W.do
-            verdict <- ask (judgeRole (model "bug-plan-critic")) [wf|
+            Recent commits:
+            {commits}|]
+      )
+
+  let critique plan =
+        ask
+          ( verdict
+              (judgeRole (model "bug-plan-critic"))
+              [prompt|
                 {criticBrief}
 
                 {corePrinciples}
@@ -141,122 +148,97 @@ bugFixProgram =
                 {plan}
 
                 {verdictSpec}|]
-            amend (ask (judgeRole (model "bug-investigator")) [wf|
+          )
+
+      amendPlan plan obj =
+        ask
+          ( text
+              (judgeRole (model "bug-investigator"))
+              [prompt|
                 {revisePlanBrief}
 
                 Objections:
-                {verdict}
+                {obj}
 
                 Prior plan:
                 {plan}
 
                 Baseline repro output:
-                {baseline}|])
+                {baseline}|]
+          )
 
-          case checkedPlan of
-            Settled approvedPlan -> W.do
-              sketch <- ask (judgeRole (model "bug-architect")) [wf|
-                  {architectRubric}
+  checkedPlan <- revising 1 draftPlan critique amendPlan
 
-                  {corePrinciples}
+  case checkedPlan of
+    Settled approvedPlan -> do
+      sketch <-
+        ask
+          ( text
+              (judgeRole (model "bug-architect"))
+              [prompt|
+                {architectRubric}
 
-                  Approved diagnosis and fix plan:
-                  {approvedPlan}|]
+                {corePrinciples}
 
-              act (tool "bug-implementer") [wf|
-                  {implementBrief}
+                Approved diagnosis and fix plan:
+                {approvedPlan}|]
+          )
 
-                  {corePrinciples}
+      act
+        (tool "bug-implementer")
+        [prompt|
+          {implementBrief}
 
-                  Approved plan:
-                  {approvedPlan}
+          {corePrinciples}
 
-                  Architecture sketch:
-                  {sketch}|]
+          Approved plan:
+          {approvedPlan}
 
-              afterRepro <- ask (reproCommand repro `drawing` 1) [wf|Re-run reproduction command after the fix.|]
-              afterDiff <- ask (gitDiff "") [wf|Capture post-fix diff against HEAD.|]
+          Architecture sketch:
+          {sketch}|]
 
-              report <- ask (codeRole (model "bug-verifier")) [wf|
-                  {verifyReportBrief}
+      afterRepro <- ask (text (reproCommand repro `redraw` 1) [prompt|Re-run reproduction command after the fix.|])
+      afterDiff <- ask (text (gitDiff "") [prompt|Capture post-fix diff against HEAD.|])
 
-                  {unslopRule}
+      ask
+        ( text
+            (codeRole (model "bug-verifier"))
+            [prompt|
+              {verifyReportBrief}
 
-                  Symptom:
-                  {symptom}
+              {unslopRule}
 
-                  Approved plan:
-                  {approvedPlan}
+              Symptom:
+              {symptom}
 
-                  Baseline repro output:
-                  {baseline}
+              Approved plan:
+              {approvedPlan}
 
-                  Post-fix repro output:
-                  {afterRepro}
+              Baseline repro output:
+              {baseline}
 
-                  Post-fix diff:
-                  {afterDiff}|]
+              Post-fix repro output:
+              {afterRepro}
 
-              answer report
+              Post-fix diff:
+              {afterDiff}|]
+        )
+    other -> do
+      let lastPlan = candidate other
+      ask
+        ( text
+            (judgeRole (model "bug-verifier"))
+            [prompt|
+              {unsettledBrief}
 
-            Unsettled lastPlan -> W.do
-              report <- ask (judgeRole (model "bug-verifier")) [wf|
-                  {unsettledBrief}
+              {unslopRule}
 
-                  {unslopRule}
+              Symptom:
+              {symptom}
 
-                  Symptom:
-                  {symptom}
+              Baseline repro output:
+              {baseline}
 
-                  Baseline repro output:
-                  {baseline}
-
-                  Last draft plan:
-                  {lastPlan}|]
-              answer report
-
-bugFixScript :: [(Text, Text)]
-bugFixScript =
-  [ ("Run baseline reproduction command", "FAIL: expected 0, got 1\nEXIT_CODE=1"),
-    ("Capture working tree status", ""),
-    ("Capture recent commits", "def5678 feat: add scroll handler"),
-    (investigateBrief, "Root cause: timer interval is not cleared on idle, drifting every 750ms."),
-    (criticBrief, "APPROVE"),
-    (revisePlanBrief, "Root cause confirmed: clear idle timer on teardown."),
-    (architectRubric, "Clear timer handle inside stopIdleLoop; no extra state flags."),
-    (implementBrief, "DONE — updated scroll.ts and added regression test."),
-    ("Re-run reproduction command after the fix", "PASS: 1 passed\nEXIT_CODE=0"),
-    ("Capture post-fix diff", "diff --git a/scroll.ts b/scroll.ts\n+clearInterval(timer);"),
-    (verifyReportBrief, "What was broken: idle scroll drifted every 750ms.\nRoot cause: leaked interval timer.\nFix: clearInterval(timer).\nVerification: EXIT_CODE=1 -> EXIT_CODE=0."),
-    (unsettledBrief, "Diagnosis did not pass critique; no files modified.")
-  ]
-
-bugFixHelp :: Text
-bugFixHelp =
-  [wft|
-  pstack `bug-fix` playbook compiled as a priced agent-cat workflow:
-
-  1. Runs the operator-supplied `repro` command as a program-authored receipt
-     (`drawing 0`) alongside `git status` and recent commits.
-  2. Diagnoses the root cause and critiques the plan against pstack principles
-     (`atMost 1` revision; stops with zero edits if critique remains unsettled).
-  3. Produces a minimal `/architect` sketch before any file write.
-  4. Implements the regression test + root-cause fix via `act (tool "bug-implementer")`.
-  5. Re-runs the exact `repro` command (`drawing 1`, bypassing memoization) and
-     captures `git diff HEAD`, then reports verbatim before/after evidence.
-
-  **Inputs.**
-
-  * `symptom` — description of the defect.
-  * `repro` — shell command that reproduces the bug (e.g. `pytest tests/test_x.py`).
-  * `scope` — optional file or subsystem hint.
-
-  **Examples.**
-
-  ```sh
-  pstack-wf cost bug-fix
-  pstack-wf run bug-fix --scripted --input-arg symptom='scroll drifts' --input-arg repro='npm test' --input-arg scope=
-  pstack-wf run bug-fix --engine acp --adapter "$(command -v pi-acp)" --model dgx-spark/Inkling-2-Mini --effort high \
-    --input-arg symptom='scroll drifts every 750ms' --input-arg repro='npm test -- scroll' --input-arg scope='src/scroll.ts'
-  ```
-  |]
+              Last draft plan:
+              {lastPlan}|]
+        )

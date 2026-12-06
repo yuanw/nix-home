@@ -97,7 +97,7 @@
       inputs.home-manager.follows = "home-manager";
     };
 
-    # agent-cat supplies the runner agentic-run and the ext-pi Pi extension;
+    # agent-cat supplies the Pi workflow engine (bin/agent-cat) and ext-pi;
     # agent-workflows supplies wf and its Emacs client. Neither follows
     # nixpkgs: each builds against the Haskell toolchain its own overrides
     # were written for, and the delta a nixpkgs bump would make is theirs to
@@ -343,17 +343,12 @@
             rex = pkgs.rex;
             # Same for Ladybird's dmg pin (packages/ladybird/sources.json).
             ladybird-bin = pkgs.ladybird-bin;
-            # Upstream 0ba22467 added engine/decisions/src to agentic.cabal
-            # without adding it to flake.nix's runnerSource fileset; use the
-            # full flake source until upstream adds it.
-            agentic-run = inputs.agent-cat.packages.${system}.agentic-run.overrideAttrs {
-              src = inputs.agent-cat.outPath;
-            };
+            agent-cat = inputs.agent-cat.packages.${system}.agent-cat;
             agent-workflows = inputs.agent-workflows.packages.${system}.default;
             pstack-wf = import ./packages/pstack-wf {
               inherit pkgs;
               agentCatSrc = inputs.agent-cat.outPath;
-              agenticRun = inputs.agent-cat.packages.${system}.agentic-run;
+              agentCat = inputs.agent-cat.packages.${system}.agent-cat;
             };
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";

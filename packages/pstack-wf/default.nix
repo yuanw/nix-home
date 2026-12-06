@@ -1,15 +1,15 @@
 # Build pstack-wf offline against agent-cat's own GHC and Haskell package set.
-# Reusing agenticRun.nativeBuildInputs guarantees GHC and every transitive
+# Reusing agentCat.nativeBuildInputs guarantees GHC and every transitive
 # Haskell library match agent-cat without rebuilding or evaluating a second
 # Haskell package set.
 {
   pkgs,
   agentCatSrc,
-  agenticRun,
+  agentCat,
 }:
 pkgs.stdenv.mkDerivation {
   pname = "pstack-wf";
-  version = "0.1.0.0";
+  version = "0.2.0.0";
   src = pkgs.lib.fileset.toSource {
     root = ./.;
     fileset = pkgs.lib.fileset.unions [
@@ -19,7 +19,7 @@ pkgs.stdenv.mkDerivation {
     ];
   };
 
-  nativeBuildInputs = agenticRun.nativeBuildInputs;
+  nativeBuildInputs = agentCat.nativeBuildInputs;
   LANG = "C.UTF-8";
   dontConfigure = true;
 
@@ -37,32 +37,21 @@ pkgs.stdenv.mkDerivation {
       ./agent-cat
     EOF
 
+    export CABAL_CONFIG="$TMPDIR/cabal-config"
+    printf 'active-repositories: :none\n' > "$CABAL_CONFIG"
+
     cd "$TMPDIR/work"
-    cabalOffline() {
-      cabal --store-dir="$TMPDIR/cabal-store" --active-repositories=:none \
-        "$1" --offline --builddir="$TMPDIR/dist" \
-        --datadir="$out/share/agentic" --datasubdir=. \
-        --with-compiler="$(command -v ghc)" --with-hc-pkg="$(command -v ghc-pkg)" \
-        --enable-optimization=1 "''${@:2}"
-    }
-    cabalOffline build -j"$NIX_BUILD_CORES" --ghc-options=-j exe:pstack-wf
+    cabal --store-dir="$TMPDIR/cabal-store" --active-repositories=:none \
+      build --offline --builddir="$TMPDIR/dist" -j"$NIX_BUILD_CORES" exe:pstack-wf
     runHook postBuild
   '';
 
   installPhase = ''
     runHook preInstall
+    export CABAL_CONFIG="$TMPDIR/cabal-config"
     cd "$TMPDIR/work"
-    cabalOffline() {
-      cabal --store-dir="$TMPDIR/cabal-store" --active-repositories=:none \
-        "$1" --offline --builddir="$TMPDIR/dist" \
-        --datadir="$out/share/agentic" --datasubdir=. \
-        --with-compiler="$(command -v ghc)" --with-hc-pkg="$(command -v ghc-pkg)" \
-        --enable-optimization=1 "''${@:2}"
-    }
-    install -D -m 0755 "$(cabalOffline list-bin exe:pstack-wf)" "$out/bin/pstack-wf"
-    for file in engine/acp/test/stub_adapter.py doc/examples/manager-serve.json doc/examples/manager-offline.json; do
-      install -D -m 0644 "agent-cat/$file" "$out/share/agentic/$file"
-    done
+    install -D -m 0755 "$(cabal --store-dir="$TMPDIR/cabal-store" --active-repositories=:none \
+      list-bin --offline --builddir="$TMPDIR/dist" exe:pstack-wf)" "$out/bin/pstack-wf"
     runHook postInstall
   '';
 

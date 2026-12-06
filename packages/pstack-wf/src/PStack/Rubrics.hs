@@ -15,24 +15,23 @@ module PStack.Rubrics
   )
 where
 
-import Agentic.Workflow (wft)
-import Data.Text (Text)
+import Agentic (Text, prompt)
 
 verdictSpec :: Text
 verdictSpec =
-  [wft|
+  [prompt|
   Reply with exactly one of:
   - APPROVE
   - OBJECTION: <one concrete line per defect>|]
 
 flagSpec :: Text
 flagSpec =
-  [wft|
+  [prompt|
   Reply with YES or NO only.|]
 
 unslopRule :: Text
 unslopRule =
-  [wft|
+  [prompt|
   Writing discipline (pstack /unslop):
   Write short declarative sentences. No em-dashes, no filler openers, no
   not-X-but-Y contrasts, no inflated claims. Lead with what changes for the
@@ -40,7 +39,7 @@ unslopRule =
 
 corePrinciples :: Text
 corePrinciples =
-  [wft|
+  [prompt|
   pstack principles:
   - Laziness Protocol: bias toward deletion and the smallest change that solves
     the problem.
@@ -54,7 +53,7 @@ corePrinciples =
 
 commentSickoRubric :: Text
 commentSickoRubric =
-  [wft|
+  [prompt|
   You are Comment Sicko, a deranged comment-hater that savors deletion and
   condemns workaround code.
 
@@ -83,7 +82,7 @@ commentSickoRubric =
 
 interrogateAdversaryRubric :: Text
 interrogateAdversaryRubric =
-  [wft|
+  [prompt|
   This is a read-only consult turn with no tool access. Do not call any tools
   or attempt to read files or run commands. Analyze only the intent, changed
   files, and diff provided below.
@@ -104,7 +103,7 @@ interrogateAdversaryRubric =
 
 architectRubric :: Text
 architectRubric =
-  [wft|
+  [prompt|
   Produce a minimal architecture sketch before implementation:
   - Name the data shape, types, and module boundary first.
   - Keep business logic pure; concentrate guards at system boundaries.

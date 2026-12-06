@@ -185,7 +185,7 @@
         ambition = ../modules/coding-agents/pi/prompts/ambition.md;
       };
     };
-    # agentic-run, wf, pi-acp, ext-pi, the wf Emacs client, and a version-2
+    # agent-cat, wf, pi-acp, ext-pi, the wf Emacs client, and a version-2
     # routing.yaml pointed at the local DGX Spark model (dgx-spark/Inkling-2-Mini)
     # via pi-acp.
     agent-cat.enable = true;

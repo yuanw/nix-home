@@ -1,44 +1,34 @@
 -- |
 -- Module      : PStack.Interrogate
 -- Description : pstack /interrogate — 3-model adversarial review with rerun proof.
-{-# LANGUAGE BlockArguments #-}
-{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
-{-# LANGUAGE RebindableSyntax #-}
 
 module PStack.Interrogate
-  ( interrogateProgram,
+  ( interrogate,
     interrogateDoc,
-    interrogateHelp,
-    interrogateScript,
   )
 where
 
-import Agentic.Workflow
-import qualified Agentic.Workflow.Do as W
-import Data.String (fromString)
-import Data.Text (Text)
+import Agentic
 import qualified Data.Text as T
 import PStack.Evidence (gitDiff, gitDiffNames, gitLogRecent, readVerifyLedger, verifyLedgerPath)
 import PStack.Parties (judgeRole, panelFable, panelGemini, panelOpus)
 import PStack.Rubrics (interrogateAdversaryRubric, unslopRule)
-import Prelude
 
 interrogateDoc :: Text
 interrogateDoc = "pstack /interrogate: 3-model adversarial review keeping only findings proven by a run"
 
 frameBrief :: Text
 frameBrief =
-  [wft|
+  [prompt|
   Restate the intent of this change in your own words from the caller's intent
   note, recent commits, and diff. Keep it to 3-5 declarative sentences so
   adversaries know what behavior must hold.|]
 
 verifyBrief :: Text
 verifyBrief =
-  [wft|
+  [prompt|
   Verify every candidate finding from the three adversaries below by running
   its exact repro command against the current working tree (without modifying
   tracked files).
@@ -55,7 +45,7 @@ verifyBrief =
 
 synthBrief :: Text
 synthBrief =
-  [wft|
+  [prompt|
   Synthesize the final /interrogate report.
 
   Keep a finding ONLY when the verification run proved the failure AND the
@@ -69,148 +59,133 @@ synthBrief =
     when none survive.
   - Dropped: for each adversary seat, count of dropped findings and why.|]
 
+-- | Parse "[scope] | [intent]" (or a single revspec / intent note).
+parseArg :: Text -> (Text, Text)
+parseArg raw =
+  case T.breakOn "|" (T.strip raw) of
+    (lhs, rhs)
+      | not (T.null rhs) -> (T.strip lhs, T.strip (T.drop 1 rhs))
+    _ ->
+      let s = T.strip raw
+       in if T.null s
+            then ("", "")
+            else if length (T.words s) == 1 && (".." `T.isInfixOf` s || "HEAD" `T.isPrefixOf` s)
+              then (s, "")
+              else ("", s)
+
 intentNote :: Text -> Text
 intentNote raw
   | T.null (T.strip raw) = "(not explicitly provided — infer from commits and diff)"
   | otherwise = T.strip raw
 
-interrogateProgram :: ParameterizedOf 'CodeText
-interrogateProgram =
-  taking (input "scope" :> input "intent" :> noInputs) \scope intentIn ->
-    let intentText = intentNote intentIn
-     in workflow W.do
-          diff <- ask (gitDiff scope) [wf|Capture frozen diff for interrogate.|]
-          files <- ask (gitDiffNames scope) [wf|Capture changed file list for interrogate.|]
-          commits <- ask gitLogRecent [wf|Capture recent commits for interrogate.|]
+interrogate :: Text -> Workflow Text
+interrogate rawArg = do
+  let (scope, intentIn) = parseArg rawArg
+      intentText = intentNote intentIn
 
-          intent <- ask (judgeRole (model "interrogate-framer")) [wf|
-              {frameBrief}
+  diff <- ask (text (gitDiff scope) [prompt|Capture frozen diff for interrogate.|])
+  files <- ask (text (gitDiffNames scope) [prompt|Capture changed file list for interrogate.|])
+  commits <- ask (text gitLogRecent [prompt|Capture recent commits for interrogate.|])
 
-              Caller intent:
-              {intentText}
+  intent <-
+    ask
+      ( text
+          (judgeRole (model "interrogate-framer"))
+          [prompt|
+            {frameBrief}
 
-              Recent commits:
-              {commits}
+            Caller intent:
+            {intentText}
+
+            Recent commits:
+            {commits}
+
+            Changed files:
+            {files}
+
+            Diff:
+            {diff}|]
+      )
+
+  candidates <-
+    panelText
+      [ ( "fable",
+          text
+            (panelFable (model "adversary-fable"))
+            [prompt|
+              {interrogateAdversaryRubric}
+
+              Intent:
+              {intent}
 
               Changed files:
               {files}
 
               Diff:
               {diff}|]
-
-          candidates <- panelText
-            [ ( "fable",
-                ask (panelFable (model "adversary-fable")) [wf|
-                    {interrogateAdversaryRubric}
-
-                    Intent:
-                    {intent}
-
-                    Changed files:
-                    {files}
-
-                    Diff:
-                    {diff}|]
-              ),
-              ( "opus",
-                ask (panelOpus (model "adversary-opus")) [wf|
-                    {interrogateAdversaryRubric}
-
-                    Intent:
-                    {intent}
-
-                    Changed files:
-                    {files}
-
-                    Diff:
-                    {diff}|]
-              ),
-              ( "gemini",
-                ask (panelGemini (model "adversary-gemini")) [wf|
-                    {interrogateAdversaryRubric}
-
-                    Intent:
-                    {intent}
-
-                    Changed files:
-                    {files}
-
-                    Diff:
-                    {diff}|]
-              )
-            ]
-
-          act (tool "interrogate-verifier") [wf|
-              {verifyBrief}
+        ),
+        ( "opus",
+          text
+            (panelOpus (model "adversary-opus"))
+            [prompt|
+              {interrogateAdversaryRubric}
 
               Intent:
               {intent}
 
-              Adversary candidates:
-              {candidates}|]
+              Changed files:
+              {files}
 
-          verification <- ask readVerifyLedger [wf|Read verification ledger from disk.|]
-
-          report <- ask (judgeRole (model "interrogate-synthesizer")) [wf|
-              {synthBrief}
-
-              {unslopRule}
-
-              This is a read-only consult turn with no tool access. Do not call
-              any tools.
+              Diff:
+              {diff}|]
+        ),
+        ( "gemini",
+          text
+            (panelGemini (model "adversary-gemini"))
+            [prompt|
+              {interrogateAdversaryRubric}
 
               Intent:
               {intent}
 
-              Adversary candidates:
-              {candidates}
+              Changed files:
+              {files}
 
-              Verification output:
-              {verification}|]
+              Diff:
+              {diff}|]
+        )
+      ]
 
-          answer report
+  act
+    (tool "interrogate-verifier")
+    [prompt|
+      {verifyBrief}
 
-interrogateScript :: [(Text, Text)]
-interrogateScript =
-  [ ("Capture frozen diff", "diff --git a/foo.hs b/foo.hs\n+parse x = read x"),
-    ("Capture changed file list", "foo.hs"),
-    ("Capture recent commits", "abc1234 feat: add parser"),
-    (frameBrief, "Parse untrusted user input safely without crashing on malformed strings."),
-    (interrogateAdversaryRubric, "Title: Partial read crashes on empty input\nCommand: ghc -e 'read \"\" :: Int'\nExpected: Exception: Prelude.read: no parse"),
-    (verifyBrief, "DONE"),
-    ("Read verification ledger from disk", "Candidate: Partial read crashes on empty input\nExit: 1\nOutput: *** Exception: Prelude.read: no parse\nReproduced: YES"),
-    (synthBrief, "Intent: Parse untrusted user input safely.\nFindings: Partial read crashes on empty input (fable, opus, gemini).\nDropped: 0.")
-  ]
+      Intent:
+      {intent}
 
-interrogateHelp :: Text
-interrogateHelp =
-  [wft|
-  pstack `/interrogate` compiled as a priced agent-cat workflow:
+      Adversary candidates:
+      {candidates}|]
 
-  1. Freezes the diff, changed file list, and recent commits via `git` receipts.
-  2. Frames the intent in plain language.
-  3. Fans out across three independent adversary seats (`fable`, `opus`,
-     `gemini-3.1-pro-preview`) in a `panelText` — all read-only `consult` asks.
-  4. Runs a verifier tool turn to execute each candidate's repro command.
-  5. Synthesizes only findings proven by the run that break the stated intent.
+  verification <- ask (text readVerifyLedger [prompt|Read verification ledger from disk.|])
 
-  **Inputs.**
+  ask
+    ( text
+        (judgeRole (model "interrogate-synthesizer"))
+        [prompt|
+          {synthBrief}
 
-  * `scope` — git diff target (e.g. `main..HEAD`, `HEAD~1`), or empty for
-    staged + unstaged changes against `HEAD`.
-  * `intent` — optional one-line description of intended behavior (empty to
-    infer from commits and diff).
+          {unslopRule}
 
-  **Examples.**
+          This is a read-only consult turn with no tool access. Do not call
+          any tools.
 
-  ```sh
-  # Price all paths before spending tokens
-  pstack-wf cost interrogate
+          Intent:
+          {intent}
 
-  # Rehearse offline with canned replies
-  pstack-wf run interrogate --scripted --input-arg scope= --input-arg intent=
+          Adversary candidates:
+          {candidates}
 
-  # Run live with multi-model OpenRouter or hybrid persona
-  pstack-wf run interrogate --persona openrouter --input-arg scope=main..HEAD --input-arg intent=
-  ```
-  |]
+          Verification output:
+          {verification}|]
+    )

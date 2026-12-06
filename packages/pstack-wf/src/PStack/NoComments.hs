@@ -1,27 +1,18 @@
 -- |
 -- Module      : PStack.NoComments
 -- Description : pstack /no-comments — Comment Sicko + independent inspector +
---               atMost 1 retry + architect sketch + root-cause fix + human
+--               bounded retry + architect sketch + root-cause fix + human
 --               gate for constraint encodings.
-{-# LANGUAGE BlockArguments #-}
-{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE QualifiedDo #-}
 {-# LANGUAGE QuasiQuotes #-}
-{-# LANGUAGE RebindableSyntax #-}
 
 module PStack.NoComments
-  ( noCommentsProgram,
+  ( noComments,
     noCommentsDoc,
-    noCommentsHelp,
-    noCommentsScript,
   )
 where
 
-import Agentic.Workflow
-import qualified Agentic.Workflow.Do as W
-import Data.String (fromString)
-import Data.Text (Text)
+import Agentic
 import PStack.Evidence (gitDiff, gitDiffNames)
 import PStack.Parties (codeRole, judgeRole, owner)
 import PStack.Rubrics
@@ -32,14 +23,13 @@ import PStack.Rubrics
     unslopRule,
     verdictSpec,
   )
-import Prelude
 
 noCommentsDoc :: Text
-noCommentsDoc = "pstack /no-comments: Comment Sicko pass, independent inspection (atMost 1 retry), architect sketch, fix, and constraint-encoding gate"
+noCommentsDoc = "pstack /no-comments: Comment Sicko pass, independent inspection (1 retry), architect sketch, fix, and constraint-encoding gate"
 
 inspectorBrief :: Text
 inspectorBrief =
-  [wft|
+  [prompt|
   Inspect Comment Sicko's report against the scoped diff.
   Reject (OBJECTION) if:
   - It proposes editing application code directly instead of flagging MUST KILL.
@@ -53,13 +43,13 @@ inspectorBrief =
 
 rerunSickoBrief :: Text
 rerunSickoBrief =
-  [wft|
+  [prompt|
   Your previous Comment Sicko report was rejected by the inspector. Fix every
   named defect below and produce a clean, strictly in-scope report.|]
 
 applyFixesBrief :: Text
 applyFixesBrief =
-  [wft|
+  [prompt|
   Apply the accepted /no-comments plan to the working tree:
   1. Delete every accepted non-exception comment.
   2. Implement the smallest root-cause fix in scope for every accepted MUST KILL
@@ -71,7 +61,7 @@ applyFixesBrief =
 
 encodeConstraintsBrief :: Text
 encodeConstraintsBrief =
-  [wft|
+  [prompt|
   The owner approved encoding the flagged constraint comments.
   For each in-scope constraint comment, add the cheapest structural enforcement
   (type, runtime assertion, test, or lint rule) and delete the comment.
@@ -79,7 +69,7 @@ encodeConstraintsBrief =
 
 reportBrief :: Text
 reportBrief =
-  [wft|
+  [prompt|
   Write the final /no-comments report covering:
   - deletion count and touched files
   - kept exceptions
@@ -89,96 +79,128 @@ reportBrief =
 
 unsettledReportBrief :: Text
 unsettledReportBrief =
-  [wft|
+  [prompt|
   /no-comments stopped without editing any files because Comment Sicko's report
   failed independent inspection twice. Report the rejected findings and open
   defects clearly so the operator can intervene.|]
 
-noCommentsProgram :: ParameterizedOf 'CodeText
-noCommentsProgram =
-  taking (input "scope" :> noInputs) \scope ->
-    workflow W.do
-      diff <- ask (gitDiff scope) [wf|Capture diff for /no-comments.|]
-      files <- ask (gitDiffNames scope) [wf|Capture file list for /no-comments.|]
+noComments :: Text -> Workflow Text
+noComments scope = do
+  diff <- ask (text (gitDiff scope) [prompt|Capture diff for /no-comments.|])
+  files <- ask (text (gitDiffNames scope) [prompt|Capture file list for /no-comments.|])
 
-      initialAudit <- ask (codeRole (model "comment-sicko")) [wf|
-          {commentSickoRubric}
+  initialAudit <-
+    ask
+      ( text
+          (codeRole (model "comment-sicko"))
+          [prompt|
+            {commentSickoRubric}
 
-          Changed files:
-          {files}
-
-          Diff:
-          {diff}|]
-
-      checked <- revising initialAudit (atMost 1) \audit -> W.do
-        verdict <- ask (judgeRole (model "comment-inspector")) [wf|
-            {inspectorBrief}
-
-            Scoped files:
+            Changed files:
             {files}
 
             Diff:
-            {diff}
+            {diff}|]
+      )
 
-            Comment Sicko report:
-            {audit}
+  let inspect audit =
+        ask
+          ( verdict
+              (judgeRole (model "comment-inspector"))
+              [prompt|
+                {inspectorBrief}
 
-            {verdictSpec}|]
-        amend (ask (codeRole (model "comment-sicko")) [wf|
-            {rerunSickoBrief}
+                Scoped files:
+                {files}
 
-            {commentSickoRubric}
+                Diff:
+                {diff}
 
-            Inspector objections:
-            {verdict}
+                Comment Sicko report:
+                {audit}
 
-            Prior report:
-            {audit}
+                {verdictSpec}|]
+          )
 
-            Diff:
-            {diff}|])
+      amendAudit audit obj =
+        ask
+          ( text
+              (codeRole (model "comment-sicko"))
+              [prompt|
+                {rerunSickoBrief}
 
-      case checked of
-        Settled accepted -> W.do
-          sketch <- ask (judgeRole (model "no-comments-architect")) [wf|
-              {architectRubric}
+                {commentSickoRubric}
 
-              {corePrinciples}
+                Inspector objections:
+                {obj}
 
-              Accepted Comment Sicko report:
-              {accepted}
+                Prior report:
+                {audit}
 
-              Diff:
-              {diff}|]
+                Diff:
+                {diff}|]
+          )
 
-          act (tool "comment-fix") [wf|
-              {applyFixesBrief}
+  checked <- revising 1 initialAudit inspect amendAudit
 
-              {corePrinciples}
+  case checked of
+    Settled accepted -> do
+      sketch <-
+        ask
+          ( text
+              (judgeRole (model "no-comments-architect"))
+              [prompt|
+                {architectRubric}
+
+                {corePrinciples}
+
+                Accepted Comment Sicko report:
+                {accepted}
+
+                Diff:
+                {diff}|]
+          )
+
+      act
+        (tool "comment-fix")
+        [prompt|
+          {applyFixesBrief}
+
+          {corePrinciples}
+
+          Accepted report:
+          {accepted}
+
+          Architect sketch:
+          {sketch}|]
+
+      encodeOk <-
+        ask
+          ( flag
+              owner
+              [prompt|
+                Encode the flagged constraint comments (e.g. "do not remove") as
+                types, tests, or lint rules and delete those comments?
+
+                Accepted report:
+                {accepted}
+
+                {flagSpec}|]
+          )
+
+      if encodeOk
+        then do
+          act
+            (tool "constraint-encoder")
+            [prompt|
+              {encodeConstraintsBrief}
 
               Accepted report:
-              {accepted}
-
-              Architect sketch:
-              {sketch}|]
-
-          encodeOk <- confirm owner [wf|
-              Encode the flagged constraint comments (e.g. "do not remove") as
-              types, tests, or lint rules and delete those comments?
-
-              Accepted report:
-              {accepted}
-
-              {flagSpec}|]
-
-          if encodeOk
-            then W.do
-              act (tool "constraint-encoder") [wf|
-                  {encodeConstraintsBrief}
-
-                  Accepted report:
-                  {accepted}|]
-              rep <- ask (judgeRole (model "no-comments-reporter")) [wf|
+              {accepted}|]
+          ask
+            ( text
+                (judgeRole (model "no-comments-reporter"))
+                [prompt|
                   {reportBrief}
 
                   {unslopRule}
@@ -189,9 +211,12 @@ noCommentsProgram =
 
                   Architect sketch:
                   {sketch}|]
-              answer rep
-            else W.do
-              rep <- ask (judgeRole (model "no-comments-reporter")) [wf|
+            )
+        else
+          ask
+            ( text
+                (judgeRole (model "no-comments-reporter"))
+                [prompt|
                   {reportBrief}
 
                   {unslopRule}
@@ -202,56 +227,17 @@ noCommentsProgram =
 
                   Architect sketch:
                   {sketch}|]
-              answer rep
-
-        Unsettled lastAudit -> W.do
-          rep <- ask (judgeRole (model "no-comments-reporter")) [wf|
+            )
+    other -> do
+      let lastAudit = candidate other
+      ask
+        ( text
+            (judgeRole (model "no-comments-reporter"))
+            [prompt|
               {unsettledReportBrief}
 
               {unslopRule}
 
               Last audit:
               {lastAudit}|]
-          answer rep
-
-noCommentsScript :: [(Text, Text)]
-noCommentsScript =
-  [ ("Capture diff", "diff --git a/app.ts b/app.ts\n+// increment x\n+x += 1"),
-    ("Capture file list", "app.ts"),
-    (commentSickoRubric, "Yes... Ha ha ha... Yes!\nTouched: app.ts\nDeletions: 1 (// increment x)\nMUST KILL: none\nConstraints: none\nKept: none"),
-    (inspectorBrief, "APPROVE"),
-    (rerunSickoBrief, "Yes... Ha ha ha... Yes!\nTouched: app.ts\nDeletions: 1\nMUST KILL: none"),
-    (architectRubric, "No architectural reshape needed; trivial comment deletion only."),
-    (applyFixesBrief, "DONE — deleted 1 narration comment in app.ts."),
-    ("Encode the flagged constraint comments", "NO"),
-    (encodeConstraintsBrief, "DONE — no constraints to encode."),
-    (reportBrief, "Deleted 1 narration comment in app.ts. No MUST KILL refactors or open constraints."),
-    (unsettledReportBrief, "Comment Sicko failed inspection twice; no files were modified.")
-  ]
-
-noCommentsHelp :: Text
-noCommentsHelp =
-  [wft|
-  pstack `/no-comments` compiled as a priced agent-cat workflow:
-
-  1. Captures the scoped diff and file list via `git` receipts.
-  2. Runs Comment Sicko (read-only `consult`) and checks its report with an
-     independent inspector (`atMost 1` retry; two rejections stop with zero
-     edits).
-  3. Produces an `/architect` sketch for any accepted `MUST KILL` workarounds.
-  4. Applies deletions and minimal root-cause fixes via `act (tool "comment-fix")`.
-  5. Asks `person "owner"` via `confirm` before encoding constraint comments.
-
-  **Inputs.**
-
-  * `scope` — git diff target (e.g. `main..HEAD`), or empty for working tree
-    against `HEAD`.
-
-  **Examples.**
-
-  ```sh
-  pstack-wf cost no-comments
-  pstack-wf run no-comments --scripted --input-arg scope=
-  pstack-wf run no-comments --engine acp --adapter "$(command -v pi-acp)" --model dgx-spark/Inkling-2-Mini --effort high --input-arg scope=
-  ```
-  |]
+        )
