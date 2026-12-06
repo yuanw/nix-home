@@ -215,9 +215,9 @@
       };
       HealthSave = {
         icon = "mdi-heart-pulse";
-        href = "https://healthsave.yuanw.me";
+        href = "https://healthsave.yuanw.me/health";
         description = "HealthSave Observatory API";
-        siteMonitor = "https://healthsave.yuanw.me";
+        siteMonitor = "https://healthsave.yuanw.me/health";
       };
       "DGX Spark Cockpit" = {
         icon = "cockpit.png";
@@ -264,7 +264,7 @@
       prowlarr.url = "https://prowlarr.yuanw.me";
       qbittorrent.url = "https://qbittorrent.yuanw.me";
       home-assistant.url = "https://ha.yuanw.me";
-      healthsave.url = "https://healthsave.yuanw.me";
+      healthsave.url = "https://healthsave.yuanw.me/health";
       dgx-spark-cockpit = {
         type = "port";
         host = "dgx-spark.lan";
