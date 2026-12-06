@@ -254,6 +254,13 @@
     sonarr-auth.file = ../../secrets/sonarr-auth.age;
     radarr-api-key.file = ../../secrets/radarr-api-key.age;
     sonarr-api-key.file = ../../secrets/sonarr-api-key.age;
+    # SABnzbd's API key, for the Radarr/Sonarr download client and the oneshot
+    # that applies it.  owner = sabnzbd (and not the default root:root) because
+    # nixpkgs' preStart merges the ini from it and runs as the service user;
+    # the file's mode stays agenix's default 0600.  The oneshot (root) reads the
+    # same file directly.
+    sabnzbd-api-key.file = ../../secrets/sabnzbd-api-key.age;
+    sabnzbd-api-key.owner = "sabnzbd";
   };
 
   security.acme = {
@@ -652,25 +659,27 @@
   # Port 8081, not 8080: qBittorrent (in the same seeder namespace) owns 8080 on
   # the veth peer.
   #
-  # News-server credentials and the Radarr/Sonarr API key are deliberately NOT
-  # declared yet — no *.age secret files exist for them yet, and fabricating values
-  # would be worse than an obvious TODO. To wire them, add to secrets/secrets.nix:
-  #   "sabnzbd-api-key.age".publicKeys = [ misfit ];
-  #   "sabnzbd-nzb-key.age".publicKeys = [ misfit ];
-  #   "sabnzbd-news-host.age".publicKeys = [ misfit ];
-  #   "sabnzbd-news-username.age".publicKeys = [ misfit ];
-  #   "sabnzbd-news-password.age".publicKeys = [ misfit ];
-  # then generate each with `agenix -e secrets/<name>.age < <value` (from the repo
-  # root, with AGENIX_RULES=secrets/secrets.nix), then add age.secrets entries with
-  # owner = "sabnzbd", and extend the settings below with:
-  #   misc.api_key  = "@sabnzbd_api_key@";
-  #   misc.nzb_key  = "@sabnzbd_nzb_key@";
-  #   servers.<name> = { name = "<host>"; host = "@news_server_host@"; username = "@news_server_username@"; password = "@news_server_password@"; port = 563; }
-  # and a secretValues block mapping those @placeholders@ to the secret paths.
+  # News-server credentials are deliberately NOT declared yet — no .age file
+  # exists for them, and fabricating provider credentials would be worse than an
+  # obvious TODO. The API key is wired (see age.secrets below and misc.api_key);
+  # to add the news server: add to secrets/secrets.nix
+  #   "sabnzbd-news-host.age".publicKeys = users ++ [ misfit ];
+  #   "sabnzbd-news-username.age".publicKeys = users ++ [ misfit ];
+  #   "sabnzbd-news-password.age".publicKeys = users ++ [ misfit ];
+  # (the same command that generated the API key:
+  #   printf '<value>' | AGENIX_RULES=secrets/secrets.nix agenix -e secrets/<name>.age
+  # from the repo root), then age.secrets entries with owner = "sabnzbd", then
+  # this in services.sabnzbd:
+  #   servers.<name> = { name = "<host>"; host = "@news_server_host@"; username = "@news_server_username@"; password = "@news_server_password@"; port = 563; };
+  # and a matching secretValues block.  (See notthebe's nix-config for the full
+  # pattern.) Until then the downloader cannot actually pull anything.
   services.sabnzbd = {
     enable = true;
     configFile = null;
     allowConfigWrite = false;
+    secretValues = {
+      "@sabnzbd_api_key@" = config.age.secrets.sabnzbd-api-key.path;
+    };
     # bind the namespace veth, not the host loopback: the unit runs in the seeder
     # namespace, so a loopback bind would be unreachable from the host (same
     # reasoning as the qBittorrent WebUI through the namespace).
@@ -678,6 +687,8 @@
       misc = {
         host = "0.0.0.0";
         port = 8081;
+        # Radarr/Sonarr and the apply oneshot authenticate against this.
+        api_key = "@sabnzbd_api_key@";
         download_dir = "/data/Downloads.tmp";
         complete_dir = "/data/Downloads";
         bandwidth_perc = 100;
@@ -722,15 +733,14 @@
   # configarr take for their state. It runs on activation and daily; it is cheap
   # when in sync and converges after a reboot.
   #
-  # What it needs from the host, and the one thing still missing:
+  # What it needs from the host:
   #   SONARR_API_KEY_FILE — the bare-key secret Bazarr already reads
   #     (${config.age.secrets.sonarr-api-key.path}). Sonarr serves on loopback
   #     (bind 127.0.0.1, see services.sonarr above), so this needs no netns.
-  #   SABNZBD_API_KEY_FILE — /run/agenix/sabnzbd-api-key, which does not exist
-  #     yet (see the SABnzbd block above for the secret that needs creating).
-  #     Until it does, the unit exits 0 with a skip message rather than fail
-  #     every boot — the day the user adds the secret, the next run (activation
-  #     or next 04:20 timer) converges the client.
+  #   SABNZBD_API_KEY_FILE — /run/agenix/sabnzbd-api-key (wired in the SABnzbd block).
+  #     If the file is missing, the unit exits 0 with a skip message rather than
+  #     failing every boot — a silent skip is fine on a box whose downloader is
+  #     deliberately not yet connected to a news server.
   #
   # The script: waits for Sonarr to answer, reads the client by name, POSTs it if
   # absent, PUTs it if host/port/key drifted. It writes no files.
