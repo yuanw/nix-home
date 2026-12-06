@@ -10,6 +10,7 @@
     inputs.impermanence.nixosModules.impermanence
     ../../modules/isponsorblocktv.nix
     ../../modules/healthsave-observatory.nix
+    ../../modules/beszel.nix
     ../../modules/caddy.nix
     ../../modules/mullvad.nix
     # misfit never imports myModules.common, so the LAN cache consumer has to be

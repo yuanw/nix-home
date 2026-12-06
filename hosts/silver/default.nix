@@ -5,7 +5,10 @@
     inputs.nixos-hardware.nixosModules.apple-macbook-pro-11-5
     inputs.disko.nixosModules.disko
     inputs.agenix.nixosModules.default
+    ../../modules/beszel.nix
     ../../modules/cockpit.nix
+    ../../modules/homepage.nix
+    ../../modules/uptime-kuma.nix
     ../../modules/services/cache/harmonia.nix
     ../../modules/services/cache/push.nix
     ../../modules/services/monitoring/pcp.nix

@@ -648,6 +648,8 @@ in
           extraConfig = ''
             @metrics path /metrics /metrics/*
             respond @metrics "forbidden" 403
+            @root path /
+            rewrite @root /health
           '';
         };
       })

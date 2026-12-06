@@ -89,6 +89,225 @@
     ];
   };
 
+  # ─── Homepage dashboard ─────────────────────────────────────────────
+  # Local silver services (Cockpit, Harmonia) register themselves via
+  # `my.homepage.services`; remote LAN services are listed here.
+  # Exposed on :8082 for LAN access and proxied as https://homepage.yuanw.me
+  # by misfit's Caddy.
+  age.secrets.homepage-secrets.file = ../../secrets/homepage-secrets.age;
+
+  my.homepage =
+    let
+      mkBeszelWidgets =
+        systemId: rows:
+        map (fields: {
+          type = "beszel";
+          url = "http://127.0.0.1:8090";
+          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
+          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
+          inherit systemId fields;
+          version = 2;
+        }) rows;
+    in
+    {
+      enable = true;
+      openFirewall = true;
+      environmentFile = config.age.secrets.homepage-secrets.path;
+      services = {
+        Silver = {
+          icon = "nixos.png";
+          href = "https://beszel.yuanw.me/system/silver";
+          description = "Telemetry & Nix cache hub";
+          widgets = mkBeszelWidgets "xqydyjkkwhk32o1" [
+            [
+              "cpu"
+              "memory"
+              "disk"
+              "temp"
+            ]
+            [
+              "load"
+              "network"
+              "battery"
+              "uptime"
+            ]
+          ];
+        };
+        Misfit = {
+          icon = "nixos.png";
+          href = "https://beszel.yuanw.me/system/misfit";
+          description = "Home server & media";
+          widgets = mkBeszelWidgets "xrs0e9t4s4wcf9i" [
+            [
+              "cpu"
+              "memory"
+              "disk"
+              "temp"
+            ]
+            [
+              "load"
+              "network"
+              "services"
+              "uptime"
+            ]
+          ];
+        };
+        "Mono Gateway" = {
+          icon = "router.png";
+          href = "https://beszel.yuanw.me/system/mono-gateway";
+          description = "LAN router & AdGuard Home";
+          widgets = mkBeszelWidgets "7veya0qtnvg1ayx" [
+            [
+              "cpu"
+              "memory"
+              "disk"
+              "network"
+            ]
+            [
+              "load"
+              "temp"
+              "services"
+              "uptime"
+            ]
+          ];
+        };
+        "DGX Spark" = {
+          icon = "nvidia.png";
+          href = "https://beszel.yuanw.me/system/spark";
+          description = "AI workstation (GB10)";
+          widgets = mkBeszelWidgets "6ob6okxrwnao2ss" [
+            [
+              "cpu"
+              "memory"
+              "gpu"
+              "temp"
+            ]
+            [
+              "disk"
+              "load"
+              "network"
+              "uptime"
+            ]
+          ];
+        };
+        Jellyfin = {
+          icon = "jellyfin.png";
+          href = "https://jellyfin.yuanw.me";
+          description = "Media server";
+          siteMonitor = "https://jellyfin.yuanw.me";
+        };
+        Sonarr = {
+          icon = "sonarr.png";
+          href = "https://sonarr.yuanw.me";
+          description = "TV shows";
+          siteMonitor = "https://sonarr.yuanw.me";
+        };
+        Radarr = {
+          icon = "radarr.png";
+          href = "https://radarr.yuanw.me";
+          description = "Movies";
+          siteMonitor = "https://radarr.yuanw.me";
+        };
+        Prowlarr = {
+          icon = "prowlarr.png";
+          href = "https://prowlarr.yuanw.me";
+          description = "Indexers";
+          siteMonitor = "https://prowlarr.yuanw.me";
+        };
+        qBittorrent = {
+          icon = "qbittorrent.png";
+          href = "https://qbittorrent.yuanw.me";
+          description = "Torrent client";
+          siteMonitor = "https://qbittorrent.yuanw.me";
+        };
+        "Home Assistant" = {
+          icon = "home-assistant.png";
+          href = "https://ha.yuanw.me";
+          description = "Home automation";
+          siteMonitor = "https://ha.yuanw.me";
+        };
+        HealthSave = {
+          icon = "mdi-heart-pulse";
+          href = "https://healthsave.yuanw.me/health";
+          description = "HealthSave Observatory API";
+          siteMonitor = "https://healthsave.yuanw.me/health";
+        };
+        "DGX Spark Cockpit" = {
+          icon = "cockpit.png";
+          href = "https://cockpit.yuanw.me";
+          description = "Server management (dgx-spark)";
+          ping = "http://dgx-spark.lan:9090";
+        };
+        TensorFold = {
+          icon = "mdi-brain";
+          href = "https://tensorfold.yuanw.me";
+          description = "Local LLM inference (dgx-spark)";
+          ping = "http://dgx-spark.lan:8888";
+        };
+        "AdGuard Home" = {
+          icon = "adguard-home.png";
+          href = "https://agh.yuanw.me";
+          description = "LAN DNS & ad blocking";
+          ping = "http://192.168.1.1:3000";
+        };
+        OpenWrt = {
+          icon = "openwrt.png";
+          href = "https://openwrt.yuanw.me";
+          description = "Access point (e8450)";
+          ping = "http://192.168.1.2";
+        };
+      };
+    };
+
+  # ─── Uptime Kuma ────────────────────────────────────────────────────
+  # Local silver services (Cockpit, Harmonia, Homepage, Uptime Kuma) register
+  # their own monitors via `my.uptime-kuma.monitors`; remote LAN services are
+  # declared here. Exposed on :3001 and proxied as https://uptime-kuma.yuanw.me
+  # by misfit's Caddy.
+  age.secrets.uptime-kuma-credentials.file = ../../secrets/uptime-kuma-credentials.age;
+
+  my.uptime-kuma = {
+    enable = true;
+    openFirewall = true;
+    credentialsFile = config.age.secrets.uptime-kuma-credentials.path;
+    monitors = {
+      jellyfin.url = "https://jellyfin.yuanw.me";
+      sonarr.url = "https://sonarr.yuanw.me";
+      radarr.url = "https://radarr.yuanw.me";
+      prowlarr.url = "https://prowlarr.yuanw.me";
+      qbittorrent.url = "https://qbittorrent.yuanw.me";
+      home-assistant.url = "https://ha.yuanw.me";
+      healthsave.url = "https://healthsave.yuanw.me/health";
+      dgx-spark-cockpit = {
+        type = "port";
+        host = "dgx-spark.lan";
+        port = 9090;
+      };
+      tensorfold = {
+        type = "port";
+        host = "dgx-spark.lan";
+        port = 8888;
+      };
+      adguard-home = {
+        host = "192.168.1.1";
+        port = 3000;
+      };
+      openwrt.url = "http://192.168.1.2";
+    };
+  };
+
+  # ─── Beszel ─────────────────────────────────────────────────────────
+  # Hub runs on :8090 (proxied as https://beszel.yuanw.me by misfit's Caddy)
+  # and auto-registers with Homepage and Uptime Kuma. Local agent stays
+  # behind the firewall (hub polls it via 127.0.0.1:45876).
+  my.beszel = {
+    hub = {
+      enable = true;
+      openFirewall = true;
+    };
+    agent.enable = true;
+  };
+
   # ─── Swap ───────────────────────────────────────────────────────────
   zramSwap.enable = true;
 

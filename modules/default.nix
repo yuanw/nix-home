@@ -54,12 +54,15 @@
     ];
 
     linux.imports = [
+      ./beszel.nix
       ./caddy.nix
       ./cockpit.nix
+      ./homepage.nix
       ./mullvad.nix
       ./qmk.nix
       ./nixos_system.nix
       ./services/monitoring/pcp.nix
+      ./uptime-kuma.nix
       ./wm/xmonad.nix
     ];
     darwin.imports = [

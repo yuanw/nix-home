@@ -426,7 +426,20 @@
       # still possible. Tightening it to 192.168.1.190 alone needs an nft rule of
       # our own; there is no precedent for that in this repo yet.
       3000
+      # Beszel agent polled by silver's hub over LAN only (never exposed on eth2 WAN).
+      45876
     ];
+  };
+
+  # Lightweight Go metrics agent polled by Beszel hub on silver (192.168.1.216).
+  # Authenticated with silver's hub SSH public key; firewall scoped to br-lan above.
+  services.beszel.agent = {
+    enable = true;
+    openFirewall = false;
+    environment = {
+      LISTEN = "45876";
+      KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMMGwpXriL/W7Wq602pWSdU0KdxjBGZbpipV/n++vdvC";
+    };
   };
 
   # sshd's openFirewall default is an unscoped =tcp dport 22= accept, which is

@@ -313,6 +313,35 @@
         host = "192.168.1.1";
         port = 3000;
       };
+
+      # Homepage dashboard running on silver (hosts/silver/configuration.nix).
+      homepage = {
+        host = "silver.lan";
+        port = 8082;
+      };
+
+      # Uptime Kuma running on silver (hosts/silver/configuration.nix).
+      uptime-kuma = {
+        host = "silver.lan";
+        port = 3001;
+      };
+
+      # Beszel hub running on silver (hosts/silver/configuration.nix).
+      beszel = {
+        host = "silver.lan";
+        port = 8090;
+      };
+    };
+  };
+
+  my.beszel.agent = {
+    enable = true;
+    openFirewall = true;
+    extraEnvironment = {
+      # `/` is the impermanence ephemeral dataset (zroot/root, ~74M used);
+      # use /data (zroot/data) as the primary disk metric so the summary bar
+      # reflects actual storage usage rather than 0%.
+      FILESYSTEM = "/data";
     };
   };
 
