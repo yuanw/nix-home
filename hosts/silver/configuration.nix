@@ -158,6 +158,25 @@
           ];
         };
       };
+      "DGX Spark" = {
+        icon = "nvidia.png";
+        href = "https://beszel.yuanw.me/system/spark";
+        description = "AI workstation (GB10)";
+        widget = {
+          type = "beszel";
+          url = "http://127.0.0.1:8090";
+          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
+          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
+          systemId = "6ob6okxrwnao2ss";
+          version = 2;
+          fields = [
+            "cpu"
+            "memory"
+            "gpu"
+            "temp"
+          ];
+        };
+      };
       Jellyfin = {
         icon = "jellyfin.png";
         href = "https://jellyfin.yuanw.me";
