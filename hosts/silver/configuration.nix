@@ -94,10 +94,70 @@
   # `my.homepage.services`; remote LAN services are listed here.
   # Exposed on :8082 for LAN access and proxied as https://homepage.yuanw.me
   # by misfit's Caddy.
+  age.secrets.homepage-secrets.file = ../../secrets/homepage-secrets.age;
+
   my.homepage = {
     enable = true;
     openFirewall = true;
+    environmentFile = config.age.secrets.homepage-secrets.path;
     services = {
+      Silver = {
+        icon = "nixos.png";
+        href = "https://beszel.yuanw.me/system/silver";
+        description = "Telemetry & Nix cache hub";
+        widget = {
+          type = "beszel";
+          url = "http://127.0.0.1:8090";
+          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
+          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
+          systemId = "xqydyjkkwhk32o1";
+          version = 2;
+          fields = [
+            "cpu"
+            "memory"
+            "disk"
+            "temp"
+          ];
+        };
+      };
+      Misfit = {
+        icon = "nixos.png";
+        href = "https://beszel.yuanw.me/system/misfit";
+        description = "Home server & media";
+        widget = {
+          type = "beszel";
+          url = "http://127.0.0.1:8090";
+          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
+          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
+          systemId = "xrs0e9t4s4wcf9i";
+          version = 2;
+          fields = [
+            "cpu"
+            "memory"
+            "disk"
+            "temp"
+          ];
+        };
+      };
+      "Mono Gateway" = {
+        icon = "router.png";
+        href = "https://beszel.yuanw.me/system/mono-gateway";
+        description = "LAN router & AdGuard Home";
+        widget = {
+          type = "beszel";
+          url = "http://127.0.0.1:8090";
+          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
+          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
+          systemId = "7veya0qtnvg1ayx";
+          version = 2;
+          fields = [
+            "cpu"
+            "memory"
+            "disk"
+            "network"
+          ];
+        };
+      };
       Jellyfin = {
         icon = "jellyfin.png";
         href = "https://jellyfin.yuanw.me";

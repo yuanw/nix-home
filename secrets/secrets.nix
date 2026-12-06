@@ -94,4 +94,9 @@ in
   # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.
   # Cleartext password lives in pass at uptime-kuma/password.
   "uptime-kuma-credentials.age".publicKeys = users ++ [ silver ];
+
+  # Homepage widget secrets on silver (modules/homepage.nix).
+  # Systemd EnvironmentFile: HOMEPAGE_VAR_BESZEL_USER + HOMEPAGE_VAR_BESZEL_PASS.
+  # Cleartext credentials live in pass at beszel/email and beszel/password.
+  "homepage-secrets.age".publicKeys = users ++ [ silver ];
 }
