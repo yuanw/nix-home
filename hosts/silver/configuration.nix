@@ -96,155 +96,168 @@
   # by misfit's Caddy.
   age.secrets.homepage-secrets.file = ../../secrets/homepage-secrets.age;
 
-  my.homepage = {
-    enable = true;
-    openFirewall = true;
-    environmentFile = config.age.secrets.homepage-secrets.path;
-    services = {
-      Silver = {
-        icon = "nixos.png";
-        href = "https://beszel.yuanw.me/system/silver";
-        description = "Telemetry & Nix cache hub";
-        widget = {
+  my.homepage =
+    let
+      mkBeszelWidgets =
+        systemId: rows:
+        map (fields: {
           type = "beszel";
           url = "http://127.0.0.1:8090";
           username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
           password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
-          systemId = "xqydyjkkwhk32o1";
+          inherit systemId fields;
           version = 2;
-          fields = [
-            "cpu"
-            "memory"
-            "disk"
-            "temp"
+        }) rows;
+    in
+    {
+      enable = true;
+      openFirewall = true;
+      environmentFile = config.age.secrets.homepage-secrets.path;
+      services = {
+        Silver = {
+          icon = "nixos.png";
+          href = "https://beszel.yuanw.me/system/silver";
+          description = "Telemetry & Nix cache hub";
+          widgets = mkBeszelWidgets "xqydyjkkwhk32o1" [
+            [
+              "cpu"
+              "memory"
+              "disk"
+              "temp"
+            ]
+            [
+              "load"
+              "network"
+              "battery"
+              "uptime"
+            ]
           ];
         };
-      };
-      Misfit = {
-        icon = "nixos.png";
-        href = "https://beszel.yuanw.me/system/misfit";
-        description = "Home server & media";
-        widget = {
-          type = "beszel";
-          url = "http://127.0.0.1:8090";
-          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
-          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
-          systemId = "xrs0e9t4s4wcf9i";
-          version = 2;
-          fields = [
-            "cpu"
-            "memory"
-            "disk"
-            "temp"
+        Misfit = {
+          icon = "nixos.png";
+          href = "https://beszel.yuanw.me/system/misfit";
+          description = "Home server & media";
+          widgets = mkBeszelWidgets "xrs0e9t4s4wcf9i" [
+            [
+              "cpu"
+              "memory"
+              "disk"
+              "temp"
+            ]
+            [
+              "load"
+              "network"
+              "services"
+              "uptime"
+            ]
           ];
         };
-      };
-      "Mono Gateway" = {
-        icon = "router.png";
-        href = "https://beszel.yuanw.me/system/mono-gateway";
-        description = "LAN router & AdGuard Home";
-        widget = {
-          type = "beszel";
-          url = "http://127.0.0.1:8090";
-          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
-          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
-          systemId = "7veya0qtnvg1ayx";
-          version = 2;
-          fields = [
-            "cpu"
-            "memory"
-            "disk"
-            "network"
+        "Mono Gateway" = {
+          icon = "router.png";
+          href = "https://beszel.yuanw.me/system/mono-gateway";
+          description = "LAN router & AdGuard Home";
+          widgets = mkBeszelWidgets "7veya0qtnvg1ayx" [
+            [
+              "cpu"
+              "memory"
+              "disk"
+              "network"
+            ]
+            [
+              "load"
+              "temp"
+              "services"
+              "uptime"
+            ]
           ];
         };
-      };
-      "DGX Spark" = {
-        icon = "nvidia.png";
-        href = "https://beszel.yuanw.me/system/spark";
-        description = "AI workstation (GB10)";
-        widget = {
-          type = "beszel";
-          url = "http://127.0.0.1:8090";
-          username = "{{HOMEPAGE_VAR_BESZEL_USER}}";
-          password = "{{HOMEPAGE_VAR_BESZEL_PASS}}";
-          systemId = "6ob6okxrwnao2ss";
-          version = 2;
-          fields = [
-            "cpu"
-            "memory"
-            "gpu"
-            "temp"
+        "DGX Spark" = {
+          icon = "nvidia.png";
+          href = "https://beszel.yuanw.me/system/spark";
+          description = "AI workstation (GB10)";
+          widgets = mkBeszelWidgets "6ob6okxrwnao2ss" [
+            [
+              "cpu"
+              "memory"
+              "gpu"
+              "temp"
+            ]
+            [
+              "disk"
+              "load"
+              "network"
+              "uptime"
+            ]
           ];
         };
-      };
-      Jellyfin = {
-        icon = "jellyfin.png";
-        href = "https://jellyfin.yuanw.me";
-        description = "Media server";
-        siteMonitor = "https://jellyfin.yuanw.me";
-      };
-      Sonarr = {
-        icon = "sonarr.png";
-        href = "https://sonarr.yuanw.me";
-        description = "TV shows";
-        siteMonitor = "https://sonarr.yuanw.me";
-      };
-      Radarr = {
-        icon = "radarr.png";
-        href = "https://radarr.yuanw.me";
-        description = "Movies";
-        siteMonitor = "https://radarr.yuanw.me";
-      };
-      Prowlarr = {
-        icon = "prowlarr.png";
-        href = "https://prowlarr.yuanw.me";
-        description = "Indexers";
-        siteMonitor = "https://prowlarr.yuanw.me";
-      };
-      qBittorrent = {
-        icon = "qbittorrent.png";
-        href = "https://qbittorrent.yuanw.me";
-        description = "Torrent client";
-        siteMonitor = "https://qbittorrent.yuanw.me";
-      };
-      "Home Assistant" = {
-        icon = "home-assistant.png";
-        href = "https://ha.yuanw.me";
-        description = "Home automation";
-        siteMonitor = "https://ha.yuanw.me";
-      };
-      HealthSave = {
-        icon = "mdi-heart-pulse";
-        href = "https://healthsave.yuanw.me/health";
-        description = "HealthSave Observatory API";
-        siteMonitor = "https://healthsave.yuanw.me/health";
-      };
-      "DGX Spark Cockpit" = {
-        icon = "cockpit.png";
-        href = "https://cockpit.yuanw.me";
-        description = "Server management (dgx-spark)";
-        ping = "http://dgx-spark.lan:9090";
-      };
-      TensorFold = {
-        icon = "mdi-brain";
-        href = "https://tensorfold.yuanw.me";
-        description = "Local LLM inference (dgx-spark)";
-        ping = "http://dgx-spark.lan:8888";
-      };
-      "AdGuard Home" = {
-        icon = "adguard-home.png";
-        href = "https://agh.yuanw.me";
-        description = "LAN DNS & ad blocking";
-        ping = "http://192.168.1.1:3000";
-      };
-      OpenWrt = {
-        icon = "openwrt.png";
-        href = "https://openwrt.yuanw.me";
-        description = "Access point (e8450)";
-        ping = "http://192.168.1.2";
+        Jellyfin = {
+          icon = "jellyfin.png";
+          href = "https://jellyfin.yuanw.me";
+          description = "Media server";
+          siteMonitor = "https://jellyfin.yuanw.me";
+        };
+        Sonarr = {
+          icon = "sonarr.png";
+          href = "https://sonarr.yuanw.me";
+          description = "TV shows";
+          siteMonitor = "https://sonarr.yuanw.me";
+        };
+        Radarr = {
+          icon = "radarr.png";
+          href = "https://radarr.yuanw.me";
+          description = "Movies";
+          siteMonitor = "https://radarr.yuanw.me";
+        };
+        Prowlarr = {
+          icon = "prowlarr.png";
+          href = "https://prowlarr.yuanw.me";
+          description = "Indexers";
+          siteMonitor = "https://prowlarr.yuanw.me";
+        };
+        qBittorrent = {
+          icon = "qbittorrent.png";
+          href = "https://qbittorrent.yuanw.me";
+          description = "Torrent client";
+          siteMonitor = "https://qbittorrent.yuanw.me";
+        };
+        "Home Assistant" = {
+          icon = "home-assistant.png";
+          href = "https://ha.yuanw.me";
+          description = "Home automation";
+          siteMonitor = "https://ha.yuanw.me";
+        };
+        HealthSave = {
+          icon = "mdi-heart-pulse";
+          href = "https://healthsave.yuanw.me/health";
+          description = "HealthSave Observatory API";
+          siteMonitor = "https://healthsave.yuanw.me/health";
+        };
+        "DGX Spark Cockpit" = {
+          icon = "cockpit.png";
+          href = "https://cockpit.yuanw.me";
+          description = "Server management (dgx-spark)";
+          ping = "http://dgx-spark.lan:9090";
+        };
+        TensorFold = {
+          icon = "mdi-brain";
+          href = "https://tensorfold.yuanw.me";
+          description = "Local LLM inference (dgx-spark)";
+          ping = "http://dgx-spark.lan:8888";
+        };
+        "AdGuard Home" = {
+          icon = "adguard-home.png";
+          href = "https://agh.yuanw.me";
+          description = "LAN DNS & ad blocking";
+          ping = "http://192.168.1.1:3000";
+        };
+        OpenWrt = {
+          icon = "openwrt.png";
+          href = "https://openwrt.yuanw.me";
+          description = "Access point (e8450)";
+          ping = "http://192.168.1.2";
+        };
       };
     };
-  };
 
   # ─── Uptime Kuma ────────────────────────────────────────────────────
   # Local silver services (Cockpit, Harmonia, Homepage, Uptime Kuma) register

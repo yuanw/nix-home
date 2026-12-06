@@ -132,7 +132,7 @@ in
         {
           name = "Hosts";
           style = "row";
-          columns = 2;
+          columns = 1;
           widgets = [
             "Silver"
             "Misfit"
