@@ -793,8 +793,21 @@
         clients="$(curl -fsS --max-time 30 -H "X-Api-Key: $sonarr_key" "$SONARR_URL/api/v3/downloadclient")"
         existing="$(jq -c '[.[] | select(.implementation == "Sabnzbd")] | if length == 0 then null else .[0] end' <<<"$clients")"
 
+        # Sonarr v3/v4 download clients are NOT flat objects: configContract
+        # names the settings schema, and every implementation-specific knob
+        # (host, port, apiKey, useSsl, tvCategory) is a name/value pair inside
+        # `fields`. Sonarr rejects the flat shape with "Config Contract must not
+        # be empty" / "Priority must be between 1 and 50" / "Fields must not be
+        # empty" — that is what the first deploy taught us.
         body="$(jq -nc --arg host "10.240.0.2" --argjson port 8081 --arg apikey "$sabnzbd_key" \
-          '{name: "SABnzbd", implementation: "Sabnzbd", host: $host, port: $port, ssl: false, apiKey: $apikey}')"
+          '{enable: true, name: "SABnzbd", implementation: "Sabnzbd", configContract: "SabnzbdSettings", protocol: "usenet", priority: 1,
+            fields: [
+              {name: "host", value: $host},
+              {name: "port", value: $port},
+              {name: "apiKey", value: $apikey},
+              {name: "useSsl", value: false},
+              {name: "tvCategory", value: "tv"}
+            ]}')"
 
         if [ "$existing" = "null" ]; then
           curl -fsS --max-time 30 -X POST \
@@ -804,9 +817,9 @@
           exit 0
         fi
 
-        cur_host="$(jq -r '.host' <<<"$existing")"
-        cur_port="$(jq -r '.port' <<<"$existing")"
-        cur_key="$(jq -r '.apiKey // empty' <<<"$existing")"
+        cur_host="$(jq -r '[.fields[] | select(.name == "host")][0].value // empty' <<<"$existing")"
+        cur_port="$(jq -r '[.fields[] | select(.name == "port")][0].value // empty' <<<"$existing")"
+        cur_key="$(jq -r '[.fields[] | select(.name == "apiKey")][0].value // empty' <<<"$existing")"
 
         # A returned apiKey that differs means the client was rotated outside
         # Nix; a null one means the API hid it — don't claim a match on it.
