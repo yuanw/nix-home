@@ -100,6 +100,104 @@
         pkgs.pi-extensions.pi-interactive-shell
       ];
     };
+    # agent-cat / wf / pi-acp with Cursor + Anthropic Claude personas.
+    # Auth is already in ~/.pi/agent/auth.json (cursor-agent + anthropic oauth);
+    # pi-acp inherits it — no OpenRouter / agy / extraSecrets needed on this host.
+    agent-cat =
+      let
+        rung = model: thinking: {
+          chain = [
+            {
+              inherit model thinking;
+              max-output = "unconstrained";
+            }
+          ];
+        };
+        piAcp = "acp:${pkgs.pi-acp}/bin/pi-acp";
+      in
+      {
+        enable = true;
+        defaultPersona = "cursor";
+
+        extraEngines = {
+          cursor = {
+            backend = piAcp;
+            provider = "cursor";
+          };
+          anthropic = {
+            backend = piAcp;
+            provider = "anthropic";
+          };
+        };
+
+        extraModels = {
+          cursor-default = {
+            engine = "cursor";
+            select = [ { exact = "cursor-agent/default"; } ];
+          };
+          claude-opus = {
+            engine = "anthropic";
+            select = [ { exact = "anthropic/claude-opus-5-5"; } ];
+          };
+          claude-sonnet = {
+            engine = "anthropic";
+            select = [ { exact = "anthropic/claude-sonnet-5-5"; } ];
+          };
+          claude-fable = {
+            engine = "anthropic";
+            select = [ { exact = "anthropic/claude-fable-5-2"; } ];
+          };
+        };
+
+        extraPersonas = {
+          cursor = {
+            engines = [ "cursor" ];
+            models = [ "cursor-default" ];
+            profiles = {
+              deep = rung "cursor-default" "high";
+              balanced = rung "cursor-default" "medium";
+              review = rung "cursor-default" "high";
+              reasoning = rung "cursor-default" "high";
+              coding = rung "cursor-default" "medium";
+              deep-thinker = rung "cursor-default" "high";
+              opus = rung "cursor-default" "high";
+              fable = rung "cursor-default" "medium";
+              "gpt-5.5-pro" = rung "cursor-default" "high";
+              "gemini-3.1-pro-preview" = rung "cursor-default" "high";
+              worker = rung "cursor-default" "medium";
+              partner = rung "cursor-default" "high";
+              translate-en = rung "cursor-default" "high";
+              translate-en-back = rung "cursor-default" "high";
+              translate-en-verify = rung "cursor-default" "high";
+            };
+          };
+          claude = {
+            engines = [ "anthropic" ];
+            models = [
+              "claude-opus"
+              "claude-sonnet"
+              "claude-fable"
+            ];
+            profiles = {
+              deep = rung "claude-opus" "high";
+              balanced = rung "claude-sonnet" "medium";
+              review = rung "claude-opus" "high";
+              reasoning = rung "claude-opus" "high";
+              coding = rung "claude-sonnet" "medium";
+              deep-thinker = rung "claude-opus" "high";
+              opus = rung "claude-opus" "high";
+              fable = rung "claude-fable" "medium";
+              "gpt-5.5-pro" = rung "claude-opus" "high";
+              "gemini-3.1-pro-preview" = rung "claude-sonnet" "high";
+              worker = rung "claude-sonnet" "medium";
+              partner = rung "claude-opus" "high";
+              translate-en = rung "claude-opus" "high";
+              translate-en-back = rung "claude-sonnet" "high";
+              translate-en-verify = rung "claude-opus" "high";
+            };
+          };
+        };
+      };
     browsers = {
       librewolf = {
         enable = true;
