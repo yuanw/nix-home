@@ -94,6 +94,9 @@ in
   # to the service user in age.secrets (owner = "sabnzbd") so the ini substitution
   # can read it and the key is otherwise out of reach of everything else on the box.
   "sabnzbd-api-key.age".publicKeys = users ++ [ misfit ];
+  # SABnzbd's WebUI login password — the same exposure class as the API key.
+  # Cleartext lives in pass at sabnzbd/password.
+  "sabnzbd-password.age".publicKeys = users ++ [ misfit ];
 
   # AutoKuma credentials for Uptime Kuma on silver (modules/uptime-kuma.nix).
   # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.

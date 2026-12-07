@@ -389,6 +389,11 @@ in
     # same file directly.
     sabnzbd-api-key.file = ../../secrets/sabnzbd-api-key.age;
     sabnzbd-api-key.owner = "sabnzbd";
+    # SABnzbd's WebUI login password — the WebUI is the only unauthenticated
+    # vhost in the stack (qBittorrent, Prowlarr and Jellyfin each have their
+    # own login; this one had neither). Same exposure class as the API key.
+    sabnzbd-password.file = ../../secrets/sabnzbd-password.age;
+    sabnzbd-password.owner = "sabnzbd";
   };
 
   security.acme = {
@@ -807,6 +812,7 @@ in
     allowConfigWrite = false;
     secretValues = {
       "@sabnzbd_api_key@" = config.age.secrets.sabnzbd-api-key.path;
+      "@sabnzbd_password@" = config.age.secrets.sabnzbd-password.path;
     };
     # bind the namespace veth, not the host loopback: the unit runs in the seeder
     # namespace, so a loopback bind would be unreachable from the host (same
@@ -826,6 +832,11 @@ in
         backup_for_duplicates = true;
         history_retention_number = 1;
         url_base = "/";
+        # WebUI login. The ini reads api_key/api-key from secretValues, so this
+        # password never lands in the repo — only the @sabnzbd_password@ placeholder
+        # does. Username is household-default (matches qBittorrent's "yuan").
+        username = "yuan";
+        password = "@sabnzbd_password@";
         # Behind the caddy vhost, sabnzbd's hostname check would refuse the
         # request (Access denied - Hostname verification failed): the Host it
         # sees is the FQDN, not the box hostname. Whitelist the vhost so the
