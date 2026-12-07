@@ -9,6 +9,134 @@
   ...
 }:
 
+let
+  download-client-apply = pkgs.writeShellScript "download-client-apply" ''
+    set -euo pipefail
+
+    app_key="$(tr -d '\n' < "$APP_API_KEY_FILE")"
+
+    # Wait for the app to answer (up to 2 min). The oneshot starts with the
+    # boot, long before the app binds; the loop makes that benign.
+    app_up=0
+    for _ in $(seq 1 60); do
+      if curl -fsS --max-time 10 -o /dev/null -H "X-Api-Key: $app_key" \
+          "$APP_URL/api/v3/system/status"; then
+        app_up=1
+        break
+      fi
+      sleep 2
+    done
+    if [ "$app_up" != "1" ]; then
+      echo "$APP_NAME not answering at $APP_URL after 120s" >&2
+      exit 1
+    fi
+
+    if [ ! -f "$SABNZBD_API_KEY_FILE" ]; then
+      echo "sabnzbd-api-key not provisioned yet — skipping download client (see the SABnzbd block)" >&2
+      exit 0
+    fi
+    sabnzbd_key="$(tr -d '\n' < "$SABNZBD_API_KEY_FILE")"
+
+    # Wait for SABnzbd to answer. The oneshot starts with the boot, long before
+    # the downloader binds; the app answering does not imply the downloader is.
+    sabnzbd_up=0
+    for _ in $(seq 1 60); do
+      if curl -fsS --max-time 10 -o /dev/null \
+          "http://10.240.0.2:8081/api?mode=version&apikey=$sabnzbd_key"; then
+        sabnzbd_up=1
+        break
+      fi
+      sleep 2
+    done
+    if [ "$sabnzbd_up" != "1" ]; then
+      echo "sabnzbd not answering at 10.240.0.2:8081 after 120s" >&2
+      exit 1
+    fi
+
+    clients="$(curl -fsS --max-time 30 -H "X-Api-Key: $app_key" "$APP_URL/api/v3/downloadclient")"
+    existing="$(jq -c '[.[] | select(.implementation == "Sabnzbd")] | if length == 0 then null else .[0] end' <<<"$clients")"
+
+    # v3/v4 download clients are NOT flat objects: configContract names the
+    # settings schema, and every implementation-specific knob (host, port,
+    # apiKey, useSsl, tvCategory / movieCategory) is a name/value pair inside
+    # `fields`. The flat shape is rejected with "Config Contract must not be
+    # empty" / "Priority must be between 1 and 50" / "Fields must not be
+    # empty".
+    body="$(jq -nc --arg host "10.240.0.2" --argjson port 8081 --arg apikey "$sabnzbd_key" \
+      --arg catfield "$CATEGORY_FIELD" --arg category "$CATEGORY" \
+      '{enable: true, name: "SABnzbd", implementation: "Sabnzbd", configContract: "SabnzbdSettings", protocol: "usenet", priority: 1,
+        fields: [
+          {name: "host", value: $host},
+          {name: "port", value: $port},
+          {name: "apiKey", value: $apikey},
+          {name: "useSsl", value: false},
+          {name: $catfield, value: $category}
+        ]}')"
+
+    if [ "$existing" = "null" ]; then
+      curl -fsS --max-time 30 -X POST \
+        -H "X-Api-Key: $app_key" -H "Content-Type: application/json" \
+        -d "$body" "$APP_URL/api/v3/downloadclient" > /dev/null
+      echo "created SABnzbd download client"
+      exit 0
+    fi
+
+    cur_host="$(jq -r '[.fields[] | select(.name == "host")][0].value // empty' <<<"$existing")"
+    cur_port="$(jq -r '[.fields[] | select(.name == "port")][0].value // empty' <<<"$existing")"
+    cur_key="$(jq -r '[.fields[] | select(.name == "apiKey")][0].value // empty' <<<"$existing")"
+
+    # A returned apiKey that differs means the client was rotated outside
+    # Nix; a null one means the API hid it — don't claim a match on it.
+    if [ "$cur_host" = "10.240.0.2" ] && [ "$cur_port" = "8081" ] && \
+       { [ -z "$cur_key" ] || [ "$cur_key" = "$sabnzbd_key" ]; }; then
+      echo "SABnzbd download client already in sync"
+      exit 0
+    fi
+
+    id="$(jq -r '.id' <<<"$existing")"
+    curl -fsS --max-time 30 -X PUT \
+      -H "X-Api-Key: $app_key" -H "Content-Type: application/json" \
+      -d "$body" "$APP_URL/api/v3/downloadclient/$id" > /dev/null
+    echo "updated SABnzbd download client (id=$id)"
+  '';
+
+  download-client-apply-service = appName: appUrl: appKeyFile: categoryField: category: {
+    description = "Apply the SABnzbd download client to ${appName}";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      # Root: the unit reads the agenix key file directly (bare key, not
+      # KEY=value), and /run/agenix is root-only by design.
+      Environment = [
+        "APP_NAME=${appName}"
+        "APP_URL=${appUrl}"
+        "APP_API_KEY_FILE=${appKeyFile}"
+        "CATEGORY_FIELD=${categoryField}"
+        "CATEGORY=${category}"
+        "SABNZBD_API_KEY_FILE=/run/agenix/sabnzbd-api-key"
+        "PATH=${
+          pkgs.lib.makeBinPath [
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.jq
+          ]
+        }"
+      ];
+      ExecStart = download-client-apply;
+    };
+  };
+
+  download-client-apply-timer = serviceName: {
+    wantedBy = [ "timers.target" ];
+    partOf = [ serviceName ];
+    timerConfig = {
+      OnCalendar = "*-*-* 04:20:00";
+      Persistent = true;
+      RandomizedDelaySec = "5m";
+    };
+  };
+in
+
 {
   imports = [
     # Include the results of the hardware scan.
@@ -767,129 +895,32 @@
     port = 8081;
   };
 
-  # Sonarr → SABnzbd, applied via the REST API. Sonarr keeps download clients in
-  # sonarr.db, not config.xml, so no SONARR__ env var can make this declarative —
-  # this oneshot is the only Nix-declared path, the same approach jellarr and
-  # configarr take for their state. It runs on activation and daily; it is cheap
-  # when in sync and converges after a reboot.
-  #
-  # What it needs from the host:
-  #   SONARR_API_KEY_FILE — the bare-key secret Bazarr already reads
-  #     (${config.age.secrets.sonarr-api-key.path}). Sonarr serves on loopback
-  #     (bind 127.0.0.1, see services.sonarr above), so this needs no netns.
-  #   SABNZBD_API_KEY_FILE — /run/agenix/sabnzbd-api-key (wired in the SABnzbd block).
-  #     If the file is missing, the unit exits 0 with a skip message rather than
-  #     failing every boot — a silent skip is fine on a box whose downloader is
-  #     deliberately not yet connected to a news server.
-  #
-  # The script: waits for Sonarr to answer, reads the client by name, POSTs it if
-  # absent, PUTs it if host/port/key drifted. It writes no files.
-  systemd.services.sonarr-download-client-apply = {
-    description = "Apply the SABnzbd download client to Sonarr";
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      # Root: the unit reads /run/agenix/sonarr-api-key directly (it is a bare
-      # key, not KEY=value), and /run/agenix is root-only by design.
-      Environment = [
-        "SONARR_URL=http://127.0.0.1:8989"
-        "SONARR_API_KEY_FILE=${config.age.secrets.sonarr-api-key.path}"
-        "SABNZBD_API_KEY_FILE=/run/agenix/sabnzbd-api-key"
-        "PATH=${
-          pkgs.lib.makeBinPath [
-            pkgs.coreutils
-            pkgs.curl
-            pkgs.jq
-          ]
-        }"
-      ];
-      ExecStart = pkgs.writeShellScript "sonarr-download-client-apply" ''
-        set -euo pipefail
+  # Sonarr → SABnzbd and Radarr → SABnzbd, applied via the REST API. Both apps keep
+  # download clients in their own DB, not config.xml, so no SONARR__/RADARR__ env
+  # var can make this declarative — the oneshot is the only Nix-declared path,
+  # the same approach jellarr and configarr take for their state. It runs on
+  # activation and daily; it is cheap when in sync and converges after a
+  # reboot. One shared script, two units — the only difference is the app, its
+  # port, its category and its key file. Both apps serve on loopback (bind
+  # 127.0.0.1), so neither needs the netns. The SABnzbd key file is shared and
+  # root-only by design (agenix), so the unit runs as root. The Radarr one is
+  # identical and exists so the radarr instance converges on the same client
+  # rather than relying on whatever was last added by hand.
+  systemd.services.sonarr-download-client-apply =
+    download-client-apply-service "Sonarr" "http://127.0.0.1:8989"
+      config.age.secrets.sonarr-api-key.path
+      "tvCategory"
+      "tv";
 
-        sonarr_key="$(tr -d '\n' < "$SONARR_API_KEY_FILE")"
+  systemd.services.radarr-download-client-apply =
+    download-client-apply-service "Radarr" "http://127.0.0.1:7878"
+      config.age.secrets.radarr-api-key.path
+      "movieCategory"
+      "movies";
 
-        # Wait for Sonarr to answer (up to 2 min). The oneshot starts with the
-        # boot, long before Sonarr binds; the loop makes that benign.
-        sonarr_up=0
-        for _ in $(seq 1 60); do
-          if curl -fsS --max-time 10 -o /dev/null -H "X-Api-Key: $sonarr_key" \
-              "$SONARR_URL/api/v3/system/status"; then
-            sonarr_up=1
-            break
-          fi
-          sleep 2
-        done
-        if [ "$sonarr_up" != "1" ]; then
-          echo "sonarr not answering at $SONARR_URL after 120s" >&2
-          exit 1
-        fi
+  systemd.timers.sonarr-download-client-apply = download-client-apply-timer "sonarr-download-client-apply.service";
 
-        if [ ! -f "$SABNZBD_API_KEY_FILE" ]; then
-          echo "sabnzbd-api-key not provisioned yet — skipping download client (see the SABnzbd block)" >&2
-          exit 0
-        fi
-        sabnzbd_key="$(tr -d '\n' < "$SABNZBD_API_KEY_FILE")"
-
-        clients="$(curl -fsS --max-time 30 -H "X-Api-Key: $sonarr_key" "$SONARR_URL/api/v3/downloadclient")"
-        existing="$(jq -c '[.[] | select(.implementation == "Sabnzbd")] | if length == 0 then null else .[0] end' <<<"$clients")"
-
-        # Sonarr v3/v4 download clients are NOT flat objects: configContract
-        # names the settings schema, and every implementation-specific knob
-        # (host, port, apiKey, useSsl, tvCategory) is a name/value pair inside
-        # `fields`. Sonarr rejects the flat shape with "Config Contract must not
-        # be empty" / "Priority must be between 1 and 50" / "Fields must not be
-        # empty" — that is what the first deploy taught us.
-        body="$(jq -nc --arg host "10.240.0.2" --argjson port 8081 --arg apikey "$sabnzbd_key" \
-          '{enable: true, name: "SABnzbd", implementation: "Sabnzbd", configContract: "SabnzbdSettings", protocol: "usenet", priority: 1,
-            fields: [
-              {name: "host", value: $host},
-              {name: "port", value: $port},
-              {name: "apiKey", value: $apikey},
-              {name: "useSsl", value: false},
-              {name: "tvCategory", value: "tv"}
-            ]}')"
-
-        if [ "$existing" = "null" ]; then
-          curl -fsS --max-time 30 -X POST \
-            -H "X-Api-Key: $sonarr_key" -H "Content-Type: application/json" \
-            -d "$body" "$SONARR_URL/api/v3/downloadclient" > /dev/null
-          echo "created SABnzbd download client"
-          exit 0
-        fi
-
-        cur_host="$(jq -r '[.fields[] | select(.name == "host")][0].value // empty' <<<"$existing")"
-        cur_port="$(jq -r '[.fields[] | select(.name == "port")][0].value // empty' <<<"$existing")"
-        cur_key="$(jq -r '[.fields[] | select(.name == "apiKey")][0].value // empty' <<<"$existing")"
-
-        # A returned apiKey that differs means the client was rotated outside
-        # Nix; a null one means the API hid it — don't claim a match on it.
-        if [ "$cur_host" = "10.240.0.2" ] && [ "$cur_port" = "8081" ] && \
-           { [ -z "$cur_key" ] || [ "$cur_key" = "$sabnzbd_key" ]; }; then
-          echo "SABnzbd download client already in sync"
-          exit 0
-        fi
-
-        id="$(jq -r '.id' <<<"$existing")"
-        curl -fsS --max-time 30 -X PUT \
-          -H "X-Api-Key: $sonarr_key" -H "Content-Type: application/json" \
-          -d "$body" "$SONARR_URL/api/v3/downloadclient/$id" > /dev/null
-        echo "updated SABnzbd download client (id=$id)"
-      '';
-    };
-  };
-
-  systemd.timers.sonarr-download-client-apply = {
-    wantedBy = [ "timers.target" ];
-    partOf = [ "sonarr-download-client-apply.service" ];
-    timerConfig = {
-      # Daily, just after configarr — cheap when in sync, and the only thing
-      # converging after the first activation (Nix activation alone does not
-      # re-run the on-failure-ok timer).
-      OnCalendar = "*-*-* 04:20:00";
-      Persistent = true;
-      RandomizedDelaySec = "5m";
-    };
-  };
+  systemd.timers.radarr-download-client-apply = download-client-apply-timer "radarr-download-client-apply.service";
 
   # ─── The arr stack: Radarr, Sonarr, Bazarr, configarr ─────────────────────
   #
