@@ -85,6 +85,23 @@ in
   # *-api-key.age are the bare keys, for Bazarr's `_secret` (LoadCredential),
   # whose jq pass takes a file's whole content as the value.  Rotate a key by
   # editing BOTH files: `agenix -e` each one.
+  # nixflix migration (docs/nixflix-migration-plan.org Phase 1).  All file-path
+  # secrets in nixflix take { _secret = path; }.
+  # Whole wg-quick conf for nixflix.vpn.wgConfFile (0600, misfit + user keys —
+  # same recipients as mullvad-wg-key.age).
+  "mullvad-wg.age".publicKeys = [
+    yuanw_mist
+    misfit
+  ];
+  # Prowlarr forms-auth password (pass:prowlarr/admin-password) + X-Api-Key
+  # (pass:misfit/prowlarr/api-key).
+  "prowlarr-password.age".publicKeys = users ++ [ misfit ];
+  "prowlarr-api-key.age".publicKeys = users ++ [ misfit ];
+  # qBittorrent plaintext (pass:misfit/qbittorrent/password) for other services.
+  "qbittorrent-password.age".publicKeys = users ++ [ misfit ];
+  # qBittorrent WebUI PBKDF2 hash (from arr.nix); consumed by a preStart hook in
+  # nix-home-private/modules/arr.nix — no serverConfig _secret channel exists.
+  "qbittorrent-webui-hash.age".publicKeys = users ++ [ misfit ];
   "radarr-auth.age".publicKeys = users ++ [ misfit ];
   "sonarr-auth.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];

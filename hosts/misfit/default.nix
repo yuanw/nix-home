@@ -7,6 +7,7 @@
     inputs.disko.nixosModules.disko
     inputs.agenix.nixosModules.default
     inputs.jellarr.nixosModules.default
+    inputs.nixflix.nixosModules.default
     inputs.impermanence.nixosModules.impermanence
     ../../modules/isponsorblocktv.nix
     ../../modules/healthsave-observatory.nix

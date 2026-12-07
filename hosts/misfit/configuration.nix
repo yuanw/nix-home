@@ -235,6 +235,18 @@
     # not in here and never was — the device is registered, and the peer key is
     # Mullvad's public relay key, so this file is the only secret involved.
     mullvad-wg-key.file = ../../secrets/mullvad-wg-key.age;
+    # nixflix migration (phase 1): the whole wg-quick conf for nixflix.vpn.wgConfFile
+    # — same recipients as mullvad-wg-key.age, same key.
+    mullvad-wg.file = ../../secrets/mullvad-wg.age;
+    # prowlarr forms-auth password (pass:prowlarr/admin-password) and X-Api-Key
+    # (pass:misfit/prowlarr/api-key).  0600 root:root: consumed by systemd as root.
+    prowlarr-password.file = ../../secrets/prowlarr-password.age;
+    prowlarr-api-key.file = ../../secrets/prowlarr-api-key.age;
+    # qBittorrent plaintext for other services (pass:misfit/qbittorrent/password).
+    qbittorrent-password.file = ../../secrets/qbittorrent-password.age;
+    # qBittorrent WebUI PBKDF2 hash — the preStart hook in the private-repo
+    # module injects it into the conf at runtime (no serverConfig _secret channel).
+    qbittorrent-webui-hash.file = ../../secrets/qbittorrent-webui-hash.age;
     hass = {
       file = ../../secrets/hass.age;
       path = "${config.services.home-assistant.configDir}/secrets.yaml";
@@ -535,6 +547,26 @@
     "d /data/Movies 2775 root media - -"
     "d /data/Shows 2775 root media - -"
   ];
+
+  # nixflix — migration Phase 2 (docs/nixflix-migration-plan.org).  Deliberately
+  # minimal: the module loads and the hand-rolled stack keeps working — no
+  # nixflix service is enabled (prowlarr/radarr/sonarr/qbittorrent stay on their
+  # blocks), VPN stays off.  Only the skeleton lands now.
+  #
+  # globals.gids.media is pinned to the live group id: nixflix's default is 169,
+  # which would silently orphan every media-group-owned file on activation.
+  # The tmpfiles dirs (/data/media, /data/downloads) stay unused until a nixflix
+  # service is enabled; /data/torrents remains the seed tree.
+  nixflix = {
+    enable = true;
+    globals.gids.media = 984;
+    # Reverse proxy: Caddy, but no nixflix virtual hosts are generated (no
+    # services enabled) — the existing my.caddy vhosts (prowlarr/sonarr/radarr/
+    # jellyfin/qbittorrent) keep serving.  enable here so the module itself is
+    # in the tree; the proxy decision stays the current one.
+    caddy.enable = true;
+    caddy.domain = "yuanw.me";
+  };
 
   # Mullvad, scoped to the seeder's uid — Phase 5 of nix-home-private/docs/
   # misfit-torrent.org. Read that page before changing this: Mullvad removed port

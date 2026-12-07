@@ -161,6 +161,13 @@
     # with *our* pkgs, so the Node/pnpm versions that build jellarr are ours
     # either way. Following ours would only repin its checks.
     jellarr.url = "github:venkyr77/jellarr";
+    # Declarative media stack (docs/nixflix-migration-plan.org).  Follows this
+    # repo's nixpkgs — the module builds packages with OUR pkgs, so this is only
+    # about keeping one nixpkgs in the flake.
+    nixflix = {
+      url = "github:kiriwalawren/nixflix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     impermanence.url = "github:nix-community/impermanence";
     nix-casks = {
       url = "github:atahanyorganci/nix-casks/archive";
