@@ -15,9 +15,10 @@
     # ./hardware-configuration.nix
     # "${builtins.fetchTarball "https://github.com/nix-community/disko/archive/master.tar.gz"}/module.nix"
     ./disk-config.nix
-    # The qBittorrent seeder. Kept in the private repo because its serverConfig
-    # holds the WebUI Password_PBKDF2 hash. Plan: nix-home-private/docs/
-    # misfit-torrent.org.
+    # The qBittorrent seeder. Kept in the private repo because it carries the
+    # service wiring (ports, SavePath, hooks); no credential lives in the
+    # tree any more — the WebUI hash is agenix-injected at runtime. Plan:
+    # nix-home-private/docs/misfit-torrent.org.
     (inputs.nix-home-private + "/modules/arr.nix")
   ];
 
@@ -231,12 +232,9 @@
     # `users` would need the plaintext regardless, so it could never have taken the
     # admin account back.
     jellarr-api-key.file = ../../secrets/jellarr-api-key.age;
-    # WireGuard private key for the seeder's Mullvad exit. The account number is
-    # not in here and never was — the device is registered, and the peer key is
-    # Mullvad's public relay key, so this file is the only secret involved.
-    mullvad-wg-key.file = ../../secrets/mullvad-wg-key.age;
-    # nixflix migration (phase 1): the whole wg-quick conf for nixflix.vpn.wgConfFile
-    # — same recipients as mullvad-wg-key.age, same key.
+    # nixflix (Phase 3): the whole wg-quick conf for nixflix.vpn.wgConfFile —
+    # same recipients as before (host + control box), the wg-quick conf carries
+    # the Device's private key inside a single file.
     mullvad-wg.file = ../../secrets/mullvad-wg.age;
     # prowlarr forms-auth password (pass:prowlarr/admin-password) and X-Api-Key
     # (pass:misfit/prowlarr/api-key).  0600 root:root: consumed by systemd as root.
@@ -548,44 +546,103 @@
     "d /data/Shows 2775 root media - -"
   ];
 
-  # nixflix — migration Phase 2 (docs/nixflix-migration-plan.org).  Deliberately
-  # minimal: the module loads and the hand-rolled stack keeps working — no
-  # nixflix service is enabled (prowlarr/radarr/sonarr/qbittorrent stay on their
-  # blocks), VPN stays off.  Only the skeleton lands now.
+  # nixflix — migration Phase 3 (docs/nixflix-migration-plan.org).
   #
   # globals.gids.media is pinned to the live group id: nixflix's default is 169,
   # which would silently orphan every media-group-owned file on activation.
-  # The tmpfiles dirs (/data/media, /data/downloads) stay unused until a nixflix
-  # service is enabled; /data/torrents remains the seed tree.
+  #
+  # The VPN (seeder's Mullvad exit) lives here now: nixflix.vpn builds the
+  # namespace (seeder — same name as before, so /run/netns/seeder persists),
+  # the wg interface and the kill switch via the vpn-confinement module.  The
+  # conf comes from the agenix-backed wg-quick conf (Phase 1), so no key is in
+  # the Nix tree.  The addressing (10.240.0.1/.2) is pinned to the old shape:
+  # the WebUI serverConfig default binds at namespaceAddress and the vhost
+  # below points at it; the default whitelist default (127.0.0.1/32, ::1/128,
+  # 192.168.0.0/16) does NOT cover 10.240.0.0/24, so Caddy's connection from the
+  # host still requires login (unauthenticated GET /api/v2/app/version → 403).
+  # A fourth localhost service would need allowedEgress/allowedIngress added.
+  #
+  # Categories are empty: the seed tree is one directory, Radarr/Sonarr import
+  # via hardlink (never via category saves), and `/data/torrents/default` must
+  # never be created — DefaultSavePath is set to /data/torrents itself.
   nixflix = {
     enable = true;
     globals.gids.media = 984;
-    # Reverse proxy: Caddy, but no nixflix virtual hosts are generated (no
-    # services enabled) — the existing my.caddy vhosts (prowlarr/sonarr/radarr/
-    # jellyfin/qbittorrent) keep serving.  enable here so the module itself is
-    # in the tree; the proxy decision stays the current one.
+    # Reverse proxy: Caddy, same as before.  enable here so the module itself
+    # is in the tree — no nixflix vhosts are generated (see expose below), so
+    # the existing my.caddy vhosts keep serving.
     caddy.enable = true;
     caddy.domain = "yuanw.me";
+
+    vpn = {
+      enable = true;
+      namespace = "seeder";
+      wgConfFile = config.age.secrets.mullvad-wg.path;
+      # The seeder needs no LAN route.  The default (192.168.1.0/24) would give
+      # the namespace a bridge route to the LAN, which the kill switch then
+      # drops for new connections — dead config that reads like a promise.
+      allowedIngress = [ ];
+    };
+    torrentClients.qbittorrent = {
+      enable = true;
+      # Binding, not just the enable: nixflix's defaults (webuiPort 8282,
+      # Username admin) would shadow the hand-wired seeder config in the
+      # private repo (8080, yuan — see the private arr.nix).
+      webuiPort = 8080;
+      serverConfig.Preferences.WebUI.Username = "yuan";
+      vpn.enable = true;
+      # downloadsDir stays at the module's default: it would otherwise duplicate
+      # the DefaultSavePath tmpfiles rule (same directory, evaluation dies on
+      # the duplicate key).  The module creates one empty 0775 rule for it —
+      # harmless, and the live tree is /data/torrents (set below).
+      categories = { };
+      # The vhost stays hand-wired (TLS, useACMEHost, the *.yuanw.me redirect):
+      # the nixflix-generated one would be plain http with no ACME and would
+      # collide with the existing vhost for the same name.
+      reverseProxy.expose = false;
+      serverConfig.BitTorrent.Session.DefaultSavePath = "/data/torrents";
+    };
   };
 
-  # Mullvad, scoped to the seeder's uid — Phase 5 of nix-home-private/docs/
-  # misfit-torrent.org. Read that page before changing this: Mullvad removed port
-  # forwarding in 2023, so this buys outbound privacy and gives up inbound peers
-  # (qBittorrent will report `connection_status: firewalled`). That is the deal, not
-  # a bug to chase. Everything else on the box keeps leaving via the home IP.
-  #
-  # Values come from measurement, not guesswork: us-sea-wg-401 is the lowest-RTT
-  # relay from misfit (~25ms vs ~32ms Toronto, probed 2026-11-15), and the tunnel
-  # addresses are what Mullvad's own API assigned to this device.
-  my.mullvad = {
-    enable = true;
-    privateKeyFile = config.age.secrets.mullvad-wg-key.path;
-    address = [
-      "10.68.193.171/32"
-      "fc00:bbbb:bbbb:bb01::5:c1aa/128"
-    ];
-    relayHost = "23.234.80.2";
-    relayPublicKey = "wRvkGNE3N2UklxKajU06gbBJ3Bg7KmhZsU7a5HIFBw8=";
+  # The seeder lives in the seeder network namespace; the WebUI is reachable
+  # from the host at 10.240.0.2:8080 (the namespace address).  Keep the vhost
+  # hand-wired: nixflix's auto-generated one (reverseProxy.expose = false
+  # above) would serve plain http without ACME.  No basic_auth: the WebUI has
+  # its own login (user yuan, password in pass:misfit/qbittorrent/password; its
+  # PBKDF2 hash lives in agenix qbittorrent-webui-hash.age and is injected at
+  # runtime by the preStart hook in nix-home-private/modules/arr.nix).  Security note: WebUI auth_ip_whitelist defaults to 127.0.0.1/32,
+  # ::1/128 and 192.168.0.0/16 — 10.240.0.0/24 is not in that list, so a
+  # connection from the host (source 10.240.0.1 via the bridge) is enforced
+  # for login: unauthenticated GET /api/v2/app/version must return 403.
+  # CSRF: qBittorrent compares Origin/Referer against Host, and Caddy forwards
+  # Host unchanged, so a browser at https://qbittorrent.yuanw.me matches.
+  # Scripted API calls must send Referer/Origin for http://10.240.0.2:8080/.
+  my.caddy.services.qbittorrent = {
+    host = "10.240.0.2";
+    port = 8080;
+  };
+
+  # vpn-confinement does not enable the wireguard kernel module; the tunnel
+  # cannot come up without it.  ip_forward comes from vpn-netns.nix.
+  boot.kernelModules = [ "wireguard" ];
+
+  # vpn-confinement's outer WireGuard UDP leaves the namespace via the veth/
+  # bridge with the bridge's source IP (10.240.0.0/24); without this the relay
+  # cannot route back and the handshake never completes.  This is the
+  # iptables equivalent of the nft masquerade the hand-wired setup added to
+  # seeder-netns.service.
+  networking.firewall.extraCommands = ''
+    iptables -t nat -A POSTROUTING -s 10.240.0.0/24 -j MASQUERADE
+  '';
+
+  # vpnNamespaces addressing pinned to the old shape — the service module does
+  # not expose these options, so set them directly.  namespaceAddress is the
+  # veth end inside the namespace; bridgeAddress the bridge on the host.  With
+  # /24 on the bridge, 10.240.0.2 remains the WebUI address; the default
+  # whitelist ranges never cover 10.240.0.0/24.
+  vpnNamespaces.seeder = {
+    namespaceAddress = "10.240.0.2";
+    bridgeAddress = "10.240.0.1";
   };
 
   # Prowlarr — the search layer for the seeder (plan: nix-home-private/docs/
@@ -594,7 +651,8 @@
   #
   # Public on purpose, unlike the qBittorrent seeder in the private repo: the
   # Nix here holds no credential. Indexers, their API keys and the qBittorrent
-  # download-client entry (127.0.0.1:8080, the Phase 2 user and password) are
+  # download-client entry (http://10.240.0.2:8080 — the daemon lives in the
+  # seeder namespace now — user yuan, password in pass:misfit/qbittorrent/password) are
   # UI-only state in Prowlarr's own DB. `settings` is free-form INI and lands
   # world-readable in the store, so anything secret goes through
   # `environmentFiles` as PROWLARR__SECTION__KEY=value lines instead.

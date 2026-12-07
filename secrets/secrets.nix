@@ -35,13 +35,6 @@ in
     yuanw_mist
     misfit
   ];
-  # WireGuard private key for the seeder's Mullvad exit (us-sea-wg-401).
-  # Public by design: the counterpart public key is Mullvad's relay key, and the
-  # account number never appears in any of this — the device is already registered.
-  "mullvad-wg-key.age".publicKeys = [
-    yuanw_mist
-    misfit
-  ];
   # HealthSave Observatory .env: DB_PASSWORD + API_KEY, consumed by
   # modules/healthsave-observatory.nix as a podman --env-file.
   "healthsave-env.age".publicKeys = users ++ [ misfit ];
@@ -87,8 +80,7 @@ in
   # editing BOTH files: `agenix -e` each one.
   # nixflix migration (docs/nixflix-migration-plan.org Phase 1).  All file-path
   # secrets in nixflix take { _secret = path; }.
-  # Whole wg-quick conf for nixflix.vpn.wgConfFile (0600, misfit + user keys —
-  # same recipients as mullvad-wg-key.age).
+  # Whole wg-quick conf for nixflix.vpn.wgConfFile (0600, misfit + user keys).
   "mullvad-wg.age".publicKeys = [
     yuanw_mist
     misfit
