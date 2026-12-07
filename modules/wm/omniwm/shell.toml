@@ -12,3 +12,4 @@ trailing = ["volume", "wifi", "battery-details", "control-center", "system-stats
 
 [profiles.default.workspaceBar]
 position = "right"
+fullWidth = true
