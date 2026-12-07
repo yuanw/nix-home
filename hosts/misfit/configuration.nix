@@ -698,6 +698,11 @@
         backup_for_duplicates = true;
         history_retention_number = 1;
         url_base = "/";
+        # Behind the caddy vhost, sabnzbd's hostname check would refuse the
+        # request (Access denied - Hostname verification failed): the Host it
+        # sees is the FQDN, not the box hostname. Whitelist the vhost so the
+        # WebUI loads through caddy. Safe because *.yuanw.me is LAN-only.
+        host_whitelist = [ "sabnzbd.yuanw.me" ];
       };
       # Disable NotifyOSD: we have no notification path on this host.
       ntfosd = {
