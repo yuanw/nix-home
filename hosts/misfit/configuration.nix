@@ -812,7 +812,13 @@ in
     allowConfigWrite = false;
     secretValues = {
       "@sabnzbd_api_key@" = config.age.secrets.sabnzbd-api-key.path;
-      "@sabnzbd_password@" = config.age.secrets.sabnzbd-password.path;
+      # The placeholder carries a trailing comma on purpose: configobj then
+      # writes the line double-quoted, so the secret (which contains commas)
+      # lands in the ini as a string rather than being parsed as an array —
+      # unquoted, it fails as "list object has no attribute strip". A literal
+      # double-quote inside the password would still break the line; pass is
+      # the source and doesn't produce one.
+      "@sabnzbd_password@," = config.age.secrets.sabnzbd-password.path;
     };
     # bind the namespace veth, not the host loopback: the unit runs in the seeder
     # namespace, so a loopback bind would be unreachable from the host (same
@@ -836,7 +842,7 @@ in
         # password never lands in the repo — only the @sabnzbd_password@ placeholder
         # does. Username is household-default (matches qBittorrent's "yuan").
         username = "yuan";
-        password = "@sabnzbd_password@";
+        password = "@sabnzbd_password@,";
         # Behind the caddy vhost, sabnzbd's hostname check would refuse the
         # request (Access denied - Hostname verification failed): the Host it
         # sees is the FQDN, not the box hostname. Whitelist the vhost so the
