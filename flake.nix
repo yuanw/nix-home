@@ -96,6 +96,19 @@
       inputs.llm-agents.follows = "llm-agents";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # agent-cat supplies the Pi workflow engine (bin/agent-cat) and ext-pi;
+    # agent-workflows supplies wf and its Emacs client. Neither follows
+    # nixpkgs: each builds against the Haskell toolchain its own overrides
+    # were written for, and the delta a nixpkgs bump would make is theirs to
+    # pay, not ours.
+    #
+    # agent-workflows declares its outputs with flake-utils eachDefaultSystem,
+    # so its package exists only for the system it is evaluated on. Do not
+    # enable modules.agent-cat on a host whose system the wf flake does not
+    # build; the default of modules.agent-cat.wfPackage would not evaluate.
+    agent-cat.url = "github:jwiegley/agent-cat";
+    agent-workflows.url = "github:jwiegley/agent-workflows";
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -330,6 +343,14 @@
             rex = pkgs.rex;
             # Same for Ladybird's dmg pin (packages/ladybird/sources.json).
             ladybird-bin = pkgs.ladybird-bin;
+            agent-cat = inputs.agent-cat.packages.${system}.agent-cat;
+            agent-cat-acp = import ./packages/agent-cat-acp { inherit pkgs; };
+            agent-workflows = inputs.agent-workflows.packages.${system}.default;
+            pstack-wf = import ./packages/pstack-wf {
+              inherit pkgs;
+              agentCatSrc = inputs.agent-cat.outPath;
+              agentCat = inputs.agent-cat.packages.${system}.agent-cat;
+            };
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
               prompts = agentPrompts;
