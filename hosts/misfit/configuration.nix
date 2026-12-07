@@ -703,6 +703,41 @@
       ntfosd = {
         ntfosd_enable = false;
       };
+      # Sonarr's download client POSTs with tvCategory = "tv" and the apply unit
+      # fails validation until the category exists in this config — sabnzbd only
+      # auto-adds defaults when [categories] is absent entirely, and it never
+      # edits the ini (allowConfigWrite = false). Radarr/Sonarr both need a "tv"
+      # entry; movies/audio/etc. are the stock suggestions so the WebUI looks
+      # sane. The wildcard "*" entry is mandatory — sabnzbd appends it
+      # automatically if missing and the INI render would then make save_config
+      # attempt a write, which fails against the read-only ini.
+      categories = {
+        "*" = {
+          order = 0;
+          pp = "3";
+          script = "None";
+          priority = 0;
+        };
+        movies = {
+          order = 1;
+        };
+        tv = {
+          order = 2;
+        };
+        audio = {
+          order = 3;
+        };
+        software = {
+          order = 4;
+        };
+        default = {
+          order = 5;
+          priority = -1;
+        };
+        books = {
+          order = 6;
+        };
+      };
     };
   };
 
