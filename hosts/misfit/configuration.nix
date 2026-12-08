@@ -272,6 +272,8 @@
     sonarr-auth.file = ../../secrets/sonarr-auth.age;
     radarr-api-key.file = ../../secrets/radarr-api-key.age;
     sonarr-api-key.file = ../../secrets/sonarr-api-key.age;
+    radarr-password.file = ../../secrets/radarr-password.age;
+    sonarr-password.file = ../../secrets/sonarr-password.age;
   };
 
   security.acme = {
@@ -663,26 +665,63 @@
             };
           }
         ];
-        applications = [
-          {
-            name = "Radarr";
-            implementationName = "Radarr";
-            prowlarrUrl = "http://127.0.0.1:9696";
-            baseUrl = "http://127.0.0.1:7878";
-            apiKey = {
-              _secret = config.age.secrets.radarr-api-key.path;
-            };
-          }
-          {
-            name = "Sonarr";
-            implementationName = "Sonarr";
-            prowlarrUrl = "http://127.0.0.1:9696";
-            baseUrl = "http://127.0.0.1:8989";
-            apiKey = {
-              _secret = config.age.secrets.sonarr-api-key.path;
-            };
-          }
-        ];
+      };
+    };
+
+    radarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.radarr) with ACME TLS.
+      reverseProxy.expose = false;
+      # Point at the existing DB directory so no state migration is needed.
+      dataDir = "/var/lib/radarr/.config/Radarr";
+      # Keep our 2775 root:media setgid tmpfiles rule on /data/Movies instead of
+      # nixflix's 0775 rule; rootFolders still declares /data/Movies via the API.
+      mediaDirs = [ ];
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.radarr-api-key.path;
+        };
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.radarr-password.path;
+          };
+        };
+        rootFolders = [ { path = "/data/Movies"; } ];
+      };
+    };
+
+    sonarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.sonarr) with ACME TLS.
+      reverseProxy.expose = false;
+      dataDir = "/var/lib/sonarr/.config/NzbDrone";
+      mediaDirs = [ ];
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.sonarr-api-key.path;
+        };
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.sonarr-password.path;
+          };
+        };
+        rootFolders = [ { path = "/data/Shows"; } ];
       };
     };
 
@@ -867,125 +906,50 @@
   # declaring membership here merges with their definitions. Deliberately not
   # done for a user no module creates: `users.users.yuanw` is the lesson — an
   # account with isNormalUser/group unset fails the build.
-  users.users.radarr.extraGroups = [ "media" ];
-  users.users.sonarr.extraGroups = [ "media" ];
-
-  # Both servarr units hard-set UMask = "0022" (servarr/radarr.nix:96). With the
-  # setgid library roots below that would make every title directory Radarr
-  # creates 0755, and then Bazarr cannot write a .srt into it — so the umask is
-  # part of the group model, not a cosmetic choice. mkForce because the module
-  # sets the key rather than leaving it at its default.
-  systemd.services.radarr.serviceConfig.UMask = pkgs.lib.mkForce "0002";
-  systemd.services.sonarr.serviceConfig.UMask = pkgs.lib.mkForce "0002";
-
-  # `media` has to be the *primary* group, not a supplementary one. Both units
-  # run with PrivateUsers = true, and a private user namespace maps only the
-  # unit's own uid and gid: radarr's Groups list reads `275 984` while its
-  # gid_map maps only 0 and 275, so 984 is a number that names no group the
-  # kernel can ever match. Measured on misfit with setpriv, once per side of the
-  # boundary — without media in the credential, `mkdir /data/Movies/<title>` is
-  # EACCES and `ln` of a seed file is EPERM, which is nothing importing at all;
-  # with it, the directory comes out `radarr:media` setgid as intended. The same
-  # applies to the seeder's group in nix-home-private/modules/arr.nix, and
-  # UMask 0002 above is what leaves the files 0664/2775 rather than 0644/0755.
-  # mkForce again: the servarr module assigns serviceConfig.Group itself.
-  systemd.services.radarr.serviceConfig.Group = pkgs.lib.mkForce "media";
-  systemd.services.sonarr.serviceConfig.Group = pkgs.lib.mkForce "media";
-
-  # Bazarr needs the same treatment, and it is the app the plan least suspected:
-  # it is not in `media` at all, so it could not write one subtitle anywhere in
-  # the library (measured 2026-11-22 — `Groups: 983`, gid_map maps only 0 and 983,
-  # and `touch` as bazarr in a 2775 root:media title dir is EACCES). Its unit runs
-  # PrivateUsers = true too, so the `extraGroups` line the plan sketched would not
-  # have helped: a supplementary 984 is a number the namespace maps to no group.
-  # mkForce for the same reason as the pair above — bazarr.nix assigns the group.
+  # Bazarr stays hand-wired (not migrated to nixflix yet); it needs primary
+  # group `media` to write .srt files into 2775 root:media title directories.
   # UMask deliberately stays at the module's 0022: Bazarr's files want 0644, which
   # is what lets jellyfin read them without joining anything.
   systemd.services.bazarr.serviceConfig.Group = pkgs.lib.mkForce "media";
 
-  # The activation that *introduces* a persistence mount is the one tmpfiles
-  # misses — systemd-tmpfiles-setup ran at the previous boot, when no such mount
-  # existed, and leaves a root-owned directory behind. That cost a whole deploy
-  # of the seeder (nix-home-private/modules/arr.nix explains it for
-  # /var/lib/qBittorrent), so the two new state trees do not repeat the
-  # discovery. Every level is named: `install -d -o X -g X a/b/c` chowns only the
-  # operand it is handed, and a root-owned parent stops mkpath() cold.
-  systemd.services.radarr.serviceConfig.ExecStartPre =
-    "+${pkgs.coreutils}/bin/install -d -m700 -o radarr -g radarr"
-    + " /var/lib/radarr /var/lib/radarr/.config /var/lib/radarr/.config/Radarr";
-  systemd.services.sonarr.serviceConfig.ExecStartPre =
-    "+${pkgs.coreutils}/bin/install -d -m700 -o sonarr -g sonarr"
-    + " /var/lib/sonarr /var/lib/sonarr/.config /var/lib/sonarr/.config/NzbDrone";
-
-  # Replaces the module's RequiresMountsFor (a plain list — setting it here
-  # overwrites it), so the data directory is named as well as /data. An importer
-  # that starts before /data is mounted writes its library into the root dataset
-  # and nobody notices until the pool is full.
-  systemd.services.radarr.unitConfig.RequiresMountsFor = [
-    "/data"
-    "/var/lib/radarr"
-  ];
-  systemd.services.sonarr.unitConfig.RequiresMountsFor = [
-    "/data"
-    "/var/lib/sonarr"
-  ];
-
-  services.radarr = {
-    enable = true;
-    # Loopback, and openFirewall stays false: these UIs edit download clients and
-    # move files, so the bind is the gate. Unlike Prowlarr this is not yet the
-    # whole story — there is no account in the app until it is created, so
-    # nothing may be published until `authentication` is set below (see the
-    # services.prowlarr block for what "external with no user" actually means).
-    settings.server = {
-      bindAddress = "localhost";
-      # Honour X-Forwarded-For from Caddy; without it every request is logged as
-      # 127.0.0.1 and the CSRF check has nothing to compare.
-      isProxied = true;
-    };
+  # Radarr and Sonarr are managed by nixflix above (primary group `media` and
+  # UMask 0002 natively, auto-wired to qBittorrent, SABnzbd, and Prowlarr).
+  # Keep the persistence/data mount guards and directory ownership ExecStartPre.
+  systemd.services.radarr = {
+    after = [ "var-lib-radarr.mount" ];
+    requires = [ "var-lib-radarr.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/radarr"
+    ];
+    serviceConfig.ExecStartPre = [
+      (
+        "+${pkgs.coreutils}/bin/install -d -m700 -o radarr -g media"
+        + " /var/lib/radarr /var/lib/radarr/.config /var/lib/radarr/.config/Radarr"
+      )
+      "+${pkgs.coreutils}/bin/chown -R radarr:media /var/lib/radarr/.config/Radarr"
+    ];
   };
+  systemd.services.sonarr = {
+    after = [ "var-lib-sonarr.mount" ];
+    requires = [ "var-lib-sonarr.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/sonarr"
+    ];
+    serviceConfig.ExecStartPre = [
+      (
+        "+${pkgs.coreutils}/bin/install -d -m700 -o sonarr -g media"
+        + " /var/lib/sonarr /var/lib/sonarr/.config /var/lib/sonarr/.config/NzbDrone"
+      )
+      "+${pkgs.coreutils}/bin/chown -R sonarr:media /var/lib/sonarr/.config/NzbDrone"
+    ];
+  };
+
   my.caddy.services.radarr.port = 7878;
-
-  services.sonarr = {
-    enable = true;
-    settings.server = {
-      bindAddress = "localhost";
-      isProxied = true;
-    };
-  };
   my.caddy.services.sonarr.port = 8989;
   # No bazarr.yuanw.me, deliberately: Bazarr ships with auth disabled by default,
   # so use `ssh -N -L 6767:127.0.0.1:6767 misfit` when its UI is needed.
-
-  # Authentication, and why it is here rather than clicked in the UI.
-  #
-  # Both apps are past the point where the servarr UIs had a user table: there
-  # is no /api/v3/user on either (measured — 404 with an admin API key, while
-  # /api/v3/system/backup answers 200 with the same key), so an account is not
-  # state in the app's DB the way Prowlarr's is.  It is one username and one
-  # password in the app's config, which means it *can* be declarative, and the
-  # password reaches it the way every other servarr secret does: an
-  # EnvironmentFile, never `settings` (which is world-readable store content).
-  #
-  # "forms" for the same reason Prowlarr ended there: with the default
-  # "external" and no reverse-proxy header to trust, nothing authenticates.  The
-  # keys are the app's own config names uppercased into SERVARR__SECTION__KEY,
-  # which is how nixpkgs renders `settings` (servarr/settings-options.nix:60);
-  # verified by an unauthenticated request returning 401 and a logged-in one
-  # returning 200, not by reading config.xml — which omits any key equal to its
-  # default and so shows no <Auth> block at all.
-  services.radarr.settings.auth = {
-    method = "forms";
-    required = "enabled";
-    username = "yuan";
-  };
-  services.sonarr.settings.auth = {
-    method = "forms";
-    required = "enabled";
-    username = "yuan";
-  };
-  services.radarr.environmentFiles = [ config.age.secrets.radarr-auth.path ];
-  services.sonarr.environmentFiles = [ config.age.secrets.sonarr-auth.path ];
 
   # Subtitles.  The only app of the four whose module has a real secret channel
   # (`_secret` → LoadCredential → a jq pass into DYNACONF_*, bazarr.nix:36-70),
