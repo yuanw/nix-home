@@ -240,6 +240,8 @@
     # (pass:misfit/prowlarr/api-key).  0600 root:root: consumed by systemd as root.
     prowlarr-password.file = ../../secrets/prowlarr-password.age;
     prowlarr-api-key.file = ../../secrets/prowlarr-api-key.age;
+    # NzbPlanet Newznab API key for declarative nixflix.prowlarr.config.indexers.
+    nzbplanet-api-key.file = ../../secrets/nzbplanet-api-key.age;
     # qBittorrent plaintext for other services (pass:misfit/qbittorrent/password).
     qbittorrent-password.file = ../../secrets/qbittorrent-password.age;
     # qBittorrent WebUI PBKDF2 hash — the preStart hook in the private-repo
@@ -602,6 +604,78 @@
       reverseProxy.expose = false;
       serverConfig.BitTorrent.Session.DefaultSavePath = "/data/torrents";
     };
+
+    # Phase 4 (docs/nixflix-migration-plan.org): host-side Prowlarr + FlareSolverr.
+    # flaresolverr binds 127.0.0.1:8191 and auto-registers the FlareSolverr indexer
+    # proxy (tag "flaresolverr") in Prowlarr.
+    flaresolverr.enable = true;
+
+    prowlarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.prowlarr) with ACME TLS.
+      reverseProxy.expose = false;
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.prowlarr-api-key.path;
+        };
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.prowlarr-password.path;
+          };
+        };
+        indexers = [
+          {
+            name = "Nyaa.si";
+            prefer_magnet_links = true;
+          }
+          {
+            name = "1337x";
+            tags = [ "flaresolverr" ];
+          }
+          {
+            name = "EZTV";
+            tags = [ "flaresolverr" ];
+          }
+          {
+            name = "The Pirate Bay";
+          }
+          {
+            name = "NzbPlanet";
+            apiKey = {
+              _secret = config.age.secrets.nzbplanet-api-key.path;
+            };
+          }
+        ];
+        applications = [
+          {
+            name = "Radarr";
+            implementationName = "Radarr";
+            prowlarrUrl = "http://127.0.0.1:9696";
+            baseUrl = "http://127.0.0.1:7878";
+            apiKey = {
+              _secret = config.age.secrets.radarr-api-key.path;
+            };
+          }
+          {
+            name = "Sonarr";
+            implementationName = "Sonarr";
+            prowlarrUrl = "http://127.0.0.1:9696";
+            baseUrl = "http://127.0.0.1:8989";
+            apiKey = {
+              _secret = config.age.secrets.sonarr-api-key.path;
+            };
+          }
+        ];
+      };
+    };
   };
 
   # The seeder lives in the seeder network namespace; the WebUI is reachable
@@ -656,82 +730,22 @@
   # UI-only state in Prowlarr's own DB. `settings` is free-form INI and lands
   # world-readable in the store, so anything secret goes through
   # `environmentFiles` as PROWLARR__SECTION__KEY=value lines instead.
-  services.prowlarr = {
-    enable = true;
-    # openFirewall stays at its default false. Two ways in, neither through 9696:
-    #   ssh -N -L 9696:localhost:9696 misfit   (API/scripts, no TLS)
-    #   https://prowlarr.yuanw.me              (Caddy, modules/caddy.nix)
-    #
-    # Bound to loopback on purpose. Out of the box Prowlarr listens on *:9696 with
-    # no authentication, so the closed firewall rule was the *only* thing between a
-    # LAN host and an arr UI that can edit indexers and download clients. Binding it
-    # means Caddy on 127.0.0.1 is the only reachable path.
-    settings.server = {
-      bindAddress = "localhost";
-      # Honor X-Forwarded-For from Caddy, or every request looks like it came from
-      # 127.0.0.1 and the logs are useless.
-      isProxied = true;
-      # "external" — the default, stated so the reason is on the record.
-      #
-      # This cannot be "none" even though Caddy in front of it already authenticates.
-      # Prowlarr's UI refuses to run without its own account: with authentication
-      # disabled it serves a forced setup page ("To prevent remote access without
-      # authentication, Prowlarr now requires authentication to be enabled") instead
-      # of the Indexers view. Verified in a browser, not inferred from a config key.
-      #
-      # And the account itself cannot be declarative: users live in prowlarr.db, while
-      # everything above only reaches config.xml (via PROWLARR__SERVER__* environment
-      # variables, which is why config.xml still reads <BindAddress>* while the socket
-      # is 127.0.0.1 — check the socket and the env, not that file). So the account is
-      # created exactly once in the browser, like the indexers and the download client,
-      # and its password belongs in `pass`, never here.
-      #
-      # API automation is unaffected either way: X-Api-Key still authorizes /api/*.
-      # "forms" = the login page. Not "external", even though that is the default and
-      # sounds like the right answer for a reverse-proxied app.
-      #
-      # With "external" and no account, there is no login route at all: the request to
-      # /api/v1/login is served by the API-key scheme and challenged, so every attempt
-      # 401s no matter what password you send. Measured — the hash in the database
-      # matched the password exactly (pbkdf2-sha512, 10000 iterations, 32-byte key) and
-      # the log still said "ApiKeyAuthenticationHandler: AuthenticationScheme: API was
-      # challenged". "forms" is what registers the login page and its handler.
-      #
-      # This has to be set here, not just picked in the UI: nixpkgs passes it as the
-      # PROWLARR__SERVER__AUTHENTICATION environment variable, which outranks whatever
-      # the General settings form writes. Pick it in the UI, it appears to take, and the
-      # next restart silently reverts to whatever this line says.
-      #
-      # The account itself cannot be declarative — users live in prowlarr.db, and
-      # Prowlarr refuses to serve its UI without one — so it is created once in the
-      # browser and its password lives in pass:prowlarr/admin-password, never here.
-      authentication = "forms";
-    };
+  # Prowlarr + FlareSolverr are managed by nixflix above (Phase 4).
+  # nixflix.prowlarr uses a static prowlarr:prowlarr user and /var/lib/prowlarr
+  # (unlike nixpkgs's DynamicUser + /var/lib/private/prowlarr), so ensure the
+  # persistence mount and directory ownership before the daemon starts.
+  systemd.services.prowlarr = {
+    after = [ "var-lib-prowlarr.mount" ];
+    requires = [ "var-lib-prowlarr.mount" ];
+    serviceConfig.ExecStartPre = [
+      "+${pkgs.coreutils}/bin/install -d -m700 -o prowlarr -g prowlarr /var/lib/prowlarr"
+      "+${pkgs.coreutils}/bin/chown -R prowlarr:prowlarr /var/lib/prowlarr"
+    ];
   };
-  # No basic_auth: Prowlarr has its own forms login now, so keep this vhost
-  # free of a second prompt.
+
+  # No basic_auth: Prowlarr has its own forms login, so keep this vhost free of
+  # a second prompt.
   my.caddy.services.prowlarr.port = 9696;
-
-  # DynamicUser + StateDirectory put the real tree at /var/lib/private/prowlarr,
-  # and /var/lib/private is already in the /persist list above — so unlike the
-  # seeder's /var/lib/qBittorrent this needs no entry. Unverified: the reboot
-  # proof (indexers and the qBittorrent credential survive) is still owed.
-
-  # Indexer-solving proxy for Cloudflare-protected indexers. Prowlarr is its only
-  # consumer (Radarr/Sonarr never call it), and Prowlarr runs on the host, so the
-  # URL it stores is http://127.0.0.1:8191 — same host, no namespace hop.
-  #
-  # The module's whole option set is enable/package/port/openFirewall. Two things
-  # it does *not* offer: a bind address (FlareSolverr listens on 0.0.0.0 and only
-  # PORT is passed) and any authentication. So openFirewall must stay false — an
-  # exposed FlareSolverr fetches arbitrary URLs for whoever asks, which is an open
-  # SSRF proxy. Confirm from off-box rather than trusting this comment:
-  #   nc -zvw2 misfit.lan 8191      # must fail
-  #
-  # Stateless, so nothing here needs a /persistSave directory. The closure drags in
-  # chromium + xvfb; nixpkgs patches both binaries into src/utils.py, so unlike the
-  # Docker image it never downloads a driver at runtime.
-  services.flaresolverr.enable = true;
 
   # ─── The arr stack: Radarr, Sonarr, Bazarr, configarr ─────────────────────
   #
@@ -1179,6 +1193,7 @@
       # first-run wizard (the seeder's /var/lib/qBittorrent is the precedent, in
       # nix-home-private/modules/arr.nix). /var/lib/bazarr is listed before
       # Bazarr is enabled because the entry is free and the absence is not.
+      "/var/lib/prowlarr"
       "/var/lib/radarr"
       "/var/lib/sonarr"
       "/var/lib/bazarr"

@@ -89,6 +89,8 @@ in
   # (pass:misfit/prowlarr/api-key).
   "prowlarr-password.age".publicKeys = users ++ [ misfit ];
   "prowlarr-api-key.age".publicKeys = users ++ [ misfit ];
+  # NzbPlanet Newznab API key for declarative nixflix.prowlarr.config.indexers.
+  "nzbplanet-api-key.age".publicKeys = users ++ [ misfit ];
   # qBittorrent plaintext (pass:misfit/qbittorrent/password) for other services.
   "qbittorrent-password.age".publicKeys = users ++ [ misfit ];
   # qBittorrent WebUI PBKDF2 hash (from arr.nix); consumed by a preStart hook in
