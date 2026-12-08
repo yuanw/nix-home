@@ -91,6 +91,12 @@ in
   "prowlarr-api-key.age".publicKeys = users ++ [ misfit ];
   # NzbPlanet Newznab API key for declarative nixflix.prowlarr.config.indexers.
   "nzbplanet-api-key.age".publicKeys = users ++ [ misfit ];
+  # SABnzbd (nixflix.usenetClients.sabnzbd) keys, WebUI password, and Newshosting creds.
+  "sabnzbd-api-key.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-nzb-key.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-password.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-newshosting-username.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-newshosting-password.age".publicKeys = users ++ [ misfit ];
   # qBittorrent plaintext (pass:misfit/qbittorrent/password) for other services.
   "qbittorrent-password.age".publicKeys = users ++ [ misfit ];
   # qBittorrent WebUI PBKDF2 hash (from arr.nix); consumed by a preStart hook in
@@ -100,6 +106,8 @@ in
   "sonarr-auth.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
+  "radarr-password.age".publicKeys = users ++ [ misfit ];
+  "sonarr-password.age".publicKeys = users ++ [ misfit ];
 
   # AutoKuma credentials for Uptime Kuma on silver (modules/uptime-kuma.nix).
   # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.

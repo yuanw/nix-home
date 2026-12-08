@@ -242,6 +242,12 @@
     prowlarr-api-key.file = ../../secrets/prowlarr-api-key.age;
     # NzbPlanet Newznab API key for declarative nixflix.prowlarr.config.indexers.
     nzbplanet-api-key.file = ../../secrets/nzbplanet-api-key.age;
+    # SABnzbd (nixflix.usenetClients.sabnzbd) API/NZB keys, WebUI password, and Newshosting creds.
+    sabnzbd-api-key.file = ../../secrets/sabnzbd-api-key.age;
+    sabnzbd-nzb-key.file = ../../secrets/sabnzbd-nzb-key.age;
+    sabnzbd-password.file = ../../secrets/sabnzbd-password.age;
+    sabnzbd-newshosting-username.file = ../../secrets/sabnzbd-newshosting-username.age;
+    sabnzbd-newshosting-password.file = ../../secrets/sabnzbd-newshosting-password.age;
     # qBittorrent plaintext for other services (pass:misfit/qbittorrent/password).
     qbittorrent-password.file = ../../secrets/qbittorrent-password.age;
     # qBittorrent WebUI PBKDF2 hash — the preStart hook in the private-repo
@@ -679,6 +685,73 @@
         ];
       };
     };
+
+    usenetClients.sabnzbd = {
+      enable = true;
+      # Host-side: Usenet uses TLS on port 563 and avoids Mullvad throughput overhead.
+      vpn.enable = false;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.sabnzbd) with ACME TLS.
+      reverseProxy.expose = false;
+      # Live on zroot/data so Radarr/Sonarr can hardlink into /data/Movies and /data/Shows.
+      downloadsDir = "/data/usenet";
+      settings = {
+        misc = {
+          host = "127.0.0.1";
+          port = 8081;
+          host_whitelist = "sabnzbd.yuanw.me, 127.0.0.1, localhost";
+          api_key = {
+            _secret = config.age.secrets.sabnzbd-api-key.path;
+          };
+          nzb_key = {
+            _secret = config.age.secrets.sabnzbd-nzb-key.path;
+          };
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.sabnzbd-password.path;
+          };
+          permissions = "775";
+        };
+        servers = [
+          {
+            name = "newshosting";
+            displayname = "Newshosting";
+            host = "news.newshosting.com";
+            port = 563;
+            ssl = true;
+            connections = 10;
+            username = {
+              _secret = config.age.secrets.sabnzbd-newshosting-username.path;
+            };
+            password = {
+              _secret = config.age.secrets.sabnzbd-newshosting-password.path;
+            };
+          }
+        ];
+        categories = [
+          {
+            name = "prowlarr";
+            dir = "prowlarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+          {
+            name = "radarr";
+            dir = "radarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+          {
+            name = "sonarr";
+            dir = "sonarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+        ];
+      };
+    };
   };
 
   # The seeder lives in the seeder network namespace; the WebUI is reachable
@@ -749,6 +822,20 @@
   # No basic_auth: Prowlarr has its own forms login, so keep this vhost free of
   # a second prompt.
   my.caddy.services.prowlarr.port = 9696;
+
+  # SABnzbd is managed by nixflix.usenetClients.sabnzbd above (host-side 127.0.0.1:8081).
+  # Ensure the persistence mount, /data mount, and ownership (migrating from the
+  # pre-existing Dec 6 /persistSave/var/lib/sabnzbd) before sabnzbd-prestart runs.
+  systemd.services.sabnzbd = {
+    after = [ "var-lib-sabnzbd.mount" ];
+    requires = [ "var-lib-sabnzbd.mount" ];
+    unitConfig.RequiresMountsFor = [ "/data" ];
+    serviceConfig.ExecStartPre = pkgs.lib.mkBefore [
+      "+${pkgs.coreutils}/bin/install -d -m755 -o sabnzbd -g media /var/lib/sabnzbd"
+      "+${pkgs.coreutils}/bin/chown -R sabnzbd:media /var/lib/sabnzbd"
+    ];
+  };
+  my.caddy.services.sabnzbd.port = 8081;
 
   # ─── The arr stack: Radarr, Sonarr, Bazarr, configarr ─────────────────────
   #
@@ -1197,6 +1284,7 @@
       # nix-home-private/modules/arr.nix). /var/lib/bazarr is listed before
       # Bazarr is enabled because the entry is free and the absence is not.
       "/var/lib/prowlarr"
+      "/var/lib/sabnzbd"
       "/var/lib/radarr"
       "/var/lib/sonarr"
       "/var/lib/bazarr"
