@@ -13,9 +13,6 @@
     ../../modules/healthsave-observatory.nix
     ../../modules/beszel.nix
     ../../modules/caddy.nix
-    # mullvad.nix is intentionally NOT imported: Phase 3 moved the seeder's
-    # Mullvad exit to nixflix.vpn.  The file stays for rollback until Phase 5
-    # deletes it.
     # misfit never imports myModules.common, so the LAN cache consumer has to be
     # imported here (docs/harmonia-build-hub.org Phase 2, finding 3).
     ../../modules/services/cache/consumer.nix

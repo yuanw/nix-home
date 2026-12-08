@@ -591,6 +591,9 @@
       # Username admin) would shadow the hand-wired seeder config in the
       # private repo (8080, yuan — see the private arr.nix).
       webuiPort = 8080;
+      password = {
+        _secret = config.age.secrets.qbittorrent-password.path;
+      };
       serverConfig.Preferences.WebUI.Username = "yuan";
       vpn.enable = true;
       # downloadsDir stays at the module's default: it would otherwise duplicate

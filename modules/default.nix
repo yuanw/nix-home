@@ -58,7 +58,6 @@
       ./caddy.nix
       ./cockpit.nix
       ./homepage.nix
-      ./mullvad.nix
       ./qmk.nix
       ./nixos_system.nix
       ./services/monitoring/pcp.nix
