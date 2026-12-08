@@ -1235,11 +1235,11 @@
     "nix-home-private": {
       "flake": false,
       "locked": {
-        "lastModified": 1796688201,
-        "narHash": "sha256-JgEV+TUJtJUE+06SEb6fyjKJtAhkWs2U6cdrtHYM6ys=",
+        "lastModified": 1796691130,
+        "narHash": "sha256-ngVQvEwBJVeiqMMqzrDorhnu8GnFJWr22BcpP1umPGY=",
         "ref": "refs/heads/arr",
-        "rev": "04ffc1336c65c85b49acb08779cc2f1ea2aabf3d",
-        "revCount": 110,
+        "rev": "fc67a3c4eae1f6e8f3aecec4cb479d0863508d4a",
+        "revCount": 111,
         "type": "git",
         "url": "https://github.com/yuanw/nix-home-private"
       },
