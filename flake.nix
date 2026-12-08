@@ -151,16 +151,6 @@
       url = "github:natsukium/mcp-servers-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Declarative Jellyfin config over the REST API; replaced
-    # Sveske-Juice/declarative-jellyfin, which wrote system.xml and the SQLite
-    # DB directly and asserted on Jellyfin versions it had not been taught
-    # (that assertion is what forced the 10.11.x pin on misfit).
-    #
-    # Deliberately NOT `inputs.nixpkgs.follows`: the input's nixpkgs plays no
-    # part in our build anyway — its module does `pkgs.callPackage ../package.nix {}`
-    # with *our* pkgs, so the Node/pnpm versions that build jellarr are ours
-    # either way. Following ours would only repin its checks.
-    jellarr.url = "github:venkyr77/jellarr";
     # Declarative media stack (docs/nixflix-migration-plan.org).  Follows this
     # repo's nixpkgs — the module builds packages with OUR pkgs, so this is only
     # about keeping one nixpkgs in the flake.

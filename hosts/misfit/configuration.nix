@@ -3,6 +3,7 @@
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
 {
+  lib,
   pkgs,
   config,
   inputs,
@@ -22,11 +23,20 @@
     (inputs.nix-home-private + "/modules/arr.nix")
   ];
 
-  nixpkgs.config.problems.handlers = {
-    # bimmer-connected is used by home-assistant. Marked broken due to test
-    # failures with Python 3.14 asyncio API changes. The overlay below disables
-    # tests; this handler allows evaluation to proceed past the broken check.
-    bimmer-connected.broken = "ignore";
+  nixpkgs.config = {
+    allowUnfreePredicate =
+      pkg:
+      builtins.elem (lib.getName pkg) [
+        "unrar"
+        "healthsave-observatory"
+        "timescaledb"
+      ];
+    problems.handlers = {
+      # bimmer-connected is used by home-assistant. Marked broken due to test
+      # failures with Python 3.14 asyncio API changes. The overlay below disables
+      # tests; this handler allows evaluation to proceed past the broken check.
+      bimmer-connected.broken = "ignore";
+    };
   };
 
   nixpkgs.overlays = [
@@ -225,13 +235,10 @@
 
   age.secrets = {
     namecheap.file = ../../secrets/namecheap.age;
-    # Jellarr's Jellyfin API key — the same value as `pass jellyfin/apiKey`,
-    # which the /Library/Refresh calls already use. The old jellyfin-admin secret
-    # (a Jellyfin password *hash* that only declarative-jellyfin's init read) was
-    # deleted 2026-11-15: nothing wired it after the move to jellarr, and jellarr's
-    # `users` would need the plaintext regardless, so it could never have taken the
-    # admin account back.
-    jellarr-api-key.file = ../../secrets/jellarr-api-key.age;
+    # Bare Jellyfin API key (pass:jellyfin/apiKey) for nixflix.jellyfin.apiKey.
+    # jellyfin-api-key.service injects it into /var/lib/jellyfin/data/jellyfin.db
+    # under Name='nixflix' if not already present.
+    jellyfin-api-key.file = ../../secrets/jellyfin-api-key.age;
     # nixflix (Phase 3): the whole wg-quick conf for nixflix.vpn.wgConfFile —
     # same recipients as before (host + control box), the wg-quick conf carries
     # the Device's private key inside a single file.
@@ -365,105 +372,25 @@
     };
   };
 
-  # only meaningful while jellyfin is enabled (see below)
-  users.users.${config.services.jellyfin.user} = pkgs.lib.mkIf config.services.jellyfin.enable {
+  # only meaningful while jellyfin is enabled (via nixflix.jellyfin below)
+  users.users.${config.nixflix.jellyfin.user} = pkgs.lib.mkIf config.nixflix.jellyfin.enable {
     extraGroups = [
       "video"
       "render"
     ];
   };
 
-  # Jellyfin — the server from nixpkgs, the configuration from Jellarr below.
-  # The 10.11.x pin in ./default.nix is now about the plugin ABI, not about the
-  # config engine.
+  # Jellyfin is managed by nixflix.jellyfin below (replacing raw services.jellyfin
+  # + services.jellarr).  The 10.11.x pin in ./default.nix is about the Open
+  # Subtitles 24.0.0.0 plugin ABI.
   #
   # Pin trap: plugins installed while 12.x ran are still in the data dir and
   # are ABI-incompatible with 10.11.x. TheTVDB_19.0.0.0 threw
   # MissingMethodException in TvdbClientManager's constructor during host
   # startup — fatal, the server never binds. It is parked out of the way in
-  # /var/lib/jellyfin/plugins.disabled (not declarative: nixpkgs has no
-  # plugin-install option here). Reinstall a 10.11-compatible build, or delete
-  # it for good, before dropping this pin.
-  services.jellyfin = {
-    enable = true;
-    group = "data";
-  };
+  # /var/lib/jellyfin/plugins.disabled. Reinstall a 10.11-compatible build, or
+  # delete it for good, before dropping this pin.
   my.caddy.services.jellyfin.port = 8096;
-
-  # Jellarr applies the rest of the server configuration through Jellyfin's own
-  # REST API (https://github.com/venkyr77/jellarr). It replaced
-  # declarative-jellyfin, which wrote system.xml and jellyfin.db directly,
-  # stopped and restarted the server several times per activation,
-  # reimplemented Jellyfin's user-UUID generation in bash, and hard-asserted on
-  # any Jellyfin version it had not been taught — that assertion is what forced
-  # the pin, and the migration it ran at every activation is what the memory
-  # cgroup below was added to contain.
-  #
-  # Jellarr only writes what it is given, so the rest of this host's UI state
-  # stays as set. What is therefore *not* declared, each for a concrete reason:
-  #   * serverName ("My Declarative Jellyfin Server") and UICulture = "en" —
-  #     no option exists for either in jellarr's schema
-  #   * the Movies library's metadataFetchers/imageFetchers (TMDb + OMDB) — its
-  #     libraryOptions carries pathInfos and nothing else
-  #   * the admin user `yuanw`: jellarr takes a *plaintext* password file and the
-  #     old secrets/jellyfin-admin.age held only a hash (deleted 2026-11-15), so
-  #     declaring it needs a new secret first. Until then nothing here can
-  #     re-create or reset that user.
-  #   * the Open Subtitles plugin, still a reviewed fetchzip in the preStart
-  #     below rather than a repo install of whatever is latest
-  services.jellarr = {
-    enable = true;
-    # JELLARR_API_KEY. The secret is an EnvironmentFile, so its content is a
-    # `JELLARR_API_KEY=<key>` line — a bare key parses to no assignment at all
-    # and the unit exits with `Error: JELLARR_API_KEY required` (measured on the
-    # first activation, 2026-11-14). systemd reads EnvironmentFile as root before
-    # switching users, so agenix's default root:root 0600 is enough — unlike the
-    # old jellyfin-init `cat`, which needed an owner override.
-    environmentFile = config.age.secrets.jellarr-api-key.path;
-    config = {
-      version = 1;
-      base_url = "http://localhost:8096";
-      startup.completeStartupWizard = true;
-      # use hardware acceleration for trickplay image generation
-      system.trickplayOptions = {
-        enableHwAcceleration = true;
-        enableHwEncoding = true;
-      };
-      # The seed tree /data/torrents is deliberately not a library — it would
-      # get release-group directory names scraped. Titles are hardlinked in.
-      library.virtualFolders = [
-        {
-          name = "Movies";
-          collectionType = "movies";
-          libraryOptions.pathInfos = [ { path = "/data/Movies"; } ];
-        }
-        {
-          name = "Shows";
-          collectionType = "tvshows";
-          libraryOptions.pathInfos = [ { path = "/data/Shows"; } ];
-        }
-      ];
-    };
-  };
-
-  # The module only wires a daily timer (Persistent = true), so activation alone
-  # would not converge anything and a fresh timer can wait a day. The oneshot is
-  # cheap when the server is already in sync.
-  systemd.services.jellarr.wantedBy = [ "multi-user.target" ];
-
-  # …but it races Jellyfin, and the module's own readiness probe is too weak:
-  # it polls /System/Info/Public, which answers as soon as Kestrel binds, while
-  # core startup takes another ~4s ("Core startup complete") and every admin
-  # endpoint answers 503 until then. Measured on the first activation: jellarr
-  # ran about a second after jellyfin's ExecStart and died at `GET
-  # /System/Configuration failed: 503`. Retry until the server is really up,
-  # and keep the start limit out of the way so a slow boot cannot strand the
-  # unit in failed state before the daily timer would have run anyway.
-  systemd.services.jellarr.serviceConfig = {
-    Restart = "on-failure";
-    RestartSec = "10s";
-  };
-  systemd.services.jellarr.unitConfig.StartLimitIntervalSec = 0;
 
   # Contain jellyfin's startup: MemoryHigh throttles the runaway migration run
   # into swap (16G zvol) instead of letting it page through home-assistant and
@@ -487,10 +414,9 @@
     Environment = "DOTNET_gcServer=0";
   };
 
-  # Open Subtitles plugin.  jellarr *can* install plugins (`plugins = [ { name
-  # = "Open Subtitles"; } ]` plus system.pluginRepositories), but that takes
-  # whatever the repository lists as current, and this build is pinned to the
-  # server ABI — so the reviewed zip stays here.
+  # Open Subtitles plugin.  Kept as a reviewed fetchzip in preStart rather than
+  # a managed nixflix plugin for now (nixflix only touches plugins recorded in
+  # nixflix-managed-plugins.json, so this directory is left alone).
   # `preStart` runs as the unit User (jellyfin), which is what ends up owning
   # the directory and files created below.
   #
@@ -505,7 +431,7 @@
   systemd.services.jellyfin.preStart =
     let
       # Spaced name, the layout jellyfin's own installer uses.
-      pluginDir = "${config.services.jellyfin.dataDir}/plugins/Open Subtitles_24.0.0.0";
+      pluginDir = "${config.nixflix.jellyfin.dataDir}/plugins/Open Subtitles_24.0.0.0";
     in
     ''
       d='${pluginDir}'
@@ -578,6 +504,9 @@
   nixflix = {
     enable = true;
     globals.gids.media = 984;
+    # Live UID on misfit (uid=996): nixflix's default 146 would mkForce the UID
+    # and orphan /var/lib/jellyfin on activation.
+    globals.uids.jellyfin = 996;
     # Reverse proxy: Caddy, same as before.  enable here so the module itself
     # is in the tree — no nixflix vhosts are generated (see expose below), so
     # the existing my.caddy vhosts keep serving.
@@ -614,6 +543,43 @@
       # collide with the existing vhost for the same name.
       reverseProxy.expose = false;
       serverConfig.BitTorrent.Session.DefaultSavePath = "/data/torrents";
+    };
+
+    jellyfin = {
+      enable = true;
+      # Keep jellyfin's primary group as `data` (not nixflix's default `media`)
+      # so Jellyfin never gains write access to /data/Movies or /data/Shows.
+      group = "data";
+      apiKey = {
+        _secret = config.age.secrets.jellyfin-api-key.path;
+      };
+      # Keep the hand-wired Caddy vhost (my.caddy.services.jellyfin) with ACME TLS.
+      reverseProxy.expose = false;
+      # Existing admin user on misfit. `mutable = true` leaves the existing user
+      # and its password untouched while satisfying nixflix's admin assertion.
+      # `password` is only used during initial user creation (never updated for
+      # existing users), so "" satisfies nixflix's non-null option type safely.
+      users.yuanw = {
+        mutable = true;
+        password = "";
+        policy.isAdministrator = true;
+      };
+      system.trickplayOptions = {
+        enableHwAcceleration = true;
+        enableHwEncoding = true;
+      };
+      # radarr/sonarr set mediaDirs = [] above, so declare the library paths
+      # explicitly here. /data/torrents is deliberately not a library.
+      libraries = {
+        Movies = {
+          collectionType = "movies";
+          paths = [ "/data/Movies" ];
+        };
+        Shows = {
+          collectionType = "tvshows";
+          paths = [ "/data/Shows" ];
+        };
+      };
     };
 
     # Phase 4 (docs/nixflix-migration-plan.org): host-side Prowlarr + FlareSolverr.

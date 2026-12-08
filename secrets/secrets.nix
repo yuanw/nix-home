@@ -108,6 +108,8 @@ in
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
   "radarr-password.age".publicKeys = users ++ [ misfit ];
   "sonarr-password.age".publicKeys = users ++ [ misfit ];
+  # Jellyfin bare API key (pass:jellyfin/apiKey) for nixflix.jellyfin.apiKey.
+  "jellyfin-api-key.age".publicKeys = users ++ [ misfit ];
 
   # AutoKuma credentials for Uptime Kuma on silver (modules/uptime-kuma.nix).
   # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.
