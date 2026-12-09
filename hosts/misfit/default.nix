@@ -22,12 +22,13 @@
   # ./configuration.nix is the 24.0.0.0 build for the 10.11 ABI — 25.x targets
   # jellyfin 12 and failed to load the way TheTVDB did. Unpin together with a
   # plugin bump, in one change, and re-check the two meta.json targetAbi values.
+  # Leave jellyfin-ffmpeg on unstable so its glibc matches /run/opengl-driver's
+  # radeonsi_drv_video.so (VAAPI dlopen fails across glibc 2.42 vs 2.43).
   nixpkgs.overlays = [
     (_final: prev: {
       inherit (inputs.nixpkgs-stable.legacyPackages.${prev.stdenv.hostPlatform.system})
         jellyfin
         jellyfin-web
-        jellyfin-ffmpeg
         ;
     })
   ];
