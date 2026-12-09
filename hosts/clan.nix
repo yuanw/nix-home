@@ -16,7 +16,10 @@
 
     inventory.machines = {
       silver = {
-        deploy.targetHost = "root@silver.lan";
+        deploy = {
+          targetHost = "root@silver.lan";
+          forwardAgent = true;
+        };
       };
     };
 
