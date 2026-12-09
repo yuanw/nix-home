@@ -622,10 +622,26 @@
         bindAddress = "127.0.0.1";
         isProxied = true;
       };
+
       config = {
         apiKey = {
           _secret = config.age.secrets.radarr-api-key.path;
         };
+        delayProfiles = [
+          {
+            enableUsenet = true;
+            enableTorrent = true;
+            preferredProtocol = "usenet";
+            usenetDelay = 0;
+            torrentDelay = 0;
+            bypassIfHighestQuality = true;
+            bypassIfAboveCustomFormatScore = false;
+            minimumCustomFormatScore = 0;
+            order = 2147483647;
+            tags = [ ];
+            id = 1;
+          }
+        ];
         hostConfig = {
           bindAddress = "127.0.0.1";
           authenticationMethod = "forms";
