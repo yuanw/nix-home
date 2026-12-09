@@ -602,6 +602,26 @@ in
         ]
         ++ lib.optional cfg.syncDisplays syncDisplays;
 
+        # OmniWM reloads settings.toml while it is running. mergetools first
+        # writes workspace/routing UUIDs as "" (hosts omit them; syncDisplays
+        # fills them next). That empty-UUID document is rejected as a unit, and
+        # OmniWM replaces the live file with defaults -- ipcEnabled off among
+        # them -- which is the recurring "shell/IPC dead after switch" failure.
+        # Park the agent (and the display-sync watcher) so nothing reloads the
+        # mid-switch file; postActivation kickstarts both again after sync.
+        home.activation.omniwm-pause =
+          hm.config.lib.dag.entryBefore
+            [
+              "omniwm-settings"
+              "omniwm-shell"
+            ]
+            ''
+              if [ -z "''${DRY_RUN:-}" ]; then
+                /bin/launchctl bootout "gui/$(id -u)/org.nixos.omniwm" 2>/dev/null || true
+                /bin/launchctl bootout "gui/$(id -u)/org.nixos.omniwm-display-sync" 2>/dev/null || true
+              fi
+            '';
+
         # Runs immediately after mergetools writes settings.toml so this host's
         # live/cached display UUIDs land in settings.toml before postActivation
         # kickstarts OmniWM.
@@ -755,7 +775,12 @@ in
       echo "Granting Accessibility and Input Monitoring to OmniWM..."
       "$TCCUTIL" --insert com.barut.OmniWM || true
       "$TCCUTIL" --service kTCCServiceListenEvent --insert com.barut.OmniWM || true
+      # bootout during HM activation (omniwm-pause) may have removed the jobs;
+      # enable+kickstart brings them back once settings.toml has real UUIDs.
+      launchctl enable "gui/$(id -u '${username}')/org.nixos.omniwm" 2>/dev/null || true
       launchctl kickstart -k "gui/$(id -u '${username}')/org.nixos.omniwm" || true
+      launchctl enable "gui/$(id -u '${username}')/org.nixos.omniwm-display-sync" 2>/dev/null || true
+      launchctl kickstart -k "gui/$(id -u '${username}')/org.nixos.omniwm-display-sync" || true
     '';
   };
 }

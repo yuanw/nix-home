@@ -43,10 +43,13 @@ refuses both.
   lines of it. Validation is all-or-nothing, so a trimmed file is refused whole
   (the rejected bytes go to ~/.config/omniwm/settings.toml.corrupt and the WM
   starts on defaults, ~ipcEnabled~ among them -- which is why ~omniwmctl~
-  answers ~transport_failure~). Change values, never delete keys; after an
-  OmniWM upgrade delete the file, let the app write a fresh one, re-apply the
-  values. ~omniwmctl ping~ and ~omniwmctl query workspaces~ are the two checks
-  that say whether the file loaded.
+  answers ~transport_failure~). The same defaults fallback also happens when
+  OmniWM reloads mid-~just switch~: mergetools briefly writes empty
+  ~displayUUID~ values before ~omniwm-sync-displays~ fills them, so
+  ~omniwm-pause~ boots the agent out for that window. Change values, never
+  delete keys; after an OmniWM upgrade delete the file, let the app write a
+  fresh one, re-apply the values. ~omniwmctl ping~ and ~omniwmctl query
+  workspaces~ are the two checks that say whether the file loaded.
 - Needs macOS 26+ on Apple Silicon, Mission Control ~Displays have separate
   Spaces~ on, and Accessibility plus Input Monitoring grants (the activation
   script inserts them, first launch still prompts).
