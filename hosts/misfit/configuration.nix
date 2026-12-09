@@ -274,13 +274,8 @@
     # env files under /run/healthsave — the containers never need this file
     healthsave-env.file = ../../secrets/healthsave-env.age;
 
-    # The arr stack.  All four are read by systemd as root — as EnvironmentFile
-    # for the servarr units and for configarr, and through Bazarr's
-    # LoadCredential — so agenix's default 0600 root:root is right and no
-    # service ever needs one.  (*-api-key are the bare keys for Bazarr; *-auth
-    # are `NAME=value` bodies.  See secrets/secrets.nix for why both exist.)
-    radarr-auth.file = ../../secrets/radarr-auth.age;
-    sonarr-auth.file = ../../secrets/sonarr-auth.age;
+    # Bare Radarr/Sonarr API keys + passwords for nixflix.radarr, nixflix.sonarr,
+    # nixflix.recyclarr, and Bazarr's `_secret` LoadCredential (read as root).
     radarr-api-key.file = ../../secrets/radarr-api-key.age;
     sonarr-api-key.file = ../../secrets/sonarr-api-key.age;
     radarr-password.file = ../../secrets/radarr-password.age;
@@ -737,6 +732,35 @@
         ];
       };
     };
+
+    # TRaSH-Guides custom formats, quality definitions, and profiles (replaces
+    # the custom configarr package/unit).  Uses the same 1080p profiles as
+    # before (HD Bluray + WEB for Radarr, WEB-1080p for Sonarr) rather than
+    # nixflix's default SQP/Alternative profiles; base_url and api_key are
+    # wired automatically from nixflix.{radarr,sonarr}.
+    recyclarr = {
+      enable = true;
+      config = {
+        radarr.radarr = {
+          quality_definition.type = "movie";
+          quality_profiles = lib.mkForce [
+            {
+              trash_id = "d1d67249d3890e49bc12e275d989a7e9"; # HD Bluray + WEB
+              reset_unmatched_scores.enabled = true;
+            }
+          ];
+        };
+        sonarr.sonarr = {
+          quality_definition.type = "series";
+          quality_profiles = lib.mkForce [
+            {
+              trash_id = "72dae194fc92bf828f32cde7744e51a1"; # WEB-1080p
+              reset_unmatched_scores.enabled = true;
+            }
+          ];
+        };
+      };
+    };
   };
 
   # Prevent radarr/sonarr Jellyfin notification registration from racing a
@@ -936,73 +960,8 @@
     };
   };
 
-  # configarr — TRaSH-Guides custom formats, quality definitions and profiles
-  # into the two apps.  A oneshot on a timer, not a daemon: it converges and
-  # exits, which is also what makes it safe to run by hand while debugging
-  # (DRY_RUN=true is the dry-run switch; it takes no CLI flags at all).
-  #
-  # The package is ours (packages/configarr.nix) because nixpkgs has no
-  # configarr; the unit is ours because nothing ships one.
-  environment.etc."configarr/config.yml".source = ./configarr/config.yml;
-
-  systemd.services.configarr = {
-    serviceConfig = {
-      Type = "oneshot";
-      DynamicUser = true;
-      # Where it clones TRaSH-Guides and the recyclarr template repo — src/env.ts
-      # puts them at $ROOT_PATH/repos, so ROOT_PATH has to be the writable one.
-      # /var/lib/private is on the /persist list, so the clones survive a boot;
-      # losing them would only cost a re-clone.
-      StateDirectory = "configarr";
-      WorkingDirectory = "/var/lib/configarr";
-      Environment = [
-        "ROOT_PATH=/var/lib/configarr"
-        "CONFIG_LOCATION=/etc/configarr/config.yml"
-        "LOG_LEVEL=info"
-        # The binary shells out to git (simple-git), and a service's PATH is not
-        # the interactive one.  Named explicitly rather than trusted: the failure
-        # this avoids is a green run that synced nothing but the log.
-        "PATH=${
-          pkgs.lib.makeBinPath [
-            pkgs.git
-            pkgs.coreutils
-          ]
-        }"
-      ];
-      # The same two files the apps start with, which is how config.yml's
-      # `!env RADARR__AUTH__APIKEY` resolves.  It also hands configarr the two
-      # passwords it does not need — systemd read them as root either way, and
-      # splitting the files again to avoid that buys a fourth secret to rotate.
-      EnvironmentFile = [
-        config.age.secrets.radarr-auth.path
-        config.age.secrets.sonarr-auth.path
-      ];
-      # callPackage, not pkgs.configarr: the packages/ overlay is only
-      # applied to silver, asche and dgx-spark (hosts/colmena.nix:18,23) — misfit
-      # gets its packages from the plain hive nixpkgs.
-      ExecStart = "${pkgs.callPackage ../../packages/configarr.nix { }}/bin/configarr";
-      # No network sandbox: it clones two GitHub repos and talks to two local
-      # apps.  Everything else of the usual hardening set is inert for a
-      # oneshot that writes only its StateDirectory.
-      NoNewPrivileges = true;
-      ProtectHome = true;
-      PrivateTmp = true;
-      ProtectSystem = "strict";
-      ReadWritePaths = [ "/var/lib/configarr" ];
-    };
-  };
-
-  systemd.timers.configarr = {
-    wantedBy = [ "timers.target" ];
-    partOf = [ "configarr.service" ];
-    timerConfig = {
-      # Daily, like recyclarr's default.  Cheap (two GitHub clones + a few
-      # hundred API calls) and the guides move more often than a week.
-      OnCalendar = "*-*-* 04:15:00";
-      Persistent = true;
-      RandomizedDelaySec = "10m";
-    };
-  };
+  # TRaSH-Guides sync is now managed by nixflix.recyclarr above (replaces the
+  # custom configarr package/unit).
 
   # Configure keymap in X11
   # services.xserver.xkb.layout = "us";

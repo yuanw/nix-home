@@ -102,8 +102,6 @@ in
   # qBittorrent WebUI PBKDF2 hash (from arr.nix); consumed by a preStart hook in
   # nix-home-private/modules/arr.nix — no serverConfig _secret channel exists.
   "qbittorrent-webui-hash.age".publicKeys = users ++ [ misfit ];
-  "radarr-auth.age".publicKeys = users ++ [ misfit ];
-  "sonarr-auth.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
   "radarr-password.age".publicKeys = users ++ [ misfit ];
