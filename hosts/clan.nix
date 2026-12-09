@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   withSystem,
   ...
 }:
@@ -17,13 +18,19 @@
     inventory.machines = {
       silver = {
         deploy = {
-          targetHost = "root@silver.lan";
+          targetHost = "yuanw@silver.lan";
           forwardAgent = true;
         };
       };
       misfit = {
         deploy = {
-          targetHost = "root@misfit";
+          targetHost = "yuan@misfit";
+          forwardAgent = true;
+        };
+      };
+      dgx-spark = {
+        deploy = {
+          targetHost = "yuanw@dgx-spark";
           forwardAgent = true;
         };
       };
@@ -41,8 +48,8 @@
           imports = [ ./silver ];
           nixpkgs.hostPlatform = system;
           # Build on silver for the pilot (matches current Colmena behavior; can
-          # switch to root@misfit once misfit is migrated, or pass --build-host).
-          clan.core.networking.buildHost = "root@silver.lan";
+          # switch to yuan@misfit or pass --build-host).
+          clan.core.networking.buildHost = "yuanw@silver.lan";
           _module.args = {
             inherit inputs';
             packages = config.packages;
@@ -63,8 +70,84 @@
         {
           imports = [ ./misfit ];
           nixpkgs.hostPlatform = system;
-          clan.core.networking.buildHost = "root@misfit";
+          clan.core.networking.buildHost = "yuan@misfit";
           _module.args = {
+            inherit inputs';
+            packages = config.packages;
+            nurNoPkg = import inputs.nur {
+              nurpkgs = import inputs.nixpkgs { localSystem.system = system; };
+            };
+          };
+        }
+      );
+
+      dgx-spark = withSystem "aarch64-linux" (
+        {
+          config,
+          inputs',
+          system,
+          ...
+        }:
+        {
+          imports = [
+            inputs.home-manager.nixosModules.home-manager
+            ./dgx-spark
+          ];
+          # Pin pkgs to inputs.nixpkgs-spark (graham33/nixos-dgx-spark's pin;
+          # see flake.nix) so linux-7.0.14-nvidia and CUDA 13.2 stay on the
+          # working pin instead of rebuilding against nixos-unstable. NixOS
+          # still applies nixpkgs.overlays from hosts/dgx-spark/default.nix via
+          # pkgs.appendOverlays.
+          nixpkgs.pkgs = import inputs.nixpkgs-spark {
+            localSystem.system = system;
+            config = {
+              allowUnfree = true;
+              cudaSupport = true;
+              cudaCapabilities = [
+                "12.0"
+                "12.1"
+              ];
+              permittedInsecurePackages = [
+                "python3.13-vllm-0.16.0"
+              ];
+            };
+            # Clan evaluates NixOS modules from inputs.nixpkgs (27.05), whose
+            # systemd/user.nix checks systemd.{withStorage,withVmspawn} (added
+            # after the nixpkgs-spark 26.11 pin). Shim them without rebuilding.
+            overlays = [
+              (_final: prev: {
+                systemd = prev.systemd // {
+                  withStorage = prev.systemd.withStorage or false;
+                  withVmspawn = prev.systemd.withVmspawn or false;
+                };
+              })
+            ];
+          };
+          nixpkgs.config = lib.mkForce { };
+          clan.core.networking.buildHost = "yuanw@dgx-spark";
+          # Skip building the configuration.nix(5) manpage on dgx-spark: NixOS
+          # 27.05's sandboxed lazy-options.json fails when mixing 27.05 modules
+          # with the pinned nixpkgs-spark 26.11 package set.
+          documentation.nixos.enable = false;
+          home-manager = {
+            useGlobalPkgs = true;
+            useUserPackages = true;
+            sharedModules = [
+              inputs.betterfox.homeModules.betterfox
+              inputs.catppuccin.homeModules.catppuccin
+              inputs.agent-bundle.homeManagerModules.default
+              inputs.direnv-instant.homeModules.direnv-instant
+              inputs.mics-skills.homeModules.default
+              inputs.mcp-servers-nix.homeManagerModules.default
+              inputs.pi-flake.homeModules.default
+              inputs.vicinae.homeManagerModules.default
+              (import ../modules/helpers/mergetools.nix)
+            ];
+            backupFileExtension = "hm-bak";
+            extraSpecialArgs = { inherit inputs; };
+          };
+          _module.args = {
+            hostname = "dgx-spark";
             inherit inputs';
             packages = config.packages;
             nurNoPkg = import inputs.nur {

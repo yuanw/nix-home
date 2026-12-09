@@ -79,7 +79,6 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILeGertBlb+dywvvhHD4vpxH3D7B85q7jkzWSKatVIbJ silver-build-hub"
       ];
     };
-
   };
 
   # ─── Sudo ────────────────────────────────────────────────────────
