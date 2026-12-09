@@ -239,6 +239,10 @@
     # jellyfin-api-key.service injects it into /var/lib/jellyfin/data/jellyfin.db
     # under Name='nixflix' if not already present.
     jellyfin-api-key.file = ../../secrets/jellyfin-api-key.age;
+    # OpenSubtitles.com credentials (pass:opensubtitles/{username,password}) for
+    # nixflix.jellyfin.plugins."Open Subtitles".
+    opensubtitles-username.file = ../../secrets/opensubtitles-username.age;
+    opensubtitles-password.file = ../../secrets/opensubtitles-password.age;
     # nixflix (Phase 3): the whole wg-quick conf for nixflix.vpn.wgConfFile —
     # same recipients as before (host + control box), the wg-quick conf carries
     # the Device's private key inside a single file.
@@ -414,46 +418,9 @@
     Environment = "DOTNET_gcServer=0";
   };
 
-  # Open Subtitles plugin.  Kept as a reviewed fetchzip in preStart rather than
-  # a managed nixflix plugin for now (nixflix only touches plugins recorded in
-  # nixflix-managed-plugins.json, so this directory is left alone).
-  # `preStart` runs as the unit User (jellyfin), which is what ends up owning
-  # the directory and files created below.
-  #
-  # 24.0.0.0 is the last build for the 10.11 ABI (meta.json targetAbi
-  # 10.11.8.0); 25.0.0.0 targets jellyfin 12 and would fail the way TheTVDB
-  # did — see the pin note in ./default.nix.  Bumping the version means a new
-  # directory name here *and* deleting the old one from the data dir, or
-  # jellyfin loads both.  Jellyfin rewrites meta.json in place (status,
-  # autoUpdate); cp overwriting it is fine, it comes back as Active.
-  # The OpenSubtitles.com API key is UI-only state, set once in
-  # Dashboard → Plugins → Open Subtitles.
-  systemd.services.jellyfin.preStart =
-    let
-      # Spaced name, the layout jellyfin's own installer uses.
-      pluginDir = "${config.nixflix.jellyfin.dataDir}/plugins/Open Subtitles_24.0.0.0";
-    in
-    ''
-      d='${pluginDir}'
-      mkdir -p "$d"
-      # cp preserves the store's read-only modes; only the owner (us) can undo them
-      if [ -d "$d" ]; then chmod -R u+w "$d"; fi
-      cp -aT ${
-        pkgs.fetchzip {
-          url = "https://repo.jellyfin.org/files/plugin/open-subtitles/open-subtitles_24.0.0.0.zip";
-          sha256 = "sha256-b6sgmgBlvhUAhFuq0p/EjB3604NGBkpS4NP33n1hfKc=";
-          stripRoot = false;
-        }
-      } "$d"
-      # After, not only before: cp -a copies the store's 0444 onto the files, and
-      # jellyfin rewrites meta.json (status, autoUpdate) as it loads the plugin.
-      # With that mode it threw UnauthorizedAccessException on meta.json and took
-      # the whole server down — "[FTL] Main: Error while starting server", every
-      # activation, and the unit still reads active because the process stays up.
-      # declarative-jellyfin's ExecStartPre (chmod -R 750 over the data dir) used
-      # to undo this behind our back; nothing does now.
-      chmod -R u+w "$d"
-    '';
+  # Open Subtitles plugin is now managed declaratively by
+  # nixflix.jellyfin.plugins."Open Subtitles" below (which automatically selects
+  # the 24.0.0.0 build for Jellyfin 10.11.x and injects OpenSubtitles.com creds).
 
   # The two Jellyfin library roots, group-writable for the humans only.
   # Without these, `mkdir '/data/Movies/Title (2021)'` fails for yuan and yuanw
@@ -564,9 +531,22 @@
         password = "";
         policy.isAdministrator = true;
       };
+      # AMD Raphael Radeon 610M iGPU at /dev/dri/renderD128.
+      encoding.hardwareAccelerationType = "vaapi";
       system.trickplayOptions = {
         enableHwAcceleration = true;
         enableHwEncoding = true;
+      };
+      plugins."Open Subtitles" = {
+        enable = true;
+        config = {
+          Username = {
+            _secret = config.age.secrets.opensubtitles-username.path;
+          };
+          Password = {
+            _secret = config.age.secrets.opensubtitles-password.path;
+          };
+        };
       };
       # radarr/sonarr set mediaDirs = [] above, so declare the library paths
       # explicitly here. /data/torrents is deliberately not a library.
@@ -758,6 +738,11 @@
       };
     };
   };
+
+  # Prevent radarr/sonarr Jellyfin notification registration from racing a
+  # jellyfin-plugins restart on plugin updates.
+  systemd.services.radarr-notifications.after = [ "jellyfin-plugins.service" ];
+  systemd.services.sonarr-notifications.after = [ "jellyfin-plugins.service" ];
 
   # The seeder lives in the seeder network namespace; the WebUI is reachable
   # from the host at 10.240.0.2:8080 (the namespace address).  Keep the vhost
