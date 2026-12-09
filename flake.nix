@@ -240,10 +240,7 @@
     # WK-only paths (hosts/wk01174.nix, nix run .#prefetch-work-sources, …)
     # throw from blank/; public hosts never force those imports.
     nix-home-private = {
-      # Pinned to the nixflix-migration work branch: the migration work
-      # (Phase 1/2/3) lives there, not on main.  Graduate arr -> main when
-      # the migration lands.
-      url = "git+https://github.com/yuanw/nix-home-private?ref=refs/heads/arr";
+      url = "git+https://github.com/yuanw/nix-home-private";
       flake = false;
     };
   };
