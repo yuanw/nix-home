@@ -118,7 +118,7 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     clan-core = {
-      url = "https://git.clan.lol/clan/clan-core/archive/main.tar.gz";
+      url = "git+https://git.clan.lol/clan/clan-core?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.disko.follows = "disko";

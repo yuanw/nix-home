@@ -140,13 +140,16 @@
       "locked": {
         "lastModified": 1796771832,
         "narHash": "sha256-VQrmCXzOUUBzUdCTR+nIFxEWk+iNCBGjUpN4G0a7YfA=",
+        "ref": "main",
         "rev": "916da8b2a4689356ef626587184c72169b8335f5",
-        "type": "tarball",
-        "url": "https://git.clan.lol/api/v1/repos/clan/clan-core/archive/916da8b2a4689356ef626587184c72169b8335f5.tar.gz?rev=916da8b2a4689356ef626587184c72169b8335f5"
+        "revCount": 15466,
+        "type": "git",
+        "url": "https://git.clan.lol/clan/clan-core"
       },
       "original": {
-        "type": "tarball",
-        "url": "https://git.clan.lol/clan/clan-core/archive/main.tar.gz"
+        "ref": "main",
+        "type": "git",
+        "url": "https://git.clan.lol/clan/clan-core"
       }
     },
     "colmena": {
