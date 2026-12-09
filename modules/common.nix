@@ -1,14 +1,8 @@
 {
   inputs,
   inputs',
-  config,
   ...
 }:
-let
-  # Nix and Lix use different names for the same pipe-operator parser feature.
-  pipeOperatorFeature =
-    if builtins.elem config.my.hostname [ "mist" ] then "pipe-operator" else "pipe-operators";
-in
 {
   nix = {
     # configureBuildUsers = true;
@@ -27,7 +21,7 @@ in
       max-free = 17179870000
       log-lines = 128
 
-      experimental-features = nix-command flakes auto-allocate-uids ${pipeOperatorFeature}
+      experimental-features = nix-command flakes auto-allocate-uids
       keep-outputs          = true
       keep-derivations      = true
       fallback              = true

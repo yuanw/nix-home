@@ -256,7 +256,6 @@
 
       flake = {
         nixConfig = {
-          extra-experimental-features = [ "pipe-operator" ];
           extra-substituters = [
             "https://cache.numtide.com"
             "https://vicinae.cachix.org"
