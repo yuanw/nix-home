@@ -18,19 +18,6 @@
     ./configuration.nix
   ];
 
-  # colmena deployment configuration
-  deployment = {
-    # `misfit.local` is dead: misfit never answers for its own .local name
-    # (avahi-resolve on misfit itself times out), so ssh-ng dies with
-    # "stream ended unexpectedly" and the build dangles.  Use the DHCP name,
-    # which is what `ssh misfit` resolves to.
-    targetHost = "misfit";
-    targetUser = "yuan";
-    # This control box is aarch64-darwin and has no x86_64-linux builder, so
-    # build the closure on misfit itself.
-    buildOnTarget = true;
-  };
-
   # Jellyfin is pinned to 10.11.x because the Open Subtitles plugin installed in
   # ./configuration.nix is the 24.0.0.0 build for the 10.11 ABI — 25.x targets
   # jellyfin 12 and failed to load the way TheTVDB did. Unpin together with a

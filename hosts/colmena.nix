@@ -85,30 +85,7 @@ in
         };
       };
 
-    misfit =
-      { ... }:
-      {
-        imports = [
-          ./misfit
-        ];
-        nixpkgs.hostPlatform = "x86_64-linux";
-      };
-
-    silver =
-      { ... }:
-      {
-        imports = [
-          ./silver
-        ];
-        nixpkgs.hostPlatform = "x86_64-linux";
-        # Kept here temporarily so `just remote-apply silver` can push the
-        # key-only root SSH change before switching silver over to Clan.
-        deployment = {
-          targetHost = "silver";
-          targetUser = "yuanw";
-          buildOnTarget = true;
-        };
-      };
+    # misfit and silver have migrated to Clan (hosts/clan.nix).
 
     dgx-spark =
       { ... }:

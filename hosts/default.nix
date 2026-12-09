@@ -65,34 +65,8 @@
           ];
         }
       );
-      misfit = withSystem "x86_64-linux" (
-        {
-          config,
-          inputs',
-          system,
-          ...
-        }:
-        inputs.nixpkgs.lib.nixosSystem {
-          specialArgs = {
-            isDarwin = false;
-            isNixOS = true;
-            packages = config.packages;
-            nurNoPkg = import inputs.nur {
-              nurpkgs = import inputs.nixpkgs { localSystem.system = system; };
-            };
-            inherit inputs inputs';
-          };
-          modules = [
-            {
-              nixpkgs.hostPlatform = system;
-            }
-            inputs.colmena.nixosModules.deploymentOptions
-            ./misfit
-          ];
-        }
-      );
-      # silver is managed by Clan (hosts/clan.nix) and exported as
-      # self.nixosConfigurations.silver via clan-core.flakeModules.default.
+      # misfit and silver are managed by Clan (hosts/clan.nix) and exported as
+      # self.nixosConfigurations.{misfit,silver} via clan-core.flakeModules.default.
       dgx-spark = withSystem "aarch64-linux" (
         {
           config,
