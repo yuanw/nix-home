@@ -3,6 +3,7 @@
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
 {
+  lib,
   pkgs,
   config,
   inputs,
@@ -15,17 +16,27 @@
     # ./hardware-configuration.nix
     # "${builtins.fetchTarball "https://github.com/nix-community/disko/archive/master.tar.gz"}/module.nix"
     ./disk-config.nix
-    # The qBittorrent seeder. Kept in the private repo because its serverConfig
-    # holds the WebUI Password_PBKDF2 hash. Plan: nix-home-private/docs/
-    # misfit-torrent.org.
+    # The qBittorrent seeder. Kept in the private repo because it carries the
+    # service wiring (ports, SavePath, hooks); no credential lives in the
+    # tree any more — the WebUI hash is agenix-injected at runtime. Plan:
+    # nix-home-private/docs/misfit-torrent.org.
     (inputs.nix-home-private + "/modules/arr.nix")
   ];
 
-  nixpkgs.config.problems.handlers = {
-    # bimmer-connected is used by home-assistant. Marked broken due to test
-    # failures with Python 3.14 asyncio API changes. The overlay below disables
-    # tests; this handler allows evaluation to proceed past the broken check.
-    bimmer-connected.broken = "ignore";
+  nixpkgs.config = {
+    allowUnfreePredicate =
+      pkg:
+      builtins.elem (lib.getName pkg) [
+        "unrar"
+        "healthsave-observatory"
+        "timescaledb"
+      ];
+    problems.handlers = {
+      # bimmer-connected is used by home-assistant. Marked broken due to test
+      # failures with Python 3.14 asyncio API changes. The overlay below disables
+      # tests; this handler allows evaluation to proceed past the broken check.
+      bimmer-connected.broken = "ignore";
+    };
   };
 
   nixpkgs.overlays = [
@@ -224,17 +235,35 @@
 
   age.secrets = {
     namecheap.file = ../../secrets/namecheap.age;
-    # Jellarr's Jellyfin API key — the same value as `pass jellyfin/apiKey`,
-    # which the /Library/Refresh calls already use. The old jellyfin-admin secret
-    # (a Jellyfin password *hash* that only declarative-jellyfin's init read) was
-    # deleted 2026-11-15: nothing wired it after the move to jellarr, and jellarr's
-    # `users` would need the plaintext regardless, so it could never have taken the
-    # admin account back.
-    jellarr-api-key.file = ../../secrets/jellarr-api-key.age;
-    # WireGuard private key for the seeder's Mullvad exit. The account number is
-    # not in here and never was — the device is registered, and the peer key is
-    # Mullvad's public relay key, so this file is the only secret involved.
-    mullvad-wg-key.file = ../../secrets/mullvad-wg-key.age;
+    # Bare Jellyfin API key (pass:jellyfin/apiKey) for nixflix.jellyfin.apiKey.
+    # jellyfin-api-key.service injects it into /var/lib/jellyfin/data/jellyfin.db
+    # under Name='nixflix' if not already present.
+    jellyfin-api-key.file = ../../secrets/jellyfin-api-key.age;
+    # OpenSubtitles.com credentials (pass:opensubtitles/{username,password}) for
+    # nixflix.jellyfin.plugins."Open Subtitles".
+    opensubtitles-username.file = ../../secrets/opensubtitles-username.age;
+    opensubtitles-password.file = ../../secrets/opensubtitles-password.age;
+    # nixflix (Phase 3): the whole wg-quick conf for nixflix.vpn.wgConfFile —
+    # same recipients as before (host + control box), the wg-quick conf carries
+    # the Device's private key inside a single file.
+    mullvad-wg.file = ../../secrets/mullvad-wg.age;
+    # prowlarr forms-auth password (pass:prowlarr/admin-password) and X-Api-Key
+    # (pass:misfit/prowlarr/api-key).  0600 root:root: consumed by systemd as root.
+    prowlarr-password.file = ../../secrets/prowlarr-password.age;
+    prowlarr-api-key.file = ../../secrets/prowlarr-api-key.age;
+    # NzbPlanet Newznab API key for declarative nixflix.prowlarr.config.indexers.
+    nzbplanet-api-key.file = ../../secrets/nzbplanet-api-key.age;
+    # SABnzbd (nixflix.usenetClients.sabnzbd) API/NZB keys, WebUI password, and Newshosting creds.
+    sabnzbd-api-key.file = ../../secrets/sabnzbd-api-key.age;
+    sabnzbd-nzb-key.file = ../../secrets/sabnzbd-nzb-key.age;
+    sabnzbd-password.file = ../../secrets/sabnzbd-password.age;
+    sabnzbd-newshosting-username.file = ../../secrets/sabnzbd-newshosting-username.age;
+    sabnzbd-newshosting-password.file = ../../secrets/sabnzbd-newshosting-password.age;
+    # qBittorrent plaintext for other services (pass:misfit/qbittorrent/password).
+    qbittorrent-password.file = ../../secrets/qbittorrent-password.age;
+    # qBittorrent WebUI PBKDF2 hash — the preStart hook in the private-repo
+    # module injects it into the conf at runtime (no serverConfig _secret channel).
+    qbittorrent-webui-hash.file = ../../secrets/qbittorrent-webui-hash.age;
     hass = {
       file = ../../secrets/hass.age;
       path = "${config.services.home-assistant.configDir}/secrets.yaml";
@@ -245,15 +274,12 @@
     # env files under /run/healthsave — the containers never need this file
     healthsave-env.file = ../../secrets/healthsave-env.age;
 
-    # The arr stack.  All four are read by systemd as root — as EnvironmentFile
-    # for the servarr units and for configarr, and through Bazarr's
-    # LoadCredential — so agenix's default 0600 root:root is right and no
-    # service ever needs one.  (*-api-key are the bare keys for Bazarr; *-auth
-    # are `NAME=value` bodies.  See secrets/secrets.nix for why both exist.)
-    radarr-auth.file = ../../secrets/radarr-auth.age;
-    sonarr-auth.file = ../../secrets/sonarr-auth.age;
+    # Bare Radarr/Sonarr API keys + passwords for nixflix.radarr, nixflix.sonarr,
+    # nixflix.recyclarr, and Bazarr's `_secret` LoadCredential (read as root).
     radarr-api-key.file = ../../secrets/radarr-api-key.age;
     sonarr-api-key.file = ../../secrets/sonarr-api-key.age;
+    radarr-password.file = ../../secrets/radarr-password.age;
+    sonarr-password.file = ../../secrets/sonarr-password.age;
   };
 
   security.acme = {
@@ -345,105 +371,25 @@
     };
   };
 
-  # only meaningful while jellyfin is enabled (see below)
-  users.users.${config.services.jellyfin.user} = pkgs.lib.mkIf config.services.jellyfin.enable {
+  # only meaningful while jellyfin is enabled (via nixflix.jellyfin below)
+  users.users.${config.nixflix.jellyfin.user} = pkgs.lib.mkIf config.nixflix.jellyfin.enable {
     extraGroups = [
       "video"
       "render"
     ];
   };
 
-  # Jellyfin — the server from nixpkgs, the configuration from Jellarr below.
-  # The 10.11.x pin in ./default.nix is now about the plugin ABI, not about the
-  # config engine.
+  # Jellyfin is managed by nixflix.jellyfin below (replacing raw services.jellyfin
+  # + services.jellarr).  The 10.11.x pin in ./default.nix is about the Open
+  # Subtitles 24.0.0.0 plugin ABI.
   #
   # Pin trap: plugins installed while 12.x ran are still in the data dir and
   # are ABI-incompatible with 10.11.x. TheTVDB_19.0.0.0 threw
   # MissingMethodException in TvdbClientManager's constructor during host
   # startup — fatal, the server never binds. It is parked out of the way in
-  # /var/lib/jellyfin/plugins.disabled (not declarative: nixpkgs has no
-  # plugin-install option here). Reinstall a 10.11-compatible build, or delete
-  # it for good, before dropping this pin.
-  services.jellyfin = {
-    enable = true;
-    group = "data";
-  };
+  # /var/lib/jellyfin/plugins.disabled. Reinstall a 10.11-compatible build, or
+  # delete it for good, before dropping this pin.
   my.caddy.services.jellyfin.port = 8096;
-
-  # Jellarr applies the rest of the server configuration through Jellyfin's own
-  # REST API (https://github.com/venkyr77/jellarr). It replaced
-  # declarative-jellyfin, which wrote system.xml and jellyfin.db directly,
-  # stopped and restarted the server several times per activation,
-  # reimplemented Jellyfin's user-UUID generation in bash, and hard-asserted on
-  # any Jellyfin version it had not been taught — that assertion is what forced
-  # the pin, and the migration it ran at every activation is what the memory
-  # cgroup below was added to contain.
-  #
-  # Jellarr only writes what it is given, so the rest of this host's UI state
-  # stays as set. What is therefore *not* declared, each for a concrete reason:
-  #   * serverName ("My Declarative Jellyfin Server") and UICulture = "en" —
-  #     no option exists for either in jellarr's schema
-  #   * the Movies library's metadataFetchers/imageFetchers (TMDb + OMDB) — its
-  #     libraryOptions carries pathInfos and nothing else
-  #   * the admin user `yuanw`: jellarr takes a *plaintext* password file and the
-  #     old secrets/jellyfin-admin.age held only a hash (deleted 2026-11-15), so
-  #     declaring it needs a new secret first. Until then nothing here can
-  #     re-create or reset that user.
-  #   * the Open Subtitles plugin, still a reviewed fetchzip in the preStart
-  #     below rather than a repo install of whatever is latest
-  services.jellarr = {
-    enable = true;
-    # JELLARR_API_KEY. The secret is an EnvironmentFile, so its content is a
-    # `JELLARR_API_KEY=<key>` line — a bare key parses to no assignment at all
-    # and the unit exits with `Error: JELLARR_API_KEY required` (measured on the
-    # first activation, 2026-11-14). systemd reads EnvironmentFile as root before
-    # switching users, so agenix's default root:root 0600 is enough — unlike the
-    # old jellyfin-init `cat`, which needed an owner override.
-    environmentFile = config.age.secrets.jellarr-api-key.path;
-    config = {
-      version = 1;
-      base_url = "http://localhost:8096";
-      startup.completeStartupWizard = true;
-      # use hardware acceleration for trickplay image generation
-      system.trickplayOptions = {
-        enableHwAcceleration = true;
-        enableHwEncoding = true;
-      };
-      # The seed tree /data/torrents is deliberately not a library — it would
-      # get release-group directory names scraped. Titles are hardlinked in.
-      library.virtualFolders = [
-        {
-          name = "Movies";
-          collectionType = "movies";
-          libraryOptions.pathInfos = [ { path = "/data/Movies"; } ];
-        }
-        {
-          name = "Shows";
-          collectionType = "tvshows";
-          libraryOptions.pathInfos = [ { path = "/data/Shows"; } ];
-        }
-      ];
-    };
-  };
-
-  # The module only wires a daily timer (Persistent = true), so activation alone
-  # would not converge anything and a fresh timer can wait a day. The oneshot is
-  # cheap when the server is already in sync.
-  systemd.services.jellarr.wantedBy = [ "multi-user.target" ];
-
-  # …but it races Jellyfin, and the module's own readiness probe is too weak:
-  # it polls /System/Info/Public, which answers as soon as Kestrel binds, while
-  # core startup takes another ~4s ("Core startup complete") and every admin
-  # endpoint answers 503 until then. Measured on the first activation: jellarr
-  # ran about a second after jellyfin's ExecStart and died at `GET
-  # /System/Configuration failed: 503`. Retry until the server is really up,
-  # and keep the start limit out of the way so a slow boot cannot strand the
-  # unit in failed state before the daily timer would have run anyway.
-  systemd.services.jellarr.serviceConfig = {
-    Restart = "on-failure";
-    RestartSec = "10s";
-  };
-  systemd.services.jellarr.unitConfig.StartLimitIntervalSec = 0;
 
   # Contain jellyfin's startup: MemoryHigh throttles the runaway migration run
   # into swap (16G zvol) instead of letting it page through home-assistant and
@@ -467,47 +413,9 @@
     Environment = "DOTNET_gcServer=0";
   };
 
-  # Open Subtitles plugin.  jellarr *can* install plugins (`plugins = [ { name
-  # = "Open Subtitles"; } ]` plus system.pluginRepositories), but that takes
-  # whatever the repository lists as current, and this build is pinned to the
-  # server ABI — so the reviewed zip stays here.
-  # `preStart` runs as the unit User (jellyfin), which is what ends up owning
-  # the directory and files created below.
-  #
-  # 24.0.0.0 is the last build for the 10.11 ABI (meta.json targetAbi
-  # 10.11.8.0); 25.0.0.0 targets jellyfin 12 and would fail the way TheTVDB
-  # did — see the pin note in ./default.nix.  Bumping the version means a new
-  # directory name here *and* deleting the old one from the data dir, or
-  # jellyfin loads both.  Jellyfin rewrites meta.json in place (status,
-  # autoUpdate); cp overwriting it is fine, it comes back as Active.
-  # The OpenSubtitles.com API key is UI-only state, set once in
-  # Dashboard → Plugins → Open Subtitles.
-  systemd.services.jellyfin.preStart =
-    let
-      # Spaced name, the layout jellyfin's own installer uses.
-      pluginDir = "${config.services.jellyfin.dataDir}/plugins/Open Subtitles_24.0.0.0";
-    in
-    ''
-      d='${pluginDir}'
-      mkdir -p "$d"
-      # cp preserves the store's read-only modes; only the owner (us) can undo them
-      if [ -d "$d" ]; then chmod -R u+w "$d"; fi
-      cp -aT ${
-        pkgs.fetchzip {
-          url = "https://repo.jellyfin.org/files/plugin/open-subtitles/open-subtitles_24.0.0.0.zip";
-          sha256 = "sha256-b6sgmgBlvhUAhFuq0p/EjB3604NGBkpS4NP33n1hfKc=";
-          stripRoot = false;
-        }
-      } "$d"
-      # After, not only before: cp -a copies the store's 0444 onto the files, and
-      # jellyfin rewrites meta.json (status, autoUpdate) as it loads the plugin.
-      # With that mode it threw UnauthorizedAccessException on meta.json and took
-      # the whole server down — "[FTL] Main: Error while starting server", every
-      # activation, and the unit still reads active because the process stays up.
-      # declarative-jellyfin's ExecStartPre (chmod -R 750 over the data dir) used
-      # to undo this behind our back; nothing does now.
-      chmod -R u+w "$d"
-    '';
+  # Open Subtitles plugin is now managed declaratively by
+  # nixflix.jellyfin.plugins."Open Subtitles" below (which automatically selects
+  # the 24.0.0.0 build for Jellyfin 10.11.x and injects OpenSubtitles.com creds).
 
   # The two Jellyfin library roots, group-writable for the humans only.
   # Without these, `mkdir '/data/Movies/Title (2021)'` fails for yuan and yuanw
@@ -536,24 +444,385 @@
     "d /data/Shows 2775 root media - -"
   ];
 
-  # Mullvad, scoped to the seeder's uid — Phase 5 of nix-home-private/docs/
-  # misfit-torrent.org. Read that page before changing this: Mullvad removed port
-  # forwarding in 2023, so this buys outbound privacy and gives up inbound peers
-  # (qBittorrent will report `connection_status: firewalled`). That is the deal, not
-  # a bug to chase. Everything else on the box keeps leaving via the home IP.
+  # nixflix — migration Phase 3 (docs/nixflix-migration-plan.org).
   #
-  # Values come from measurement, not guesswork: us-sea-wg-401 is the lowest-RTT
-  # relay from misfit (~25ms vs ~32ms Toronto, probed 2026-11-15), and the tunnel
-  # addresses are what Mullvad's own API assigned to this device.
-  my.mullvad = {
+  # globals.gids.media is pinned to the live group id: nixflix's default is 169,
+  # which would silently orphan every media-group-owned file on activation.
+  #
+  # The VPN (seeder's Mullvad exit) lives here now: nixflix.vpn builds the
+  # namespace (seeder — same name as before, so /run/netns/seeder persists),
+  # the wg interface and the kill switch via the vpn-confinement module.  The
+  # conf comes from the agenix-backed wg-quick conf (Phase 1), so no key is in
+  # the Nix tree.  The addressing (10.240.0.1/.2) is pinned to the old shape:
+  # the WebUI serverConfig default binds at namespaceAddress and the vhost
+  # below points at it; the default whitelist default (127.0.0.1/32, ::1/128,
+  # 192.168.0.0/16) does NOT cover 10.240.0.0/24, so Caddy's connection from the
+  # host still requires login (unauthenticated GET /api/v2/app/version → 403).
+  # A fourth localhost service would need allowedEgress/allowedIngress added.
+  #
+  # Categories are empty: the seed tree is one directory, Radarr/Sonarr import
+  # via hardlink (never via category saves), and `/data/torrents/default` must
+  # never be created — DefaultSavePath is set to /data/torrents itself.
+  nixflix = {
     enable = true;
-    privateKeyFile = config.age.secrets.mullvad-wg-key.path;
-    address = [
-      "10.68.193.171/32"
-      "fc00:bbbb:bbbb:bb01::5:c1aa/128"
-    ];
-    relayHost = "23.234.80.2";
-    relayPublicKey = "wRvkGNE3N2UklxKajU06gbBJ3Bg7KmhZsU7a5HIFBw8=";
+    globals.gids.media = 984;
+    # Live UID on misfit (uid=996): nixflix's default 146 would mkForce the UID
+    # and orphan /var/lib/jellyfin on activation.
+    globals.uids.jellyfin = 996;
+    # Reverse proxy: Caddy, same as before.  enable here so the module itself
+    # is in the tree — no nixflix vhosts are generated (see expose below), so
+    # the existing my.caddy vhosts keep serving.
+    caddy.enable = true;
+    caddy.domain = "yuanw.me";
+
+    vpn = {
+      enable = true;
+      namespace = "seeder";
+      wgConfFile = config.age.secrets.mullvad-wg.path;
+      # The seeder needs no LAN route.  The default (192.168.1.0/24) would give
+      # the namespace a bridge route to the LAN, which the kill switch then
+      # drops for new connections — dead config that reads like a promise.
+      allowedIngress = [ ];
+    };
+    torrentClients.qbittorrent = {
+      enable = true;
+      # Binding, not just the enable: nixflix's defaults (webuiPort 8282,
+      # Username admin) would shadow the hand-wired seeder config in the
+      # private repo (8080, yuan — see the private arr.nix).
+      webuiPort = 8080;
+      password = {
+        _secret = config.age.secrets.qbittorrent-password.path;
+      };
+      serverConfig.Preferences.WebUI.Username = "yuan";
+      vpn.enable = true;
+      # downloadsDir stays at the module's default: it would otherwise duplicate
+      # the DefaultSavePath tmpfiles rule (same directory, evaluation dies on
+      # the duplicate key).  The module creates one empty 0775 rule for it —
+      # harmless, and the live tree is /data/torrents (set below).
+      categories = { };
+      # The vhost stays hand-wired (TLS, useACMEHost, the *.yuanw.me redirect):
+      # the nixflix-generated one would be plain http with no ACME and would
+      # collide with the existing vhost for the same name.
+      reverseProxy.expose = false;
+      serverConfig.BitTorrent.Session.DefaultSavePath = "/data/torrents";
+    };
+
+    jellyfin = {
+      enable = true;
+      # Keep jellyfin's primary group as `data` (not nixflix's default `media`)
+      # so Jellyfin never gains write access to /data/Movies or /data/Shows.
+      group = "data";
+      apiKey = {
+        _secret = config.age.secrets.jellyfin-api-key.path;
+      };
+      # Keep the hand-wired Caddy vhost (my.caddy.services.jellyfin) with ACME TLS.
+      reverseProxy.expose = false;
+      # Existing admin user on misfit. `mutable = true` leaves the existing user
+      # and its password untouched while satisfying nixflix's admin assertion.
+      # `password` is only used during initial user creation (never updated for
+      # existing users), so "" satisfies nixflix's non-null option type safely.
+      users.yuanw = {
+        mutable = true;
+        password = "";
+        policy.isAdministrator = true;
+      };
+      # AMD Raphael Radeon 610M iGPU at /dev/dri/renderD128.
+      encoding.hardwareAccelerationType = "vaapi";
+      system.trickplayOptions = {
+        enableHwAcceleration = true;
+        enableHwEncoding = true;
+      };
+      plugins."Open Subtitles" = {
+        enable = true;
+        config = {
+          Username = {
+            _secret = config.age.secrets.opensubtitles-username.path;
+          };
+          Password = {
+            _secret = config.age.secrets.opensubtitles-password.path;
+          };
+        };
+      };
+      # radarr/sonarr set mediaDirs = [] above, so declare the library paths
+      # explicitly here. /data/torrents is deliberately not a library.
+      libraries = {
+        Movies = {
+          collectionType = "movies";
+          paths = [ "/data/Movies" ];
+        };
+        Shows = {
+          collectionType = "tvshows";
+          paths = [ "/data/Shows" ];
+        };
+      };
+    };
+
+    # Phase 4 (docs/nixflix-migration-plan.org): host-side Prowlarr + FlareSolverr.
+    # flaresolverr binds 127.0.0.1:8191 and auto-registers the FlareSolverr indexer
+    # proxy (tag "flaresolverr") in Prowlarr.
+    flaresolverr.enable = true;
+
+    prowlarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.prowlarr) with ACME TLS.
+      reverseProxy.expose = false;
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.prowlarr-api-key.path;
+        };
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.prowlarr-password.path;
+          };
+        };
+        indexers = [
+          {
+            name = "Nyaa.si";
+            prefer_magnet_links = true;
+          }
+          {
+            name = "1337x";
+            tags = [ "flaresolverr" ];
+          }
+          {
+            name = "EZTV";
+            tags = [ "flaresolverr" ];
+          }
+          {
+            name = "The Pirate Bay";
+          }
+          {
+            name = "NzbPlanet";
+            apiKey = {
+              _secret = config.age.secrets.nzbplanet-api-key.path;
+            };
+          }
+        ];
+      };
+    };
+
+    radarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.radarr) with ACME TLS.
+      reverseProxy.expose = false;
+      # Point at the existing DB directory so no state migration is needed.
+      dataDir = "/var/lib/radarr/.config/Radarr";
+      # Keep our 2775 root:media setgid tmpfiles rule on /data/Movies instead of
+      # nixflix's 0775 rule; rootFolders still declares /data/Movies via the API.
+      mediaDirs = [ ];
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.radarr-api-key.path;
+        };
+        delayProfiles = [
+          {
+            enableUsenet = true;
+            enableTorrent = true;
+            preferredProtocol = "usenet";
+            usenetDelay = 0;
+            torrentDelay = 0;
+            bypassIfHighestQuality = true;
+            bypassIfAboveCustomFormatScore = false;
+            minimumCustomFormatScore = 0;
+            order = 2147483647;
+            tags = [ ];
+            id = 1;
+          }
+        ];
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.radarr-password.path;
+          };
+        };
+        rootFolders = [ { path = "/data/Movies"; } ];
+      };
+    };
+
+    sonarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.sonarr) with ACME TLS.
+      reverseProxy.expose = false;
+      dataDir = "/var/lib/sonarr/.config/NzbDrone";
+      mediaDirs = [ ];
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.sonarr-api-key.path;
+        };
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.sonarr-password.path;
+          };
+        };
+        rootFolders = [ { path = "/data/Shows"; } ];
+      };
+    };
+
+    usenetClients.sabnzbd = {
+      enable = true;
+      # Host-side: Usenet uses TLS on port 563 and avoids Mullvad throughput overhead.
+      vpn.enable = false;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.sabnzbd) with ACME TLS.
+      reverseProxy.expose = false;
+      # Live on zroot/data so Radarr/Sonarr can hardlink into /data/Movies and /data/Shows.
+      downloadsDir = "/data/usenet";
+      settings = {
+        misc = {
+          host = "127.0.0.1";
+          port = 8081;
+          host_whitelist = "sabnzbd.yuanw.me, 127.0.0.1, localhost";
+          api_key = {
+            _secret = config.age.secrets.sabnzbd-api-key.path;
+          };
+          nzb_key = {
+            _secret = config.age.secrets.sabnzbd-nzb-key.path;
+          };
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.sabnzbd-password.path;
+          };
+          permissions = "775";
+        };
+        servers = [
+          {
+            name = "newshosting";
+            displayname = "Newshosting";
+            host = "news.newshosting.com";
+            port = 563;
+            ssl = true;
+            connections = 10;
+            username = {
+              _secret = config.age.secrets.sabnzbd-newshosting-username.path;
+            };
+            password = {
+              _secret = config.age.secrets.sabnzbd-newshosting-password.path;
+            };
+          }
+        ];
+        categories = [
+          {
+            name = "prowlarr";
+            dir = "prowlarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+          {
+            name = "radarr";
+            dir = "radarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+          {
+            name = "sonarr";
+            dir = "sonarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+        ];
+      };
+    };
+
+    # TRaSH-Guides custom formats, quality definitions, and profiles (replaces
+    # the custom configarr package/unit).  Uses the same 1080p profiles as
+    # before (HD Bluray + WEB for Radarr, WEB-1080p for Sonarr) rather than
+    # nixflix's default SQP/Alternative profiles; base_url and api_key are
+    # wired automatically from nixflix.{radarr,sonarr}.
+    recyclarr = {
+      enable = true;
+      config = {
+        radarr.radarr = {
+          quality_definition.type = "movie";
+          quality_profiles = lib.mkForce [
+            {
+              trash_id = "d1d67249d3890e49bc12e275d989a7e9"; # HD Bluray + WEB
+              reset_unmatched_scores.enabled = true;
+            }
+          ];
+        };
+        sonarr.sonarr = {
+          quality_definition.type = "series";
+          quality_profiles = lib.mkForce [
+            {
+              trash_id = "72dae194fc92bf828f32cde7744e51a1"; # WEB-1080p
+              reset_unmatched_scores.enabled = true;
+            }
+          ];
+        };
+      };
+    };
+  };
+
+  # Prevent radarr/sonarr Jellyfin notification registration from racing a
+  # jellyfin-plugins restart on plugin updates.
+  systemd.services.radarr-notifications.after = [ "jellyfin-plugins.service" ];
+  systemd.services.sonarr-notifications.after = [ "jellyfin-plugins.service" ];
+
+  # The seeder lives in the seeder network namespace; the WebUI is reachable
+  # from the host at 10.240.0.2:8080 (the namespace address).  Keep the vhost
+  # hand-wired: nixflix's auto-generated one (reverseProxy.expose = false
+  # above) would serve plain http without ACME.  No basic_auth: the WebUI has
+  # its own login (user yuan, password in pass:misfit/qbittorrent/password; its
+  # PBKDF2 hash lives in agenix qbittorrent-webui-hash.age and is injected at
+  # runtime by the preStart hook in nix-home-private/modules/arr.nix).  Security note: WebUI auth_ip_whitelist defaults to 127.0.0.1/32,
+  # ::1/128 and 192.168.0.0/16 — 10.240.0.0/24 is not in that list, so a
+  # connection from the host (source 10.240.0.1 via the bridge) is enforced
+  # for login: unauthenticated GET /api/v2/app/version must return 403.
+  # CSRF: qBittorrent compares Origin/Referer against Host, and Caddy forwards
+  # Host unchanged, so a browser at https://qbittorrent.yuanw.me matches.
+  # Scripted API calls must send Referer/Origin for http://10.240.0.2:8080/.
+  my.caddy.services.qbittorrent = {
+    host = "10.240.0.2";
+    port = 8080;
+  };
+
+  # vpn-confinement does not enable the wireguard kernel module; the tunnel
+  # cannot come up without it.  ip_forward comes from vpn-netns.nix.
+  boot.kernelModules = [ "wireguard" ];
+
+  # vpn-confinement's outer WireGuard UDP leaves the namespace via the veth/
+  # bridge with the bridge's source IP (10.240.0.0/24); without this the relay
+  # cannot route back and the handshake never completes.  This is the
+  # iptables equivalent of the nft masquerade the hand-wired setup added to
+  # seeder-netns.service.
+  networking.firewall.extraCommands = ''
+    iptables -t nat -A POSTROUTING -s 10.240.0.0/24 -j MASQUERADE
+  '';
+
+  # vpnNamespaces addressing pinned to the old shape — the service module does
+  # not expose these options, so set them directly.  namespaceAddress is the
+  # veth end inside the namespace; bridgeAddress the bridge on the host.  With
+  # /24 on the bridge, 10.240.0.2 remains the WebUI address; the default
+  # whitelist ranges never cover 10.240.0.0/24.
+  vpnNamespaces.seeder = {
+    namespaceAddress = "10.240.0.2";
+    bridgeAddress = "10.240.0.1";
   };
 
   # Prowlarr — the search layer for the seeder (plan: nix-home-private/docs/
@@ -562,86 +831,41 @@
   #
   # Public on purpose, unlike the qBittorrent seeder in the private repo: the
   # Nix here holds no credential. Indexers, their API keys and the qBittorrent
-  # download-client entry (127.0.0.1:8080, the Phase 2 user and password) are
+  # download-client entry (http://10.240.0.2:8080 — the daemon lives in the
+  # seeder namespace now — user yuan, password in pass:misfit/qbittorrent/password) are
   # UI-only state in Prowlarr's own DB. `settings` is free-form INI and lands
   # world-readable in the store, so anything secret goes through
   # `environmentFiles` as PROWLARR__SECTION__KEY=value lines instead.
-  services.prowlarr = {
-    enable = true;
-    # openFirewall stays at its default false. Two ways in, neither through 9696:
-    #   ssh -N -L 9696:localhost:9696 misfit   (API/scripts, no TLS)
-    #   https://prowlarr.yuanw.me              (Caddy, modules/caddy.nix)
-    #
-    # Bound to loopback on purpose. Out of the box Prowlarr listens on *:9696 with
-    # no authentication, so the closed firewall rule was the *only* thing between a
-    # LAN host and an arr UI that can edit indexers and download clients. Binding it
-    # means Caddy on 127.0.0.1 is the only reachable path.
-    settings.server = {
-      bindAddress = "localhost";
-      # Honor X-Forwarded-For from Caddy, or every request looks like it came from
-      # 127.0.0.1 and the logs are useless.
-      isProxied = true;
-      # "external" — the default, stated so the reason is on the record.
-      #
-      # This cannot be "none" even though Caddy in front of it already authenticates.
-      # Prowlarr's UI refuses to run without its own account: with authentication
-      # disabled it serves a forced setup page ("To prevent remote access without
-      # authentication, Prowlarr now requires authentication to be enabled") instead
-      # of the Indexers view. Verified in a browser, not inferred from a config key.
-      #
-      # And the account itself cannot be declarative: users live in prowlarr.db, while
-      # everything above only reaches config.xml (via PROWLARR__SERVER__* environment
-      # variables, which is why config.xml still reads <BindAddress>* while the socket
-      # is 127.0.0.1 — check the socket and the env, not that file). So the account is
-      # created exactly once in the browser, like the indexers and the download client,
-      # and its password belongs in `pass`, never here.
-      #
-      # API automation is unaffected either way: X-Api-Key still authorizes /api/*.
-      # "forms" = the login page. Not "external", even though that is the default and
-      # sounds like the right answer for a reverse-proxied app.
-      #
-      # With "external" and no account, there is no login route at all: the request to
-      # /api/v1/login is served by the API-key scheme and challenged, so every attempt
-      # 401s no matter what password you send. Measured — the hash in the database
-      # matched the password exactly (pbkdf2-sha512, 10000 iterations, 32-byte key) and
-      # the log still said "ApiKeyAuthenticationHandler: AuthenticationScheme: API was
-      # challenged". "forms" is what registers the login page and its handler.
-      #
-      # This has to be set here, not just picked in the UI: nixpkgs passes it as the
-      # PROWLARR__SERVER__AUTHENTICATION environment variable, which outranks whatever
-      # the General settings form writes. Pick it in the UI, it appears to take, and the
-      # next restart silently reverts to whatever this line says.
-      #
-      # The account itself cannot be declarative — users live in prowlarr.db, and
-      # Prowlarr refuses to serve its UI without one — so it is created once in the
-      # browser and its password lives in pass:prowlarr/admin-password, never here.
-      authentication = "forms";
-    };
+  # Prowlarr + FlareSolverr are managed by nixflix above (Phase 4).
+  # nixflix.prowlarr uses a static prowlarr:prowlarr user and /var/lib/prowlarr
+  # (unlike nixpkgs's DynamicUser + /var/lib/private/prowlarr), so ensure the
+  # persistence mount and directory ownership before the daemon starts.
+  systemd.services.prowlarr = {
+    after = [ "var-lib-prowlarr.mount" ];
+    requires = [ "var-lib-prowlarr.mount" ];
+    serviceConfig.ExecStartPre = [
+      "+${pkgs.coreutils}/bin/install -d -m700 -o prowlarr -g prowlarr /var/lib/prowlarr"
+      "+${pkgs.coreutils}/bin/chown -R prowlarr:prowlarr /var/lib/prowlarr"
+    ];
   };
-  # No basic_auth: Prowlarr has its own forms login now, so keep this vhost
-  # free of a second prompt.
+
+  # No basic_auth: Prowlarr has its own forms login, so keep this vhost free of
+  # a second prompt.
   my.caddy.services.prowlarr.port = 9696;
 
-  # DynamicUser + StateDirectory put the real tree at /var/lib/private/prowlarr,
-  # and /var/lib/private is already in the /persist list above — so unlike the
-  # seeder's /var/lib/qBittorrent this needs no entry. Unverified: the reboot
-  # proof (indexers and the qBittorrent credential survive) is still owed.
-
-  # Indexer-solving proxy for Cloudflare-protected indexers. Prowlarr is its only
-  # consumer (Radarr/Sonarr never call it), and Prowlarr runs on the host, so the
-  # URL it stores is http://127.0.0.1:8191 — same host, no namespace hop.
-  #
-  # The module's whole option set is enable/package/port/openFirewall. Two things
-  # it does *not* offer: a bind address (FlareSolverr listens on 0.0.0.0 and only
-  # PORT is passed) and any authentication. So openFirewall must stay false — an
-  # exposed FlareSolverr fetches arbitrary URLs for whoever asks, which is an open
-  # SSRF proxy. Confirm from off-box rather than trusting this comment:
-  #   nc -zvw2 misfit.lan 8191      # must fail
-  #
-  # Stateless, so nothing here needs a /persistSave directory. The closure drags in
-  # chromium + xvfb; nixpkgs patches both binaries into src/utils.py, so unlike the
-  # Docker image it never downloads a driver at runtime.
-  services.flaresolverr.enable = true;
+  # SABnzbd is managed by nixflix.usenetClients.sabnzbd above (host-side 127.0.0.1:8081).
+  # Ensure the persistence mount, /data mount, and ownership (migrating from the
+  # pre-existing Dec 6 /persistSave/var/lib/sabnzbd) before sabnzbd-prestart runs.
+  systemd.services.sabnzbd = {
+    after = [ "var-lib-sabnzbd.mount" ];
+    requires = [ "var-lib-sabnzbd.mount" ];
+    unitConfig.RequiresMountsFor = [ "/data" ];
+    serviceConfig.ExecStartPre = pkgs.lib.mkBefore [
+      "+${pkgs.coreutils}/bin/install -d -m755 -o sabnzbd -g media /var/lib/sabnzbd"
+      "+${pkgs.coreutils}/bin/chown -R sabnzbd:media /var/lib/sabnzbd"
+    ];
+  };
+  my.caddy.services.sabnzbd.port = 8081;
 
   # ─── The arr stack: Radarr, Sonarr, Bazarr, configarr ─────────────────────
   #
@@ -673,125 +897,50 @@
   # declaring membership here merges with their definitions. Deliberately not
   # done for a user no module creates: `users.users.yuanw` is the lesson — an
   # account with isNormalUser/group unset fails the build.
-  users.users.radarr.extraGroups = [ "media" ];
-  users.users.sonarr.extraGroups = [ "media" ];
-
-  # Both servarr units hard-set UMask = "0022" (servarr/radarr.nix:96). With the
-  # setgid library roots below that would make every title directory Radarr
-  # creates 0755, and then Bazarr cannot write a .srt into it — so the umask is
-  # part of the group model, not a cosmetic choice. mkForce because the module
-  # sets the key rather than leaving it at its default.
-  systemd.services.radarr.serviceConfig.UMask = pkgs.lib.mkForce "0002";
-  systemd.services.sonarr.serviceConfig.UMask = pkgs.lib.mkForce "0002";
-
-  # `media` has to be the *primary* group, not a supplementary one. Both units
-  # run with PrivateUsers = true, and a private user namespace maps only the
-  # unit's own uid and gid: radarr's Groups list reads `275 984` while its
-  # gid_map maps only 0 and 275, so 984 is a number that names no group the
-  # kernel can ever match. Measured on misfit with setpriv, once per side of the
-  # boundary — without media in the credential, `mkdir /data/Movies/<title>` is
-  # EACCES and `ln` of a seed file is EPERM, which is nothing importing at all;
-  # with it, the directory comes out `radarr:media` setgid as intended. The same
-  # applies to the seeder's group in nix-home-private/modules/arr.nix, and
-  # UMask 0002 above is what leaves the files 0664/2775 rather than 0644/0755.
-  # mkForce again: the servarr module assigns serviceConfig.Group itself.
-  systemd.services.radarr.serviceConfig.Group = pkgs.lib.mkForce "media";
-  systemd.services.sonarr.serviceConfig.Group = pkgs.lib.mkForce "media";
-
-  # Bazarr needs the same treatment, and it is the app the plan least suspected:
-  # it is not in `media` at all, so it could not write one subtitle anywhere in
-  # the library (measured 2026-11-22 — `Groups: 983`, gid_map maps only 0 and 983,
-  # and `touch` as bazarr in a 2775 root:media title dir is EACCES). Its unit runs
-  # PrivateUsers = true too, so the `extraGroups` line the plan sketched would not
-  # have helped: a supplementary 984 is a number the namespace maps to no group.
-  # mkForce for the same reason as the pair above — bazarr.nix assigns the group.
+  # Bazarr stays hand-wired (not migrated to nixflix yet); it needs primary
+  # group `media` to write .srt files into 2775 root:media title directories.
   # UMask deliberately stays at the module's 0022: Bazarr's files want 0644, which
   # is what lets jellyfin read them without joining anything.
   systemd.services.bazarr.serviceConfig.Group = pkgs.lib.mkForce "media";
 
-  # The activation that *introduces* a persistence mount is the one tmpfiles
-  # misses — systemd-tmpfiles-setup ran at the previous boot, when no such mount
-  # existed, and leaves a root-owned directory behind. That cost a whole deploy
-  # of the seeder (nix-home-private/modules/arr.nix explains it for
-  # /var/lib/qBittorrent), so the two new state trees do not repeat the
-  # discovery. Every level is named: `install -d -o X -g X a/b/c` chowns only the
-  # operand it is handed, and a root-owned parent stops mkpath() cold.
-  systemd.services.radarr.serviceConfig.ExecStartPre =
-    "+${pkgs.coreutils}/bin/install -d -m700 -o radarr -g radarr"
-    + " /var/lib/radarr /var/lib/radarr/.config /var/lib/radarr/.config/Radarr";
-  systemd.services.sonarr.serviceConfig.ExecStartPre =
-    "+${pkgs.coreutils}/bin/install -d -m700 -o sonarr -g sonarr"
-    + " /var/lib/sonarr /var/lib/sonarr/.config /var/lib/sonarr/.config/NzbDrone";
-
-  # Replaces the module's RequiresMountsFor (a plain list — setting it here
-  # overwrites it), so the data directory is named as well as /data. An importer
-  # that starts before /data is mounted writes its library into the root dataset
-  # and nobody notices until the pool is full.
-  systemd.services.radarr.unitConfig.RequiresMountsFor = [
-    "/data"
-    "/var/lib/radarr"
-  ];
-  systemd.services.sonarr.unitConfig.RequiresMountsFor = [
-    "/data"
-    "/var/lib/sonarr"
-  ];
-
-  services.radarr = {
-    enable = true;
-    # Loopback, and openFirewall stays false: these UIs edit download clients and
-    # move files, so the bind is the gate. Unlike Prowlarr this is not yet the
-    # whole story — there is no account in the app until it is created, so
-    # nothing may be published until `authentication` is set below (see the
-    # services.prowlarr block for what "external with no user" actually means).
-    settings.server = {
-      bindAddress = "localhost";
-      # Honour X-Forwarded-For from Caddy; without it every request is logged as
-      # 127.0.0.1 and the CSRF check has nothing to compare.
-      isProxied = true;
-    };
+  # Radarr and Sonarr are managed by nixflix above (primary group `media` and
+  # UMask 0002 natively, auto-wired to qBittorrent, SABnzbd, and Prowlarr).
+  # Keep the persistence/data mount guards and directory ownership ExecStartPre.
+  systemd.services.radarr = {
+    after = [ "var-lib-radarr.mount" ];
+    requires = [ "var-lib-radarr.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/radarr"
+    ];
+    serviceConfig.ExecStartPre = [
+      (
+        "+${pkgs.coreutils}/bin/install -d -m700 -o radarr -g media"
+        + " /var/lib/radarr /var/lib/radarr/.config /var/lib/radarr/.config/Radarr"
+      )
+      "+${pkgs.coreutils}/bin/chown -R radarr:media /var/lib/radarr/.config/Radarr"
+    ];
   };
+  systemd.services.sonarr = {
+    after = [ "var-lib-sonarr.mount" ];
+    requires = [ "var-lib-sonarr.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/sonarr"
+    ];
+    serviceConfig.ExecStartPre = [
+      (
+        "+${pkgs.coreutils}/bin/install -d -m700 -o sonarr -g media"
+        + " /var/lib/sonarr /var/lib/sonarr/.config /var/lib/sonarr/.config/NzbDrone"
+      )
+      "+${pkgs.coreutils}/bin/chown -R sonarr:media /var/lib/sonarr/.config/NzbDrone"
+    ];
+  };
+
   my.caddy.services.radarr.port = 7878;
-
-  services.sonarr = {
-    enable = true;
-    settings.server = {
-      bindAddress = "localhost";
-      isProxied = true;
-    };
-  };
   my.caddy.services.sonarr.port = 8989;
   # No bazarr.yuanw.me, deliberately: Bazarr ships with auth disabled by default,
   # so use `ssh -N -L 6767:127.0.0.1:6767 misfit` when its UI is needed.
-
-  # Authentication, and why it is here rather than clicked in the UI.
-  #
-  # Both apps are past the point where the servarr UIs had a user table: there
-  # is no /api/v3/user on either (measured — 404 with an admin API key, while
-  # /api/v3/system/backup answers 200 with the same key), so an account is not
-  # state in the app's DB the way Prowlarr's is.  It is one username and one
-  # password in the app's config, which means it *can* be declarative, and the
-  # password reaches it the way every other servarr secret does: an
-  # EnvironmentFile, never `settings` (which is world-readable store content).
-  #
-  # "forms" for the same reason Prowlarr ended there: with the default
-  # "external" and no reverse-proxy header to trust, nothing authenticates.  The
-  # keys are the app's own config names uppercased into SERVARR__SECTION__KEY,
-  # which is how nixpkgs renders `settings` (servarr/settings-options.nix:60);
-  # verified by an unauthenticated request returning 401 and a logged-in one
-  # returning 200, not by reading config.xml — which omits any key equal to its
-  # default and so shows no <Auth> block at all.
-  services.radarr.settings.auth = {
-    method = "forms";
-    required = "enabled";
-    username = "yuan";
-  };
-  services.sonarr.settings.auth = {
-    method = "forms";
-    required = "enabled";
-    username = "yuan";
-  };
-  services.radarr.environmentFiles = [ config.age.secrets.radarr-auth.path ];
-  services.sonarr.environmentFiles = [ config.age.secrets.sonarr-auth.path ];
 
   # Subtitles.  The only app of the four whose module has a real secret channel
   # (`_secret` → LoadCredential → a jq pass into DYNACONF_*, bazarr.nix:36-70),
@@ -827,73 +976,8 @@
     };
   };
 
-  # configarr — TRaSH-Guides custom formats, quality definitions and profiles
-  # into the two apps.  A oneshot on a timer, not a daemon: it converges and
-  # exits, which is also what makes it safe to run by hand while debugging
-  # (DRY_RUN=true is the dry-run switch; it takes no CLI flags at all).
-  #
-  # The package is ours (packages/configarr.nix) because nixpkgs has no
-  # configarr; the unit is ours because nothing ships one.
-  environment.etc."configarr/config.yml".source = ./configarr/config.yml;
-
-  systemd.services.configarr = {
-    serviceConfig = {
-      Type = "oneshot";
-      DynamicUser = true;
-      # Where it clones TRaSH-Guides and the recyclarr template repo — src/env.ts
-      # puts them at $ROOT_PATH/repos, so ROOT_PATH has to be the writable one.
-      # /var/lib/private is on the /persist list, so the clones survive a boot;
-      # losing them would only cost a re-clone.
-      StateDirectory = "configarr";
-      WorkingDirectory = "/var/lib/configarr";
-      Environment = [
-        "ROOT_PATH=/var/lib/configarr"
-        "CONFIG_LOCATION=/etc/configarr/config.yml"
-        "LOG_LEVEL=info"
-        # The binary shells out to git (simple-git), and a service's PATH is not
-        # the interactive one.  Named explicitly rather than trusted: the failure
-        # this avoids is a green run that synced nothing but the log.
-        "PATH=${
-          pkgs.lib.makeBinPath [
-            pkgs.git
-            pkgs.coreutils
-          ]
-        }"
-      ];
-      # The same two files the apps start with, which is how config.yml's
-      # `!env RADARR__AUTH__APIKEY` resolves.  It also hands configarr the two
-      # passwords it does not need — systemd read them as root either way, and
-      # splitting the files again to avoid that buys a fourth secret to rotate.
-      EnvironmentFile = [
-        config.age.secrets.radarr-auth.path
-        config.age.secrets.sonarr-auth.path
-      ];
-      # callPackage, not pkgs.configarr: the packages/ overlay is only
-      # applied to silver, asche and dgx-spark (hosts/colmena.nix:18,23) — misfit
-      # gets its packages from the plain hive nixpkgs.
-      ExecStart = "${pkgs.callPackage ../../packages/configarr.nix { }}/bin/configarr";
-      # No network sandbox: it clones two GitHub repos and talks to two local
-      # apps.  Everything else of the usual hardening set is inert for a
-      # oneshot that writes only its StateDirectory.
-      NoNewPrivileges = true;
-      ProtectHome = true;
-      PrivateTmp = true;
-      ProtectSystem = "strict";
-      ReadWritePaths = [ "/var/lib/configarr" ];
-    };
-  };
-
-  systemd.timers.configarr = {
-    wantedBy = [ "timers.target" ];
-    partOf = [ "configarr.service" ];
-    timerConfig = {
-      # Daily, like recyclarr's default.  Cheap (two GitHub clones + a few
-      # hundred API calls) and the guides move more often than a week.
-      OnCalendar = "*-*-* 04:15:00";
-      Persistent = true;
-      RandomizedDelaySec = "10m";
-    };
-  };
+  # TRaSH-Guides sync is now managed by nixflix.recyclarr above (replaces the
+  # custom configarr package/unit).
 
   # Configure keymap in X11
   # services.xserver.xkb.layout = "us";
@@ -1089,6 +1173,8 @@
       # first-run wizard (the seeder's /var/lib/qBittorrent is the precedent, in
       # nix-home-private/modules/arr.nix). /var/lib/bazarr is listed before
       # Bazarr is enabled because the entry is free and the absence is not.
+      "/var/lib/prowlarr"
+      "/var/lib/sabnzbd"
       "/var/lib/radarr"
       "/var/lib/sonarr"
       "/var/lib/bazarr"

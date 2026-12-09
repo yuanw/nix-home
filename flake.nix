@@ -151,16 +151,13 @@
       url = "github:natsukium/mcp-servers-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Declarative Jellyfin config over the REST API; replaced
-    # Sveske-Juice/declarative-jellyfin, which wrote system.xml and the SQLite
-    # DB directly and asserted on Jellyfin versions it had not been taught
-    # (that assertion is what forced the 10.11.x pin on misfit).
-    #
-    # Deliberately NOT `inputs.nixpkgs.follows`: the input's nixpkgs plays no
-    # part in our build anyway — its module does `pkgs.callPackage ../package.nix {}`
-    # with *our* pkgs, so the Node/pnpm versions that build jellarr are ours
-    # either way. Following ours would only repin its checks.
-    jellarr.url = "github:venkyr77/jellarr";
+    # Declarative media stack (docs/nixflix-migration-plan.org).  Follows this
+    # repo's nixpkgs — the module builds packages with OUR pkgs, so this is only
+    # about keeping one nixpkgs in the flake.
+    nixflix = {
+      url = "github:kiriwalawren/nixflix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     impermanence.url = "github:nix-community/impermanence";
     nix-casks = {
       url = "github:atahanyorganci/nix-casks/archive";
@@ -243,7 +240,10 @@
     # WK-only paths (hosts/wk01174.nix, nix run .#prefetch-work-sources, …)
     # throw from blank/; public hosts never force those imports.
     nix-home-private = {
-      url = "git+https://github.com/yuanw/nix-home-private";
+      # Pinned to the nixflix-migration work branch: the migration work
+      # (Phase 1/2/3) lives there, not on main.  Graduate arr -> main when
+      # the migration lands.
+      url = "git+https://github.com/yuanw/nix-home-private?ref=refs/heads/arr";
       flake = false;
     };
   };

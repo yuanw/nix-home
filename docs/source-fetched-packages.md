@@ -20,7 +20,6 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `bandcamp-dl` | `1.0.0.dev1` (`0bf086b`) | `fetchFromGitHub` | `github:Evolution0/bandcamp-dl` | `packages/bandcamp/default.nix` | Maintained fork |
 | `unicode-slugify` | `0.1.5` | `fetchPypi` | PyPI `unicode-slugify` | `packages/bandcamp/unicode-slugify.nix` | Dependency of `bandcamp-dl` |
 | `cockpit-gpu` | `0.0.0` (`3cb1708`) | `fetchFromGitHub` | `github:binbinsh/cockpit-gpu` | `packages/cockpit-gpu.nix` | |
-| `configarr` | `1.39.2` | `fetchurl` | `github:raydak-labs/configarr` (`linux-x64.tar.xz`) | `packages/configarr.nix` | |
 | `dart` | `2.19.6` | `fetchurl` | `storage.googleapis.com/dart-archive` (`macos-arm64`) | `packages/dart.nix` | |
 | `healthsave-observatory` | `1.5.4` | `fetchzip` / `fetchurl` | `github:umutkeltek/healthsave-observatory` | `packages/healthsave-observatory.nix`, `modules/healthsave-observatory.nix` | Module also fetches `config.yaml.example` from same tag |
 | `timescaledb` | `2.32.0` | `fetchFromGitHub` | `github:timescale/timescaledb` | `modules/healthsave-observatory.nix` | Inline in module |

@@ -112,10 +112,6 @@
       };
     };
   };
-  # Off for the Phase 5.5 run: with the tunnel up, Mullvad's own firewall can drop
-  # inbound connections from the lab link, which would read as a broken gateway rather
-  # than a missing exception. Re-enable when the throughput baseline is taken.
-  my.mullvad.enable = false;
 
   modules = {
 

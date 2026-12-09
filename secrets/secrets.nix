@@ -35,13 +35,6 @@ in
     yuanw_mist
     misfit
   ];
-  # WireGuard private key for the seeder's Mullvad exit (us-sea-wg-401).
-  # Public by design: the counterpart public key is Mullvad's relay key, and the
-  # account number never appears in any of this — the device is already registered.
-  "mullvad-wg-key.age".publicKeys = [
-    yuanw_mist
-    misfit
-  ];
   # HealthSave Observatory .env: DB_PASSWORD + API_KEY, consumed by
   # modules/healthsave-observatory.nix as a podman --env-file.
   "healthsave-env.age".publicKeys = users ++ [ misfit ];
@@ -85,10 +78,40 @@ in
   # *-api-key.age are the bare keys, for Bazarr's `_secret` (LoadCredential),
   # whose jq pass takes a file's whole content as the value.  Rotate a key by
   # editing BOTH files: `agenix -e` each one.
-  "radarr-auth.age".publicKeys = users ++ [ misfit ];
-  "sonarr-auth.age".publicKeys = users ++ [ misfit ];
+  # nixflix migration (docs/nixflix-migration-plan.org Phase 1).  All file-path
+  # secrets in nixflix take { _secret = path; }.
+  # Whole wg-quick conf for nixflix.vpn.wgConfFile (0600, misfit + user keys).
+  "mullvad-wg.age".publicKeys = [
+    yuanw_mist
+    misfit
+  ];
+  # Prowlarr forms-auth password (pass:prowlarr/admin-password) + X-Api-Key
+  # (pass:misfit/prowlarr/api-key).
+  "prowlarr-password.age".publicKeys = users ++ [ misfit ];
+  "prowlarr-api-key.age".publicKeys = users ++ [ misfit ];
+  # NzbPlanet Newznab API key for declarative nixflix.prowlarr.config.indexers.
+  "nzbplanet-api-key.age".publicKeys = users ++ [ misfit ];
+  # SABnzbd (nixflix.usenetClients.sabnzbd) keys, WebUI password, and Newshosting creds.
+  "sabnzbd-api-key.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-nzb-key.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-password.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-newshosting-username.age".publicKeys = users ++ [ misfit ];
+  "sabnzbd-newshosting-password.age".publicKeys = users ++ [ misfit ];
+  # qBittorrent plaintext (pass:misfit/qbittorrent/password) for other services.
+  "qbittorrent-password.age".publicKeys = users ++ [ misfit ];
+  # qBittorrent WebUI PBKDF2 hash (from arr.nix); consumed by a preStart hook in
+  # nix-home-private/modules/arr.nix — no serverConfig _secret channel exists.
+  "qbittorrent-webui-hash.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
+  "radarr-password.age".publicKeys = users ++ [ misfit ];
+  "sonarr-password.age".publicKeys = users ++ [ misfit ];
+  # Jellyfin bare API key (pass:jellyfin/apiKey) for nixflix.jellyfin.apiKey.
+  "jellyfin-api-key.age".publicKeys = users ++ [ misfit ];
+  # OpenSubtitles.com credentials (pass:opensubtitles/{username,password}) for
+  # nixflix.jellyfin.plugins."Open Subtitles".
+  "opensubtitles-username.age".publicKeys = users ++ [ misfit ];
+  "opensubtitles-password.age".publicKeys = users ++ [ misfit ];
 
   # AutoKuma credentials for Uptime Kuma on silver (modules/uptime-kuma.nix).
   # Systemd EnvironmentFile: AUTOKUMA__KUMA__USERNAME + AUTOKUMA__KUMA__PASSWORD.
