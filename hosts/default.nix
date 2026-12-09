@@ -100,9 +100,10 @@ in
       # misfit, silver, and dgx-spark are managed by Clan (hosts/clan.nix) and
       # exported as self.nixosConfigurations.* via clan-core.flakeModules.default.
     };
+    # mist is managed by Clan (hosts/clan.nix) and exported as
+    # self.darwinConfigurations.mist via clan-core.flakeModules.default.
     darwinConfigurations = {
       ci = mkDarwinSystem "ci" "aarch64-darwin" ./mist.nix;
-      mist = mkDarwinSystem "mist" "aarch64-darwin" ./mist.nix;
     };
   };
   perSystem =

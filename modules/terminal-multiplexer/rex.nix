@@ -1,8 +1,8 @@
 {
   config,
+  options,
   lib,
   pkgs,
-  isDarwin,
   ...
 }:
 let
@@ -351,7 +351,7 @@ with lib;
     }
     # optionalAttrs, not mkIf: this module is in myModules.common, and the
     # `system.defaults` option name alone fails evaluation on NixOS hosts.
-    // optionalAttrs isDarwin {
+    // optionalAttrs (options ? system && options.system ? defaults) {
       # Rex keeps these in memory and flushes the domain when it quits, so a
       # rebuild with the app open has its write overwritten on quit: quit first,
       # then rebuild, then relaunch.  Sessions live in the server, not the app, so

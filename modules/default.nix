@@ -1,4 +1,4 @@
-{ ... }:
+{ inputs, ... }:
 {
 
   flake.myModules = {
@@ -54,6 +54,7 @@
     ];
 
     linux.imports = [
+      inputs.vicinae.nixosModules.default
       ./beszel.nix
       ./caddy.nix
       ./cockpit.nix

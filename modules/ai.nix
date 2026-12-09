@@ -1,9 +1,9 @@
 {
   config,
+  options,
   lib,
   pkgs,
   inputs',
-  isDarwin ? false,
   ...
 }:
 
@@ -45,7 +45,7 @@ in
         };
       })
     ]
-    ++ lib.optional isDarwin {
+    ++ lib.optional (options ? launchd) {
       launchd.user.agents.ollama-service.serviceConfig = mkIf cfg.enableOllama {
         ProgramArguments = [
           "${pkgs.ollama}/bin/ollama"

@@ -1,11 +1,12 @@
 {
   config,
+  options,
   lib,
   pkgs,
-  isDarwin ? false,
   ...
 }:
 let
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
   cfg = config.modules.speak2text;
 
   pythonWithHf = pkgs.python3.withPackages (p: [ p.huggingface-hub ]);
@@ -301,7 +302,7 @@ in
         };
       })
     ]
-    ++ lib.optional isDarwin {
+    ++ lib.optional (options ? launchd) {
       environment.systemPackages = lib.mkIf cfg.enable (
         [
           selectedPair.speak2text

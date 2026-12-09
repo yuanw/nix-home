@@ -10,14 +10,15 @@
 # Set `modules.vicinae.package = pkgs.vicinae` to track nixpkgs instead.
 {
   config,
+  options,
   lib,
   pkgs,
   inputs,
-  isDarwin,
-  isNixOS,
   ...
 }:
 let
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
+  isNixOS = pkgs.stdenv.hostPlatform.isLinux;
   cfg = config.modules.vicinae;
 
   jsonFormat = pkgs.formats.json { };
@@ -74,8 +75,6 @@ let
       );
 in
 {
-  imports = lib.optionals isNixOS [ inputs.vicinae.nixosModules.default ];
-
   options.modules.vicinae = {
     enable = lib.mkEnableOption "Vicinae desktop launcher";
 
@@ -274,7 +273,7 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.optionalAttrs isNixOS {
+    (lib.optionalAttrs (options ? programs && options.programs ? vicinae) {
       # Upstream's nixosModules.default defaults input-server.enable to true,
       # which would pull Vicinae into every NixOS host even when disabled here.
       programs.vicinae.input-server = {

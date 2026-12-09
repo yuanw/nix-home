@@ -11,8 +11,6 @@
 
     specialArgs = {
       inherit inputs;
-      isDarwin = false;
-      isNixOS = true;
     };
 
     inventory.machines = {
@@ -34,6 +32,10 @@
           forwardAgent = true;
         };
       };
+      mist = {
+        machineClass = "darwin";
+        deploy.targetHost = "localhost";
+      };
     };
 
     machines = {
@@ -51,6 +53,8 @@
           # switch to yuan@misfit or pass --build-host).
           clan.core.networking.buildHost = "yuanw@silver.lan";
           _module.args = {
+            isDarwin = false;
+            isNixOS = true;
             inherit inputs';
             packages = config.packages;
             nurNoPkg = import inputs.nur {
@@ -72,6 +76,8 @@
           nixpkgs.hostPlatform = system;
           clan.core.networking.buildHost = "yuan@misfit";
           _module.args = {
+            isDarwin = false;
+            isNixOS = true;
             inherit inputs';
             packages = config.packages;
             nurNoPkg = import inputs.nur {
@@ -147,11 +153,57 @@
             extraSpecialArgs = { inherit inputs; };
           };
           _module.args = {
+            isDarwin = false;
+            isNixOS = true;
             hostname = "dgx-spark";
             inherit inputs';
             packages = config.packages;
             nurNoPkg = import inputs.nur {
               nurpkgs = import inputs.nixpkgs { localSystem.system = system; };
+            };
+          };
+        }
+      );
+
+      mist = withSystem "aarch64-darwin" (
+        {
+          config,
+          inputs',
+          system,
+          ...
+        }:
+        {
+          imports = [
+            inputs.nix-darwin-login-items.darwinModules.default
+            inputs.home-manager.darwinModules.home-manager
+            ./mist.nix
+          ];
+          nixpkgs.hostPlatform = system;
+          home-manager = {
+            useGlobalPkgs = true;
+            useUserPackages = true;
+            sharedModules = [
+              inputs.betterfox.homeModules.betterfox
+              inputs.catppuccin.homeModules.catppuccin
+              inputs.agent-bundle.homeManagerModules.default
+              inputs.direnv-instant.homeModules.direnv-instant
+              inputs.mics-skills.homeModules.default
+              inputs.mcp-servers-nix.homeManagerModules.default
+              inputs.pi-flake.homeModules.default
+              inputs.vicinae.homeManagerModules.default
+              (import ../modules/helpers/mergetools.nix)
+            ];
+            backupFileExtension = "hm-bak";
+            extraSpecialArgs = { inherit inputs; };
+          };
+          _module.args = {
+            isDarwin = true;
+            isNixOS = false;
+            hostname = "mist";
+            inherit inputs';
+            packages = config.packages;
+            nurNoPkg = import inputs.nur {
+              nurpkgs = import inputs.nixpkgs { inherit system; };
             };
           };
         }
