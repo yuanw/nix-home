@@ -3,25 +3,13 @@ pipe_feature := `nix --version 2>/dev/null | grep -qi lix && echo pipe-operator 
 nix_config := `feature=$(nix --version 2>/dev/null | grep -qi lix && echo pipe-operator || echo pipe-operators); printf 'extra-experimental-features = nix-command flakes %s' "$feature"`
 nix := `feature=$(nix --version 2>/dev/null | grep -qi lix && echo pipe-operator || echo pipe-operators); printf "env NIX_CONFIG='extra-experimental-features = nix-command flakes %s' nix" "$feature"`
 
-# Workiva tools are flake packages from nix-home-private (see devshell.nix).
-# Sibling checkout layout is the default inside those packages; this file only
-# names the commands.
 # list all commands
 default:
     @just --list
 
-# prefetch Workiva git sources (needed before build on work hosts)
-prefetch-work-sources:
-    @{{nix}} run .#prefetch-work-sources
-
 # build os
 build:
-    @if [ "{{lowercase(host)}}" = "wk01174" ]; then \
-        {{nix}} run .#prefetch-work-sources; \
-        {{nix}} run .#nix-build-with-workiva-netrc -- ".#{{lowercase(host)}}"; \
-    else \
-        {{nix}} build --quiet --fallback ".#{{lowercase(host)}}"; \
-    fi
+    @{{nix}} build --quiet --fallback ".#{{lowercase(host)}}"
 
 update-all:
     @{{nix}} flake update
@@ -94,12 +82,6 @@ update-ladybird:
 # rewrites only the os/arch pairs that file already lists.
 bump-1password:
     @./scripts/bump-1password
-
-# Regenerate the Workiva pins from upstream, then warm the store.
-update-wk:
-	@{{nix}} run .#nvfetcher-work-sources
-	@{{nix}} run .#bump-semver-git-sources
-	just prefetch-work-sources
 
 # Run colmena against one host from the hive, with an ssh agent available to the
 # target (private flake inputs get fetched there when buildOnTarget is set).
