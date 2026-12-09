@@ -101,6 +101,13 @@ in
           ./silver
         ];
         nixpkgs.hostPlatform = "x86_64-linux";
+        # Kept here temporarily so `just remote-apply silver` can push the
+        # key-only root SSH change before switching silver over to Clan.
+        deployment = {
+          targetHost = "silver";
+          targetUser = "yuanw";
+          buildOnTarget = true;
+        };
       };
 
     dgx-spark =

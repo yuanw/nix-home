@@ -117,6 +117,14 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
+    clan-core = {
+      url = "https://git.clan.lol/clan/clan-core/archive/main.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.disko.follows = "disko";
+      inputs.nix-darwin.follows = "nix-darwin";
+      inputs.treefmt-nix.follows = "treefmt-nix";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -254,8 +262,10 @@
         "x86_64-linux"
       ];
       imports = [
+        inputs.clan-core.flakeModules.default
         ./devshell.nix
         ./hosts
+        ./hosts/clan.nix
         ./hosts/colmena.nix
         ./modules
         ./openwrt/flake-module.nix
