@@ -17,13 +17,6 @@ in
           config.allowUnfree = true;
           overlays = [ (import ../packages) ];
         };
-        # nixpkgs-spark: graham33/nixos-dgx-spark's pin (see flake.nix) — the
-        # shared unstable can no longer build linux-7.0.14-nvidia.
-        dgx-spark = import inputs.nixpkgs-spark {
-          localSystem.system = "aarch64-linux";
-          config.allowUnfree = true;
-          overlays = [ (import ../packages) ];
-        };
       };
       specialArgs = {
         inherit inputs;
@@ -85,49 +78,6 @@ in
         };
       };
 
-    misfit =
-      { ... }:
-      {
-        imports = [
-          ./misfit
-        ];
-        nixpkgs.hostPlatform = "x86_64-linux";
-      };
-
-    silver =
-      { ... }:
-      {
-        imports = [
-          ./silver
-        ];
-        nixpkgs.hostPlatform = "x86_64-linux";
-      };
-
-    dgx-spark =
-      { ... }:
-      {
-        imports = [
-          ../modules/services/monitoring/pcp.nix
-          inputs.home-manager.nixosModules.home-manager
-          ./dgx-spark
-        ];
-        nixpkgs.hostPlatform = "aarch64-linux";
-        nixpkgs.config.cudaSupport = true;
-        home-manager = {
-          useGlobalPkgs = true;
-          useUserPackages = true;
-          sharedModules = [
-            inputs.betterfox.homeModules.betterfox
-            inputs.catppuccin.homeModules.catppuccin
-            inputs.agent-bundle.homeManagerModules.default
-            inputs.direnv-instant.homeModules.direnv-instant
-            inputs.mics-skills.homeModules.default
-            inputs.mcp-servers-nix.homeManagerModules.default
-            inputs.vicinae.homeManagerModules.default
-          ];
-          backupFileExtension = "hm-bak";
-          extraSpecialArgs = { inherit inputs; };
-        };
-      };
+    # misfit, silver, and dgx-spark have migrated to Clan (hosts/clan.nix).
   };
 }

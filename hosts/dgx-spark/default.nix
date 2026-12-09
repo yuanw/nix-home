@@ -36,11 +36,4 @@
     # Package overrides (comfyui)
     (import ../../packages)
   ];
-
-  # colmena deployment configuration
-  deployment = {
-    targetHost = "dgx-spark.local";
-    targetUser = "yuanw";
-    buildOnTarget = true; # cross-architecture: aarch64-linux target
-  };
 }

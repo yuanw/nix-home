@@ -371,6 +371,12 @@
     };
   };
 
+  # AMD Radeon 610M (Raphael) VAAPI transcoding for Jellyfin: amdgpu needs
+  # linux-firmware to initialize /dev/dri/renderD128, and graphics.enable
+  # provides the Mesa VAAPI drivers.
+  hardware.enableRedistributableFirmware = true;
+  hardware.graphics.enable = true;
+
   # only meaningful while jellyfin is enabled (via nixflix.jellyfin below)
   users.users.${config.nixflix.jellyfin.user} = pkgs.lib.mkIf config.nixflix.jellyfin.enable {
     extraGroups = [
