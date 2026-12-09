@@ -6,7 +6,6 @@
   lib,
   pkgs,
   config,
-  inputs,
   ...
 }:
 
@@ -16,11 +15,9 @@
     # ./hardware-configuration.nix
     # "${builtins.fetchTarball "https://github.com/nix-community/disko/archive/master.tar.gz"}/module.nix"
     ./disk-config.nix
-    # The qBittorrent seeder. Kept in the private repo because it carries the
-    # service wiring (ports, SavePath, hooks); no credential lives in the
-    # tree any more — the WebUI hash is agenix-injected at runtime. Plan:
-    # nix-home-private/docs/misfit-torrent.org.
-    (inputs.nix-home-private + "/modules/arr.nix")
+    # The qBittorrent seeder. No credential lives in this file — the WebUI
+    # PBKDF2 hash is agenix-injected at runtime.
+    ./arr.nix
   ];
 
   nixpkgs.config = {

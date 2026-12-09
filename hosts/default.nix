@@ -4,8 +4,40 @@
   withSystem,
   ...
 }:
+let
+  mkDarwinSystem =
+    hostname: sys: addtionsModule:
+    withSystem sys (
+      {
+        config,
+        inputs',
+        system,
+        ...
+      }:
+      import ../lib/mk-darwin-system.nix {
+        inherit
+          inputs
+          inputs'
+          config
+          hostname
+          addtionsModule
+          system
+          ;
+      }
+    );
+in
 {
   flake = {
+    # Exported so external flakes (e.g. nix-home-private) can build darwin hosts
+    # while closing over nix-home's own flake-parts inputs' (including nix-casks).
+    lib.mkDarwinSystem =
+      {
+        hostname,
+        system ? "aarch64-darwin",
+        module,
+      }:
+      mkDarwinSystem hostname system module;
+
     nixosConfigurations = {
       # aws = inputs.nixpkgs.lib.nixosSystem {
       #   system = "x86_64-linux";
@@ -68,34 +100,10 @@
       # misfit, silver, and dgx-spark are managed by Clan (hosts/clan.nix) and
       # exported as self.nixosConfigurations.* via clan-core.flakeModules.default.
     };
-    darwinConfigurations =
-      let
-        configure =
-          hostname: sys: addtionsModule:
-          withSystem sys (
-            {
-              config,
-              inputs',
-              system,
-              ...
-            }:
-            import ../lib/mk-darwin-system.nix {
-              inherit
-                inputs
-                inputs'
-                config
-                hostname
-                addtionsModule
-                system
-                ;
-            }
-          );
-      in
-      {
-        ci = configure "ci" "aarch64-darwin" ./mist.nix;
-        mist = configure "mist" "aarch64-darwin" ./mist.nix;
-        WK01174 = configure "WK01174" "aarch64-darwin" ./wk01174.nix;
-      };
+    darwinConfigurations = {
+      ci = mkDarwinSystem "ci" "aarch64-darwin" ./mist.nix;
+      mist = mkDarwinSystem "mist" "aarch64-darwin" ./mist.nix;
+    };
   };
   perSystem =
     { ... }:
@@ -105,7 +113,6 @@
       packages.silver = self.nixosConfigurations.silver.config.system.build.toplevel;
       packages.dgx-spark = self.nixosConfigurations.dgx-spark.config.system.build.toplevel;
       packages.ci = self.darwinConfigurations.ci.system;
-      packages.wk01174 = self.darwinConfigurations.WK01174.system;
       packages.mist = self.darwinConfigurations.mist.system;
     };
 }

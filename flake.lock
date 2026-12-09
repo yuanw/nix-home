@@ -1257,22 +1257,6 @@
         "type": "github"
       }
     },
-    "nix-home-private": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796829955,
-        "narHash": "sha256-kuaYUbs+aM8kGwqDrIgcoCC8wCqalfdH4eWGDzwBtVY=",
-        "ref": "refs/heads/main",
-        "rev": "680d226152db172fed2739964752b9035459e722",
-        "revCount": 119,
-        "type": "git",
-        "url": "https://github.com/yuanw/nix-home-private"
-      },
-      "original": {
-        "type": "git",
-        "url": "https://github.com/yuanw/nix-home-private"
-      }
-    },
     "nix-select": {
       "locked": {
         "lastModified": 1763303120,
@@ -1863,7 +1847,6 @@
         "nix-darwin": "nix-darwin_2",
         "nix-darwin-login-items": "nix-darwin-login-items",
         "nix-emacs-home": "nix-emacs-home",
-        "nix-home-private": "nix-home-private",
         "nixflix": "nixflix",
         "nixified-ai": "nixified-ai_2",
         "nixos-hardware": "nixos-hardware",
