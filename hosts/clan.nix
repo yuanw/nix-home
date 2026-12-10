@@ -63,6 +63,30 @@
           };
         };
       };
+
+      user-yuan = {
+        module = {
+          name = "users";
+          input = "clan-core";
+        };
+        roles.default = {
+          machines = {
+            silver = { };
+            misfit = { };
+            dgx-spark = { };
+          };
+          settings = {
+            user = "yuan";
+            groups = [ "wheel" ];
+            share = true;
+            prompt = true;
+            openssh.authorizedKeys.keys = [
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHUg80LmE2cirl2gPfmShkWZh68eIvlD6Uc3swGfcAwY me@yuanwang.ca"
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFpYgmWwtRG7vlRbtWheYrtHl9E9qx84sdU+YlE8w+CZ me@yuanwang.ca"
+            ];
+          };
+        };
+      };
     };
 
     machines = {

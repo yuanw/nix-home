@@ -79,6 +79,11 @@
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILeGertBlb+dywvvhHD4vpxH3D7B85q7jkzWSKatVIbJ silver-build-hub"
       ];
     };
+    # Managed by Clan's `user-yuan` instance (hosts/clan.nix); add GPU/Podman groups here.
+    yuan.extraGroups = [
+      "video"
+      "docker"
+    ];
   };
 
   # ─── Sudo ────────────────────────────────────────────────────────
@@ -109,6 +114,7 @@
     trusted-users = [
       "root"
       "yuanw"
+      "yuan"
     ];
     substituters = [
       # Our own aarch64-linux CUDA outputs, pushed from silver by

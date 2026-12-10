@@ -1029,10 +1029,11 @@
 
   users.groups.data = { };
   users.users.yuan = {
-    isNormalUser = true;
+    # Account, shared password var, wheel group, and base SSH keys come from
+    # Clan's `user-yuan` instance (hosts/clan.nix); host-specific keys, groups,
+    # and packages stay here.
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMSvr2qkdnG03/pGLo3aCFTnwmvojKO6m/W74ckC1RPW me@yuanwang.ca"
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHUg80LmE2cirl2gPfmShkWZh68eIvlD6Uc3swGfcAwY me@yuanwang.ca"
       # silver's nix daemon logs in as yuan to build x86_64-linux closures here
       # (docs/harmonia-build-hub.org 3.1); the private half is
       # secrets/nix-builder-key.age on silver.
