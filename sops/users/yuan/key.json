@@ -1,5 +1,9 @@
 [
   {
+    "publickey": "A3EF55D2AFA1B5A0A7E470DFE7118BAD4C1E4ED0",
+    "type": "pgp"
+  },
+  {
     "publickey": "age1rzrrlmqxhdp2fsqsxptdxe8z0g5smgdaj8qn3d2ztrcadkxa7s2suvhfsn",
     "type": "age"
   }
