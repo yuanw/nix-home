@@ -221,7 +221,6 @@
       url = "github:nixified-ai/flake/7408b8bca6c0043dee3b583093e8a5b79a7bda89";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    colmena.url = "github:zhaofengli/colmena";
     # Fork of we-are-mono/nix carrying the two ASK fixes this board needs --
     # libnetfilter_conntrack's 8-byte CTA_COMCERTO_FP_XFRM_HANDLE and
     # mono-gateway.ask.ipsecOffload (see hosts/mono-gateway/default.nix). Both
@@ -254,7 +253,6 @@
         ./devshell.nix
         ./hosts
         ./hosts/clan.nix
-        ./hosts/colmena.nix
         ./modules
         ./openwrt/flake-module.nix
         ./tests/flake-module.nix
