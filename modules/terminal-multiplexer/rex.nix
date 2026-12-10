@@ -22,7 +22,7 @@ let
 
   # Focus Emacs and Rex through the WM.  omniwm-focus-app is installed by
   # modules/wm/omniwm.nix, so these only exist when that module is enabled.
-  focusLua = lib.optionalString config.modules.wm.omniwm.enable ''
+  focusLua = lib.optionalString (config.modules.wm.omniwm.enable or false) ''
     local function focus_app(app)
       local reply = rex.exec({ "omniwm-focus-app", app }, { timeout = 10 })
       if not reply.ok then
@@ -51,6 +51,11 @@ let
   rootsLua = lib.concatMapStringsSep ", " (
     root: "{ path = ${builtins.toJSON root.path}, depth = ${toString root.depth} }"
   ) cfg.projectRoots;
+
+  hostsLua = lib.concatMapStringsSep "\n" (
+    host:
+    "rex.host({ label = ${builtins.toJSON host.label}, endpoint = ${builtins.toJSON host.endpoint} })"
+  ) cfg.hosts;
 
   initLua = ''
     local home = assert(os.getenv("HOME"))
@@ -148,6 +153,7 @@ let
     rex.bind(${builtins.toJSON cfg.toggleBarKey}, "client.sidebar.toggle")
     rex.bind(${builtins.toJSON cfg.openInEmacsKey}, "rex_open_in_emacs")
     ${focusLua}
+    ${hostsLua}
   '';
 in
 with lib;
@@ -258,6 +264,41 @@ with lib;
         calls omniwm-focus-app from that module.
       '';
     };
+
+    hosts = mkOption {
+      type =
+        with types;
+        listOf (submodule {
+          options = {
+            label = mkOption {
+              type = types.str;
+              description = "Display name of the remote Rex host in the client.";
+            };
+            endpoint = mkOption {
+              type = types.str;
+              description = "Remote Rex server endpoint URL or address.";
+            };
+          };
+        });
+      default = [ ];
+      description = "Remote Rex hosts to register via `rex.host` in init.lua.";
+    };
+
+    server = {
+      enable = mkEnableOption "personal Rex server systemd user service (Linux only)";
+
+      extraListen = mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = "Additional endpoints for `services.rex.extraListen`.";
+      };
+
+      allowAnonymous = mkOption {
+        type = types.bool;
+        default = false;
+        description = "Whether to allow anonymous callers on plain TCP/HTTP `extraListen` endpoints.";
+      };
+    };
   };
 
   config = mkIf cfg.enable (
@@ -265,18 +306,37 @@ with lib;
       home-manager.users.${config.my.username} =
         hm@{ ... }:
         {
-          # rex plus the picker's own dependencies: picker.lua resolves each tool
-          # under the user profile (the macOS system prefixes only cover bash and
-          # pwd), so they have to be linked there rather than named in init.lua.
-          # fzf needs no entry -- the palette replaced it -- and h comes from
-          # modules.h.
+          # The upstream home-manager module installs rex (and rex-open on Linux),
+          # writes ~/.terminfo entries, configures the SSH guard when programs.ssh
+          # is enabled, and renders ~/.config/rex/init.lua.
+          programs.rex = {
+            enable = true;
+            # On macOS, keep pkgs.rex from packages/rex/package.nix so Rex.app and
+            # rex-app are installed alongside the CLI; on Linux, use the upstream
+            # flake's default package.
+            package = mkIf pkgs.stdenv.hostPlatform.isDarwin pkgs.rex;
+            # Only hook into programs.ssh.includes when home-manager manages
+            # ~/.ssh/config; avoids the upstream warning on hosts with a hand-written
+            # ~/.ssh/config.
+            sshGuard = mkDefault hm.config.programs.ssh.enable;
+            config = initLua;
+          };
+
+          services.rex = mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.server.enable) {
+            enable = true;
+            extraListen = cfg.server.extraListen;
+            allowAnonymous = cfg.server.allowAnonymous;
+          };
+
+          # The picker's own dependency: picker.lua resolves fd under the user
+          # profile (the macOS system prefixes only cover bash and pwd), so it
+          # has to be linked there rather than named in init.lua.  fzf needs no
+          # entry -- the palette replaced it -- and h comes from modules.h.
           home.packages = [
             pkgs.fd
-            pkgs.rex
           ];
 
           xdg.configFile = {
-            "rex/init.lua".text = initLua;
 
             # picker.lua resolves its own directory and runs the helper from it, so
             # the two must stay siblings.  bash takes the helper as an argument, so
@@ -337,17 +397,24 @@ with lib;
           # its guide out of the binary it is called from, so this run is also what
           # refreshes the skill when rex is upgraded.  --autostart keeps a switch
           # from starting the Rex server.
-          home.activation.rexAgentSkill = hm.config.lib.dag.entryAfter [ "writeBoundary" ] ''
-            if [ -n "''${DRY_RUN:-}" ]; then
-              exit 0
-            fi
-            # rex finds an agent by its config directory or its program on $PATH,
-            # and the activation PATH is minimal, so spell out the user profile.
-            PATH=${lib.escapeShellArg "/etc/profiles/per-user/${config.my.username}/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"} \
-              ${lib.getExe' pkgs.rex "rex"} --autostart=false skill setup \
-              || echo "warning: 'rex skill setup' failed; run it by hand" >&2
-          '';
+          home.activation.rexAgentSkill = mkIf (hm.config.programs.rex.package != null) (
+            hm.config.lib.dag.entryAfter [ "writeBoundary" ] ''
+              if [ -n "''${DRY_RUN:-}" ]; then
+                exit 0
+              fi
+              # rex finds an agent by its config directory or its program on $PATH,
+              # and the activation PATH is minimal, so spell out the user profile.
+              PATH=${lib.escapeShellArg "/etc/profiles/per-user/${config.my.username}/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin"} \
+                ${lib.getExe' hm.config.programs.rex.package "rex"} --autostart=false skill setup \
+                || echo "warning: 'rex skill setup' failed; run it by hand" >&2
+            ''
+          );
         };
+    }
+    // optionalAttrs (!(options ? system && options.system ? defaults)) {
+      # Keep the user's systemd manager (and personal Rex server) alive at boot
+      # and after logout when services.rex is enabled.
+      users.users.${config.my.username}.linger = mkIf cfg.server.enable true;
     }
     # optionalAttrs, not mkIf: this module is in myModules.common, and the
     # `system.defaults` option name alone fails evaluation on NixOS hosts.

@@ -15,25 +15,6 @@
     ./configuration.nix
   ];
 
-  # colmena deployment configuration
-  deployment = {
-    # buildOnTarget like misfit and dgx-spark: without it colmena builds on the
-    # control machine, and the Mac is aarch64-darwin with no x86_64-linux builder,
-    # so a remote apply dies on asche's ghc/IFD xmonad config asking for a
-    # 'x86_64-linux' it cannot get.  Deploying on the laptop itself still works.
-    targetHost = "asche";
-    targetUser = "yuanw";
-    buildOnTarget = true;
-    # colmena prefixes its remote nix invocation with `sudo -H --` when the target
-    # user is not root, and asche still asks yuanw for a password, so the build
-    # died with "sudo: a terminal is required to read the password".  Dropping the
-    # escalation is enough here: modules/nix-custom-conf.nix puts my.username in
-    # trusted-users, so yuanw can realise a .drv without becoming root.  The
-    # alternative, security.sudo.wheelNeedsPassword = false (what misfit and
-    # dgx-spark do), would hand passwordless sudo to a laptop that travels.
-    privilegeEscalationCommand = [ ];
-  };
-
   my = {
     username = "yuanw";
     name = "Yuan Wang";
@@ -131,6 +112,7 @@
       enable = true;
       #pkg = pkgs.emacs-unstable;
     };
+    rex.enable = true;
     tmux.enable = true;
     terminal.enable = true;
     typing.enable = true;

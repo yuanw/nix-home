@@ -49,56 +49,8 @@ in
       #   ];
       # };
 
-      asche = withSystem "x86_64-linux" (
-        {
-          config,
-          inputs',
-          system,
-          ...
-        }:
-        inputs.nixpkgs.lib.nixosSystem {
-          specialArgs = {
-            isDarwin = false;
-            isNixOS = true;
-            hostname = "asche";
-            packages = config.packages;
-            nurNoPkg = import inputs.nur {
-              nurpkgs = import inputs.nixpkgs { localSystem.system = system; };
-            };
-            inherit inputs inputs';
-          };
-
-          modules = [
-            {
-              nixpkgs.hostPlatform = system;
-            }
-            inputs.colmena.nixosModules.deploymentOptions
-            inputs.home-manager.nixosModules.home-manager
-            {
-              home-manager = {
-                useGlobalPkgs = true;
-                useUserPackages = true;
-                sharedModules = [
-                  inputs.betterfox.homeModules.betterfox
-                  inputs.catppuccin.homeModules.catppuccin
-                  inputs.agent-bundle.homeManagerModules.default
-                  inputs.direnv-instant.homeModules.direnv-instant
-                  inputs.mics-skills.homeModules.default
-                  inputs.mcp-servers-nix.homeManagerModules.default
-                  inputs.pi-flake.homeModules.default
-                  inputs.vicinae.homeManagerModules.default
-                  (import ../modules/helpers/mergetools.nix)
-                ];
-                backupFileExtension = "hm-bak";
-                extraSpecialArgs = { inherit inputs; };
-              };
-            }
-            ./asche
-          ];
-        }
-      );
-      # misfit, silver, and dgx-spark are managed by Clan (hosts/clan.nix) and
-      # exported as self.nixosConfigurations.* via clan-core.flakeModules.default.
+      # asche, misfit, silver, and dgx-spark are managed by Clan (hosts/clan.nix)
+      # and exported as self.nixosConfigurations.* via clan-core.flakeModules.default.
     };
     # mist is managed by Clan (hosts/clan.nix) and exported as
     # self.darwinConfigurations.mist via clan-core.flakeModules.default.

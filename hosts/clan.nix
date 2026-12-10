@@ -32,6 +32,12 @@
           forwardAgent = true;
         };
       };
+      asche = {
+        deploy = {
+          targetHost = "yuanw@asche";
+          forwardAgent = true;
+        };
+      };
       mist = {
         machineClass = "darwin";
         deploy.targetHost = "localhost";
@@ -146,6 +152,7 @@
               inputs.mics-skills.homeModules.default
               inputs.mcp-servers-nix.homeManagerModules.default
               inputs.pi-flake.homeModules.default
+              inputs.rex.homeManagerModules.default
               inputs.vicinae.homeManagerModules.default
               (import ../modules/helpers/mergetools.nix)
             ];
@@ -156,6 +163,51 @@
             isDarwin = false;
             isNixOS = true;
             hostname = "dgx-spark";
+            inherit inputs';
+            packages = config.packages;
+            nurNoPkg = import inputs.nur {
+              nurpkgs = import inputs.nixpkgs { localSystem.system = system; };
+            };
+          };
+        }
+      );
+
+      asche = withSystem "x86_64-linux" (
+        {
+          config,
+          inputs',
+          system,
+          ...
+        }:
+        {
+          imports = [
+            inputs.home-manager.nixosModules.home-manager
+            ./asche
+          ];
+          nixpkgs.hostPlatform = system;
+          clan.core.networking.buildHost = "yuanw@asche";
+          home-manager = {
+            useGlobalPkgs = true;
+            useUserPackages = true;
+            sharedModules = [
+              inputs.betterfox.homeModules.betterfox
+              inputs.catppuccin.homeModules.catppuccin
+              inputs.agent-bundle.homeManagerModules.default
+              inputs.direnv-instant.homeModules.direnv-instant
+              inputs.mics-skills.homeModules.default
+              inputs.mcp-servers-nix.homeManagerModules.default
+              inputs.pi-flake.homeModules.default
+              inputs.rex.homeManagerModules.default
+              inputs.vicinae.homeManagerModules.default
+              (import ../modules/helpers/mergetools.nix)
+            ];
+            backupFileExtension = "hm-bak";
+            extraSpecialArgs = { inherit inputs; };
+          };
+          _module.args = {
+            isDarwin = false;
+            isNixOS = true;
+            hostname = "asche";
             inherit inputs';
             packages = config.packages;
             nurNoPkg = import inputs.nur {
@@ -190,6 +242,7 @@
               inputs.mics-skills.homeModules.default
               inputs.mcp-servers-nix.homeManagerModules.default
               inputs.pi-flake.homeModules.default
+              inputs.rex.homeManagerModules.default
               inputs.vicinae.homeManagerModules.default
               (import ../modules/helpers/mergetools.nix)
             ];

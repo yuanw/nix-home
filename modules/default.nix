@@ -54,6 +54,7 @@
     ];
 
     linux.imports = [
+      inputs.rex.nixosModules.default
       inputs.vicinae.nixosModules.default
       ./beszel.nix
       ./caddy.nix

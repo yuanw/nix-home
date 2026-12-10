@@ -31,6 +31,15 @@
 
     iets.url = "github:numtide/iets";
 
+    # Prebuilt Rex release flake (CLI, Linux server, home-manager & NixOS modules).
+    # Follows the snapshot channel to stay aligned with packages/rex/package.nix
+    # (which still packages Rex.app on macOS, since upstream only ships the CLI
+    # binary on darwin).
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Project jumper (modules/terminal/h.nix): `h <name>` finds a repo by name,
     # `h <owner>/<repo>` and `h <url>` name <codeRoot>/<host>/<owner>/<repo> and
     # clone it when it is missing.  The workspace tree is laid out for it.
@@ -229,7 +238,7 @@
     # maintained nixos-26.05 (6aefcda, 2026-09-09), rebases the cmm conntrack
     # patch onto it and fixes the initrd for the newer systemd. Kernel unchanged:
     # 6.12.49 at nxp-qoriq/linux@df24f94, so this bump fixes no kernel CVE.
-    mono-nix.url = "github:yuanw/mono-gateway-nix/ab3a30586946983ff9bdbb172f908095772c0d6c";
+    mono-nix.url = "github:yuanw/mono-gateway-nix/abe7c07d9fe31ad647c317ee1929bee91855d471";
   };
 
   outputs =

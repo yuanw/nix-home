@@ -1070,17 +1070,17 @@
         "nixpkgs": "nixpkgs_10"
       },
       "locked": {
-        "lastModified": 1796863098,
-        "narHash": "sha256-AMSp5jSd4FXe1caUkIzhXqLnzZ/EJaKV0FCyxO3Zmzk=",
+        "lastModified": 1796865296,
+        "narHash": "sha256-UAd/VdEv68mInAaf6kofHlnhd3eY5SF8leJnPqWpcBI=",
         "owner": "yuanw",
         "repo": "mono-gateway-nix",
-        "rev": "ab3a30586946983ff9bdbb172f908095772c0d6c",
+        "rev": "abe7c07d9fe31ad647c317ee1929bee91855d471",
         "type": "github"
       },
       "original": {
         "owner": "yuanw",
         "repo": "mono-gateway-nix",
-        "rev": "ab3a30586946983ff9bdbb172f908095772c0d6c",
+        "rev": "abe7c07d9fe31ad647c317ee1929bee91855d471",
         "type": "github"
       }
     },
@@ -1812,6 +1812,23 @@
         "type": "github"
       }
     },
+    "rex": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796856418,
+        "narHash": "sha256-RbBr70I4/LGJdUXCQ1FXF6mCrCzLjx7VlFrJRPZCsG8=",
+        "type": "tarball",
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3112.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -1858,6 +1875,7 @@
         "pi-flake": "pi-flake",
         "preservation": "preservation",
         "pstack-all": "pstack-all",
+        "rex": "rex",
         "treefmt-nix": "treefmt-nix_4",
         "vicinae": "vicinae",
         "vicinae-extensions": "vicinae-extensions"
