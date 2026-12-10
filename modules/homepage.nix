@@ -102,6 +102,7 @@ in
                 "Radarr"
                 "Prowlarr"
                 "qBittorrent"
+                "SABnzbd"
               ];
             }
           ];
@@ -122,6 +123,7 @@ in
           widgets = [
             "Beszel"
             "Uptime Kuma"
+            "Grafana"
             "Cockpit"
             "Harmonia"
             "DGX Spark Cockpit"
