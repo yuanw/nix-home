@@ -775,12 +775,22 @@ in
       echo "Granting Accessibility and Input Monitoring to OmniWM..."
       "$TCCUTIL" --insert com.barut.OmniWM || true
       "$TCCUTIL" --service kTCCServiceListenEvent --insert com.barut.OmniWM || true
-      # bootout during HM activation (omniwm-pause) may have removed the jobs;
-      # enable+kickstart brings them back once settings.toml has real UUIDs.
-      launchctl enable "gui/$(id -u '${username}')/org.nixos.omniwm" 2>/dev/null || true
-      launchctl kickstart -k "gui/$(id -u '${username}')/org.nixos.omniwm" || true
-      launchctl enable "gui/$(id -u '${username}')/org.nixos.omniwm-display-sync" 2>/dev/null || true
-      launchctl kickstart -k "gui/$(id -u '${username}')/org.nixos.omniwm-display-sync" || true
+      # bootout during HM activation (omniwm-pause) unloads the jobs from the
+      # gui/<uid> domain; bootstrap loads them back (and starts them via
+      # RunAtLoad) once settings.toml has real UUIDs, while kickstart restarts
+      # them if they were already loaded.
+      uid="$(id -u '${username}')"
+      for agent in org.nixos.omniwm${lib.optionalString cfg.syncDisplays " org.nixos.omniwm-display-sync"}; do
+        plist="${config.my.homeDirectory}/Library/LaunchAgents/$agent.plist"
+        if [ -f "$plist" ]; then
+          launchctl enable "gui/$uid/$agent" 2>/dev/null || true
+          if launchctl print "gui/$uid/$agent" >/dev/null 2>&1; then
+            launchctl kickstart -k "gui/$uid/$agent" || true
+          else
+            launchctl bootstrap "gui/$uid" "$plist" || true
+          fi
+        fi
+      done
     '';
   };
 }
