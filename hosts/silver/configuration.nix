@@ -1,4 +1,9 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 
 {
   imports = [ ./hardware-configuration.nix ];
@@ -256,6 +261,12 @@
           description = "Access point (e8450)";
           ping = "http://192.168.1.2";
         };
+        Grafana = {
+          icon = "grafana.png";
+          href = "https://monitoring.yuanw.me/grafana/";
+          description = "Clan metrics & logs (Mimir + Loki)";
+          siteMonitor = "https://monitoring.yuanw.me/grafana/api/health";
+        };
       };
     };
 
@@ -293,6 +304,7 @@
         port = 3000;
       };
       openwrt.url = "http://192.168.1.2";
+      grafana.url = "https://monitoring.yuanw.me/grafana/api/health";
     };
   };
 
@@ -307,6 +319,45 @@
     };
     agent.enable = true;
   };
+
+  # ─── Clan monitoring (Mimir + Loki + Grafana) ───────────────────────
+  # Server role is assigned in hosts/clan.nix with proxy.enable = false so
+  # Grafana advertises https://monitoring.yuanw.me/grafana/ (TLS terminates on
+  # misfit's Caddy, which proxies monitoring.yuanw.me -> silver.lan:80).
+  # Mimir defaults to :3001, which collides with Uptime Kuma above.
+  services.mimir.configuration.server.http_listen_port = lib.mkForce 3003;
+
+  networking.firewall.allowedTCPPorts = [ 80 ];
+
+  services.nginx = {
+    enable = true;
+    clientMaxBodySize = "16m";
+    preStart = ''
+      ln -sfn "$CREDENTIALS_DIRECTORY" /run/nginx/credentials
+    '';
+    virtualHosts."monitoring.yuanw.me" = {
+      default = true;
+      locations = {
+        "/mimir/" = {
+          basicAuthFile = "/run/nginx/credentials/mimir-auth-htpasswd";
+          proxyPass = "http://127.0.0.1:${toString config.services.mimir.configuration.server.http_listen_port}${config.services.mimir.configuration.server.http_path_prefix}/";
+        };
+        "/loki/" = {
+          basicAuthFile = "/run/nginx/credentials/loki-auth-htpasswd";
+          proxyPass = "http://127.0.0.1:${toString config.services.loki.configuration.server.http_listen_port}${config.services.loki.configuration.server.http_path_prefix}/";
+        };
+        "/grafana/" = {
+          proxyPass = "http://127.0.0.1:${toString config.services.grafana.settings.server.http_port}/";
+          proxyWebsockets = true;
+        };
+      };
+    };
+  };
+
+  systemd.services.nginx.serviceConfig.LoadCredential = [
+    "mimir-auth-htpasswd:${config.clan.core.vars.generators.mimir-auth.files.htpasswd.path}"
+    "loki-auth-htpasswd:${config.clan.core.vars.generators.loki-auth.files.htpasswd.path}"
+  ];
 
   # ─── Swap ───────────────────────────────────────────────────────────
   zramSwap.enable = true;

@@ -44,6 +44,27 @@
       };
     };
 
+    inventory.instances = {
+      monitoring = {
+        module = {
+          name = "monitoring";
+          input = "clan-core";
+        };
+        roles = {
+          client = {
+            tags.nixos = { };
+            settings.useSSL = true;
+          };
+          server.machines.silver.settings = {
+            grafana.enable = true;
+            host = "monitoring.yuanw.me";
+            proxy.enable = false;
+            proxy.useSSL = true;
+          };
+        };
+      };
+    };
+
     machines = {
       silver = withSystem "x86_64-linux" (
         {

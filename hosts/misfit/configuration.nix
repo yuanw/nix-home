@@ -354,6 +354,12 @@
         host = "silver.lan";
         port = 8090;
       };
+
+      # Clan monitoring stack (Mimir + Loki + Grafana) behind silver's nginx.
+      monitoring = {
+        host = "silver.lan";
+        port = 80;
+      };
     };
   };
 
@@ -1182,6 +1188,7 @@
       "/var/lib/sonarr"
       "/var/lib/bazarr"
       "/etc/secrets"
+      "/var/lib/sops-nix"
     ];
   };
 
