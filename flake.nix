@@ -229,7 +229,7 @@
     # maintained nixos-26.05 (6aefcda, 2026-09-09), rebases the cmm conntrack
     # patch onto it and fixes the initrd for the newer systemd. Kernel unchanged:
     # 6.12.49 at nxp-qoriq/linux@df24f94, so this bump fixes no kernel CVE.
-    mono-nix.url = "github:yuanw/mono-gateway-nix/f6560787c95b95af9d0457d3213e6d2e38770892";
+    mono-nix.url = "github:yuanw/mono-gateway-nix/ab3a30586946983ff9bdbb172f908095772c0d6c";
   };
 
   outputs =
