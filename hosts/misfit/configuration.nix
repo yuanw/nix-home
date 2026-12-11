@@ -574,14 +574,20 @@
         Movies = {
           collectionType = "movies";
           paths = [ "/data/Movies" ];
+          enableTrickplayImageExtraction = false;
+          extractTrickplayImagesDuringLibraryScan = false;
         };
         Shows = {
           collectionType = "tvshows";
           paths = [ "/data/Shows" ];
+          enableTrickplayImageExtraction = false;
+          extractTrickplayImagesDuringLibraryScan = false;
         };
         Music = {
           collectionType = "music";
           paths = [ "/data/Music" ];
+          enableTrickplayImageExtraction = false;
+          extractTrickplayImagesDuringLibraryScan = false;
         };
       };
     };
