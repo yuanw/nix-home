@@ -231,6 +231,12 @@
           description = "Soulseek client";
           siteMonitor = "https://slskd.yuanw.me";
         };
+        Aurral = {
+          icon = "mdi-music-circle";
+          href = "https://aurral.yuanw.me";
+          description = "Music discovery & streaming";
+          siteMonitor = "https://aurral.yuanw.me";
+        };
         "Home Assistant" = {
           icon = "home-assistant.png";
           href = "https://ha.yuanw.me";
@@ -296,6 +302,7 @@
       qbittorrent.url = "https://qbittorrent.yuanw.me";
       sabnzbd.url = "https://sabnzbd.yuanw.me";
       slskd.url = "https://slskd.yuanw.me";
+      aurral.url = "https://aurral.yuanw.me";
       home-assistant.url = "https://ha.yuanw.me";
       healthsave.url = "https://healthsave.yuanw.me/health";
       dgx-spark-cockpit = {

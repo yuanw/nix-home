@@ -459,6 +459,7 @@
     "d /data/Movies 2775 root media - -"
     "d /data/Shows 2775 root media - -"
     "d /data/Music 2775 root media - -"
+    "d /data/Aurral 2775 root media - -"
   ];
 
   # nixflix — migration Phase 3 (docs/nixflix-migration-plan.org).
@@ -783,7 +784,28 @@
             _secret = config.age.secrets.slskd-soulseek-password.path;
           };
         };
-        shares.directories = [ "/data/Music" ];
+        shares.directories = [
+          "/data/Music"
+          "/data/Aurral"
+        ];
+      };
+    };
+
+    aurral = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.aurral) with ACME TLS.
+      reverseProxy.expose = false;
+      # Separate from Lidarr's /data/Music (Aurral manages/renames/deletes files in libraryDir).
+      libraryDir = "/data/Aurral";
+      apiKey = {
+        _secret = config.clan.core.vars.generators.aurral.files.api-key.path;
+      };
+      settings.users.yuan = {
+        username = "yuan";
+        role = "admin";
+        password = {
+          _secret = config.clan.core.vars.generators.aurral.files.admin-password.path;
+        };
       };
     };
 
@@ -853,6 +875,13 @@
           {
             name = "lidarr";
             dir = "lidarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+          {
+            name = "aurral";
+            dir = "aurral";
             priority = 0;
             pp = 3;
             script = "None";
@@ -929,6 +958,31 @@
     host = "10.240.0.2";
     port = 5030;
   };
+
+  # Aurral secrets managed by clan vars (sops-nix).
+  clan.core.vars.generators.aurral = {
+    files.api-key = { };
+    files.admin-password = { };
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -hex 16 | tr -d '\n' > "$out/api-key"
+      openssl rand -base64 24 | tr -d '/+=\n' | head -c 24 > "$out/admin-password"
+    '';
+  };
+  # Pin UID 92 (nixflix's `mkForce { ... } // { uid = ... }` puts uid outside mkForce).
+  users.users.aurral = lib.mkForce { uid = 92; };
+  systemd.services.aurral = {
+    after = [ "var-lib-aurral.mount" ];
+    requires = [ "var-lib-aurral.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/aurral"
+    ];
+  };
+  my.caddy.services.aurral.port = 3001;
 
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
   # cannot come up without it.  ip_forward comes from vpn-netns.nix.
@@ -1326,6 +1380,7 @@
       "/var/lib/sonarr"
       "/var/lib/lidarr"
       "/var/lib/slskd"
+      "/var/lib/aurral"
       "/var/lib/bazarr"
       "/etc/secrets"
       "/var/lib/sops-nix"
