@@ -201,6 +201,12 @@
           description = "Movies";
           siteMonitor = "https://radarr.yuanw.me";
         };
+        Lidarr = {
+          icon = "lidarr.png";
+          href = "https://lidarr.yuanw.me";
+          description = "Music";
+          siteMonitor = "https://lidarr.yuanw.me";
+        };
         Prowlarr = {
           icon = "prowlarr.png";
           href = "https://prowlarr.yuanw.me";
@@ -279,6 +285,7 @@
       jellyfin.url = "https://jellyfin.yuanw.me";
       sonarr.url = "https://sonarr.yuanw.me";
       radarr.url = "https://radarr.yuanw.me";
+      lidarr.url = "https://lidarr.yuanw.me";
       prowlarr.url = "https://prowlarr.yuanw.me";
       qbittorrent.url = "https://qbittorrent.yuanw.me";
       sabnzbd.url = "https://sabnzbd.yuanw.me";

@@ -104,8 +104,10 @@ in
   "qbittorrent-webui-hash.age".publicKeys = users ++ [ misfit ];
   "radarr-api-key.age".publicKeys = users ++ [ misfit ];
   "sonarr-api-key.age".publicKeys = users ++ [ misfit ];
+  "lidarr-api-key.age".publicKeys = users ++ [ misfit ];
   "radarr-password.age".publicKeys = users ++ [ misfit ];
   "sonarr-password.age".publicKeys = users ++ [ misfit ];
+  "lidarr-password.age".publicKeys = users ++ [ misfit ];
   # Jellyfin bare API key (pass:jellyfin/apiKey) for nixflix.jellyfin.apiKey.
   "jellyfin-api-key.age".publicKeys = users ++ [ misfit ];
   # OpenSubtitles.com credentials (pass:opensubtitles/{username,password}) for

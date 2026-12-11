@@ -271,12 +271,14 @@
     # env files under /run/healthsave — the containers never need this file
     healthsave-env.file = ../../secrets/healthsave-env.age;
 
-    # Bare Radarr/Sonarr API keys + passwords for nixflix.radarr, nixflix.sonarr,
+    # Bare Radarr/Sonarr/Lidarr API keys + passwords for nixflix.{radarr,sonarr,lidarr},
     # nixflix.recyclarr, and Bazarr's `_secret` LoadCredential (read as root).
     radarr-api-key.file = ../../secrets/radarr-api-key.age;
     sonarr-api-key.file = ../../secrets/sonarr-api-key.age;
+    lidarr-api-key.file = ../../secrets/lidarr-api-key.age;
     radarr-password.file = ../../secrets/radarr-password.age;
     sonarr-password.file = ../../secrets/sonarr-password.age;
+    lidarr-password.file = ../../secrets/lidarr-password.age;
   };
 
   security.acme = {
@@ -451,6 +453,7 @@
     # needs to touch one of those titles, chgrp that title's directory, then.
     "d /data/Movies 2775 root media - -"
     "d /data/Shows 2775 root media - -"
+    "d /data/Music 2775 root media - -"
   ];
 
   # nixflix — migration Phase 3 (docs/nixflix-migration-plan.org).
@@ -562,6 +565,10 @@
         Shows = {
           collectionType = "tvshows";
           paths = [ "/data/Shows" ];
+        };
+        Music = {
+          collectionType = "music";
+          paths = [ "/data/Music" ];
         };
       };
     };
@@ -691,6 +698,59 @@
       };
     };
 
+    lidarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.lidarr) with ACME TLS.
+      reverseProxy.expose = false;
+      # Keep our 2775 root:media setgid tmpfiles rule on /data/Music instead of
+      # nixflix's 0775 rule; rootFolders still declares /data/Music via the API.
+      mediaDirs = [ ];
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.lidarr-api-key.path;
+        };
+        delayProfiles = [
+          {
+            enableUsenet = true;
+            enableTorrent = true;
+            preferredProtocol = "usenet";
+            usenetDelay = 0;
+            torrentDelay = 0;
+            bypassIfHighestQuality = true;
+            bypassIfAboveCustomFormatScore = false;
+            minimumCustomFormatScore = 0;
+            order = 2147483647;
+            tags = [ ];
+            id = 1;
+          }
+        ];
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.lidarr-password.path;
+          };
+        };
+        rootFolders = [
+          {
+            path = "/data/Music";
+            defaultQualityProfileId = 1;
+            defaultMetadataProfileId = 1;
+            defaultMonitorOption = "all";
+            defaultNewItemMonitorOption = "all";
+            defaultTags = [ ];
+            name = "Music";
+          }
+        ];
+      };
+    };
+
     usenetClients.sabnzbd = {
       enable = true;
       # Host-side: Usenet uses TLS on port 563 and avoids Mullvad throughput overhead.
@@ -754,6 +814,13 @@
             pp = 3;
             script = "None";
           }
+          {
+            name = "lidarr";
+            dir = "lidarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
         ];
       };
     };
@@ -788,10 +855,11 @@
     };
   };
 
-  # Prevent radarr/sonarr Jellyfin notification registration from racing a
+  # Prevent radarr/sonarr/lidarr Jellyfin notification registration from racing a
   # jellyfin-plugins restart on plugin updates.
   systemd.services.radarr-notifications.after = [ "jellyfin-plugins.service" ];
   systemd.services.sonarr-notifications.after = [ "jellyfin-plugins.service" ];
+  systemd.services.lidarr-notifications.after = [ "jellyfin-plugins.service" ];
 
   # The seeder lives in the seeder network namespace; the WebUI is reachable
   # from the host at 10.240.0.2:8080 (the namespace address).  Keep the vhost
@@ -947,9 +1015,25 @@
       "+${pkgs.coreutils}/bin/chown -R sonarr:media /var/lib/sonarr/.config/NzbDrone"
     ];
   };
+  # Pin Lidarr's UID (306, matching nixflix.globals.uids.lidarr) so impermanence
+  # reboots never reassign it and orphan /var/lib/lidarr or /data/Music.
+  users.users.lidarr.uid = 306;
+  systemd.services.lidarr = {
+    after = [ "var-lib-lidarr.mount" ];
+    requires = [ "var-lib-lidarr.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/lidarr"
+    ];
+    serviceConfig.ExecStartPre = [
+      "+${pkgs.coreutils}/bin/install -d -m700 -o lidarr -g media /var/lib/lidarr"
+      "+${pkgs.coreutils}/bin/chown -R lidarr:media /var/lib/lidarr"
+    ];
+  };
 
   my.caddy.services.radarr.port = 7878;
   my.caddy.services.sonarr.port = 8989;
+  my.caddy.services.lidarr.port = 8686;
   # No bazarr.yuanw.me, deliberately: Bazarr ships with auth disabled by default,
   # so use `ssh -N -L 6767:127.0.0.1:6767 misfit` when its UI is needed.
 
@@ -1189,6 +1273,7 @@
       "/var/lib/sabnzbd"
       "/var/lib/radarr"
       "/var/lib/sonarr"
+      "/var/lib/lidarr"
       "/var/lib/bazarr"
       "/etc/secrets"
       "/var/lib/sops-nix"
