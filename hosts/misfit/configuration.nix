@@ -807,6 +807,19 @@
           _secret = config.clan.core.vars.generators.aurral.files.admin-password.path;
         };
       };
+      oidc = {
+        enable = true;
+        issuer = "https://auth.yuanw.me";
+        clientId = {
+          _secret = config.clan.core.vars.generators.aurral-oidc.files.client-id.path;
+        };
+        clientSecret = {
+          _secret = config.clan.core.vars.generators.aurral-oidc.files.client-secret.path;
+        };
+        redirectUri = "https://aurral.yuanw.me/sso/callback";
+        adminUsers = [ "yuan" ];
+        domain = "https://auth.yuanw.me";
+      };
     };
 
     usenetClients.sabnzbd = {
@@ -971,6 +984,19 @@
       openssl rand -hex 16 | tr -d '\n' > "$out/api-key"
       openssl rand -base64 24 | tr -d '/+=\n' | head -c 24 > "$out/admin-password"
     '';
+  };
+  # Aurral OIDC credentials (prompted from Pocket ID after creating the Aurral client).
+  clan.core.vars.generators.aurral-oidc = {
+    prompts.client-id = {
+      type = "line";
+      description = "Pocket ID OIDC Client ID for Aurral";
+      persist = true;
+    };
+    prompts.client-secret = {
+      type = "hidden";
+      description = "Pocket ID OIDC Client Secret for Aurral";
+      persist = true;
+    };
   };
   # Pin UID 92 (nixflix's `mkForce { ... } // { uid = ... }` puts uid outside mkForce).
   users.users.aurral = lib.mkForce { uid = 92; };
