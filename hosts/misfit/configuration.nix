@@ -863,8 +863,10 @@
   my.caddy.services.prowlarr.port = 9696;
 
   # SABnzbd is managed by nixflix.usenetClients.sabnzbd above (host-side 127.0.0.1:8081).
-  # Ensure the persistence mount, /data mount, and ownership (migrating from the
-  # pre-existing Dec 6 /persistSave/var/lib/sabnzbd) before sabnzbd-prestart runs.
+  # Pin the live UID (uid=982) so impermanence reboots don't reassign it and orphan
+  # /data/usenet. Ensure the persistence mount, /data mount, and ownership before
+  # sabnzbd-prestart runs.
+  users.users.sabnzbd.uid = 982;
   systemd.services.sabnzbd = {
     after = [ "var-lib-sabnzbd.mount" ];
     requires = [ "var-lib-sabnzbd.mount" ];
