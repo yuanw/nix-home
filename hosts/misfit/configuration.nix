@@ -1421,7 +1421,7 @@
       [ -d "$target" ] || mkdir "$target"
       [ "$(cat "$target/enabled")" = 1 ] && echo 0 > "$target/enabled"
       ping -c1 -W2 192.168.1.216 >/dev/null || true
-      mac=$(ip neigh show 192.168.1.216 dev enp3s0 | awk '/lladdr/ { print $5; exit }')
+      mac=$(ip neigh show 192.168.1.216 dev enp3s0 | awk '{ for (i = 1; i < NF; i++) if ($i == "lladdr") { print $(i + 1); exit } }')
       echo enp3s0 > "$target/dev_name"
       echo 192.168.1.190 > "$target/local_ip"
       echo 192.168.1.216 > "$target/remote_ip"
