@@ -1009,8 +1009,6 @@
     };
   };
   systemd.services.pocket-id = {
-    after = [ "var-lib-pocket-id.mount" ];
-    requires = [ "var-lib-pocket-id.mount" ];
     unitConfig.RequiresMountsFor = [ "/var/lib/pocket-id" ];
     serviceConfig.ExecStartPre = [
       "+${pkgs.coreutils}/bin/install -d -m755 -o pocket-id -g pocket-id /var/lib/pocket-id"
