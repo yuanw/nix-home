@@ -175,7 +175,7 @@
     pi = {
       enable = true;
       defaultProvider = "dgx-spark";
-      defaultModel = "Inkling-2-Mini";
+      defaultModel = "Inkling-2-Mini-Abliterated";
       extensions = {
         web-fetch.enable = true;
         antigravity.enable = true;

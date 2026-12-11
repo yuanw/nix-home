@@ -271,12 +271,19 @@
     # env files under /run/healthsave — the containers never need this file
     healthsave-env.file = ../../secrets/healthsave-env.age;
 
-    # Bare Radarr/Sonarr API keys + passwords for nixflix.radarr, nixflix.sonarr,
+    # Bare Radarr/Sonarr/Lidarr API keys + passwords for nixflix.{radarr,sonarr,lidarr},
     # nixflix.recyclarr, and Bazarr's `_secret` LoadCredential (read as root).
     radarr-api-key.file = ../../secrets/radarr-api-key.age;
     sonarr-api-key.file = ../../secrets/sonarr-api-key.age;
+    lidarr-api-key.file = ../../secrets/lidarr-api-key.age;
     radarr-password.file = ../../secrets/radarr-password.age;
     sonarr-password.file = ../../secrets/sonarr-password.age;
+    lidarr-password.file = ../../secrets/lidarr-password.age;
+    # slskd (nixflix.slskd) WebUI password, REST API key, and Soulseek network creds.
+    slskd-password.file = ../../secrets/slskd-password.age;
+    slskd-api-key.file = ../../secrets/slskd-api-key.age;
+    slskd-soulseek-username.file = ../../secrets/slskd-soulseek-username.age;
+    slskd-soulseek-password.file = ../../secrets/slskd-soulseek-password.age;
   };
 
   security.acme = {
@@ -451,6 +458,8 @@
     # needs to touch one of those titles, chgrp that title's directory, then.
     "d /data/Movies 2775 root media - -"
     "d /data/Shows 2775 root media - -"
+    "d /data/Music 2775 root media - -"
+    "d /data/Aurral 2775 root media - -"
   ];
 
   # nixflix — migration Phase 3 (docs/nixflix-migration-plan.org).
@@ -478,6 +487,9 @@
     # Live UID on misfit (uid=996): nixflix's default 146 would mkForce the UID
     # and orphan /var/lib/jellyfin on activation.
     globals.uids.jellyfin = 996;
+    # Pin slskd's UID (matches nixflix's default 253) so impermanence reboots
+    # never reassign it and orphan /var/lib/slskd or /data/slskd.
+    globals.uids.slskd = 253;
     # Reverse proxy: Caddy, same as before.  enable here so the module itself
     # is in the tree — no nixflix vhosts are generated (see expose below), so
     # the existing my.caddy vhosts keep serving.
@@ -537,9 +549,13 @@
       };
       # AMD Raphael Radeon 610M iGPU at /dev/dri/renderD128.
       encoding.hardwareAccelerationType = "vaapi";
+      # Software-only trickplay. The nightly trickplay task on VAAPI took GPU
+      # memory from ~29% to ~90% of 16.9 GB within minutes and both hard hangs
+      # (2026-12-10 11:23, 2026-12-11 04:00) landed mid trickplay ffmpeg run,
+      # with nothing in the kernel log. Playback transcoding stays on VAAPI.
       system.trickplayOptions = {
-        enableHwAcceleration = true;
-        enableHwEncoding = true;
+        enableHwAcceleration = false;
+        enableHwEncoding = false;
       };
       plugins."Open Subtitles" = {
         enable = true;
@@ -558,10 +574,20 @@
         Movies = {
           collectionType = "movies";
           paths = [ "/data/Movies" ];
+          enableTrickplayImageExtraction = false;
+          extractTrickplayImagesDuringLibraryScan = false;
         };
         Shows = {
           collectionType = "tvshows";
           paths = [ "/data/Shows" ];
+          enableTrickplayImageExtraction = false;
+          extractTrickplayImagesDuringLibraryScan = false;
+        };
+        Music = {
+          collectionType = "music";
+          paths = [ "/data/Music" ];
+          enableTrickplayImageExtraction = false;
+          extractTrickplayImagesDuringLibraryScan = false;
         };
       };
     };
@@ -691,6 +717,121 @@
       };
     };
 
+    lidarr = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.lidarr) with ACME TLS.
+      reverseProxy.expose = false;
+      # Keep our 2775 root:media setgid tmpfiles rule on /data/Music instead of
+      # nixflix's 0775 rule; rootFolders still declares /data/Music via the API.
+      mediaDirs = [ ];
+      settings.server = {
+        bindAddress = "127.0.0.1";
+        isProxied = true;
+      };
+      config = {
+        apiKey = {
+          _secret = config.age.secrets.lidarr-api-key.path;
+        };
+        delayProfiles = [
+          {
+            enableUsenet = true;
+            enableTorrent = true;
+            preferredProtocol = "usenet";
+            usenetDelay = 0;
+            torrentDelay = 0;
+            bypassIfHighestQuality = true;
+            bypassIfAboveCustomFormatScore = false;
+            minimumCustomFormatScore = 0;
+            order = 2147483647;
+            tags = [ ];
+            id = 1;
+          }
+        ];
+        hostConfig = {
+          bindAddress = "127.0.0.1";
+          authenticationMethod = "forms";
+          authenticationRequired = "enabled";
+          username = "yuan";
+          password = {
+            _secret = config.age.secrets.lidarr-password.path;
+          };
+        };
+        rootFolders = [
+          {
+            path = "/data/Music";
+            defaultQualityProfileId = 1;
+            defaultMetadataProfileId = 1;
+            defaultMonitorOption = "all";
+            defaultNewItemMonitorOption = "all";
+            defaultTags = [ ];
+            name = "Music";
+          }
+        ];
+      };
+    };
+
+    slskd = {
+      enable = true;
+      # Route Soulseek P2P traffic through the Mullvad VPN namespace (seeder).
+      vpn.enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.slskd) with ACME TLS.
+      reverseProxy.expose = false;
+      # Live on zroot/data alongside /data/torrents and /data/usenet.
+      downloadsDir = "/data/slskd";
+      username = "yuan";
+      password = {
+        _secret = config.age.secrets.slskd-password.path;
+      };
+      apiKey = {
+        _secret = config.age.secrets.slskd-api-key.path;
+      };
+      settings = {
+        soulseek = {
+          username = {
+            _secret = config.age.secrets.slskd-soulseek-username.path;
+          };
+          password = {
+            _secret = config.age.secrets.slskd-soulseek-password.path;
+          };
+        };
+        shares.directories = [
+          "/data/Music"
+          "/data/Aurral"
+        ];
+      };
+    };
+
+    aurral = {
+      enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.aurral) with ACME TLS.
+      reverseProxy.expose = false;
+      # Separate from Lidarr's /data/Music (Aurral manages/renames/deletes files in libraryDir).
+      libraryDir = "/data/Aurral";
+      apiKey = {
+        _secret = config.clan.core.vars.generators.aurral.files.api-key.path;
+      };
+      settings.users.yuan = {
+        username = "yuan";
+        role = "admin";
+        password = {
+          _secret = config.clan.core.vars.generators.aurral.files.admin-password.path;
+        };
+      };
+      oidc = {
+        enable = true;
+        issuer = "https://auth.yuanw.me";
+        clientId = {
+          _secret = config.clan.core.vars.generators.aurral-oidc.files.client-id.path;
+        };
+        clientSecret = {
+          _secret = config.clan.core.vars.generators.aurral-oidc.files.client-secret.path;
+        };
+        redirectUri = "https://aurral.yuanw.me/sso/callback";
+        adminUsers = [ "yuan" ];
+        domain = "https://auth.yuanw.me";
+      };
+    };
+
     usenetClients.sabnzbd = {
       enable = true;
       # Host-side: Usenet uses TLS on port 563 and avoids Mullvad throughput overhead.
@@ -754,6 +895,20 @@
             pp = 3;
             script = "None";
           }
+          {
+            name = "lidarr";
+            dir = "lidarr";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
+          {
+            name = "aurral";
+            dir = "aurral";
+            priority = 0;
+            pp = 3;
+            script = "None";
+          }
         ];
       };
     };
@@ -788,10 +943,11 @@
     };
   };
 
-  # Prevent radarr/sonarr Jellyfin notification registration from racing a
+  # Prevent radarr/sonarr/lidarr Jellyfin notification registration from racing a
   # jellyfin-plugins restart on plugin updates.
   systemd.services.radarr-notifications.after = [ "jellyfin-plugins.service" ];
   systemd.services.sonarr-notifications.after = [ "jellyfin-plugins.service" ];
+  systemd.services.lidarr-notifications.after = [ "jellyfin-plugins.service" ];
 
   # The seeder lives in the seeder network namespace; the WebUI is reachable
   # from the host at 10.240.0.2:8080 (the namespace address).  Keep the vhost
@@ -810,10 +966,99 @@
     host = "10.240.0.2";
     port = 8080;
   };
+  # slskd runs inside the seeder VPN namespace (10.240.0.2:5030).
+  # Pin UID 253 (nixflix's `mkForce { ... } // { uid = ... }` puts uid outside mkForce).
+  users.users.slskd = lib.mkForce { uid = 253; };
+  systemd.services.slskd = {
+    after = [ "var-lib-slskd.mount" ];
+    requires = [ "var-lib-slskd.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/slskd"
+    ];
+  };
+  my.caddy.services.slskd = {
+    host = "10.240.0.2";
+    port = 5030;
+  };
+
+  # Aurral secrets managed by clan vars (sops-nix).
+  clan.core.vars.generators.aurral = {
+    files.api-key = { };
+    files.admin-password = { };
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -hex 16 | tr -d '\n' > "$out/api-key"
+      openssl rand -base64 24 | tr -d '/+=\n' | head -c 24 > "$out/admin-password"
+    '';
+  };
+  # Aurral OIDC credentials (prompted from Pocket ID after creating the Aurral client).
+  clan.core.vars.generators.aurral-oidc = {
+    prompts.client-id = {
+      type = "line";
+      description = "Pocket ID OIDC Client ID for Aurral";
+      persist = true;
+    };
+    prompts.client-secret = {
+      type = "hidden";
+      description = "Pocket ID OIDC Client Secret for Aurral";
+      persist = true;
+    };
+  };
+  # Pin UID 92 (nixflix's `mkForce { ... } // { uid = ... }` puts uid outside mkForce).
+  users.users.aurral = lib.mkForce { uid = 92; };
+  systemd.services.aurral = {
+    after = [ "var-lib-aurral.mount" ];
+    requires = [ "var-lib-aurral.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/aurral"
+    ];
+  };
+  my.caddy.services.aurral.port = 3001;
+
+  # ─── Pocket ID (OIDC identity provider at https://auth.yuanw.me) ──────────
+  clan.core.vars.generators.pocket-id = {
+    files.encryption-key = { };
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -base64 32 | tr -d '\n' > "$out/encryption-key"
+    '';
+  };
+  users.users.pocket-id.uid = 254;
+  users.groups.pocket-id.gid = 254;
+  services.pocket-id = {
+    enable = true;
+    credentials.ENCRYPTION_KEY = config.clan.core.vars.generators.pocket-id.files.encryption-key.path;
+    settings = {
+      APP_URL = "https://auth.yuanw.me";
+      TRUST_PROXY = true;
+      ANALYTICS_DISABLED = true;
+      HOST = "127.0.0.1";
+      PORT = "1411";
+    };
+  };
+  systemd.services.pocket-id = {
+    unitConfig.RequiresMountsFor = [ "/var/lib/pocket-id" ];
+    serviceConfig.ExecStartPre = [
+      "+${pkgs.coreutils}/bin/install -d -m755 -o pocket-id -g pocket-id /var/lib/pocket-id"
+      "+${pkgs.coreutils}/bin/chown -R pocket-id:pocket-id /var/lib/pocket-id"
+    ];
+  };
+  my.caddy.services.auth.port = 1411;
 
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
   # cannot come up without it.  ip_forward comes from vpn-netns.nix.
-  boot.kernelModules = [ "wireguard" ];
+  boot.kernelModules = [
+    "wireguard"
+    "netconsole" # see "Hang recovery + post-mortem"
+  ];
 
   # vpn-confinement's outer WireGuard UDP leaves the namespace via the veth/
   # bridge with the bridge's source IP (10.240.0.0/24); without this the relay
@@ -863,8 +1108,10 @@
   my.caddy.services.prowlarr.port = 9696;
 
   # SABnzbd is managed by nixflix.usenetClients.sabnzbd above (host-side 127.0.0.1:8081).
-  # Ensure the persistence mount, /data mount, and ownership (migrating from the
-  # pre-existing Dec 6 /persistSave/var/lib/sabnzbd) before sabnzbd-prestart runs.
+  # Pin the live UID (uid=982) so impermanence reboots don't reassign it and orphan
+  # /data/usenet. Ensure the persistence mount, /data mount, and ownership before
+  # sabnzbd-prestart runs.
+  users.users.sabnzbd.uid = 982;
   systemd.services.sabnzbd = {
     after = [ "var-lib-sabnzbd.mount" ];
     requires = [ "var-lib-sabnzbd.mount" ];
@@ -945,9 +1192,25 @@
       "+${pkgs.coreutils}/bin/chown -R sonarr:media /var/lib/sonarr/.config/NzbDrone"
     ];
   };
+  # Pin Lidarr's UID (306, matching nixflix.globals.uids.lidarr) so impermanence
+  # reboots never reassign it and orphan /var/lib/lidarr or /data/Music.
+  users.users.lidarr.uid = 306;
+  systemd.services.lidarr = {
+    after = [ "var-lib-lidarr.mount" ];
+    requires = [ "var-lib-lidarr.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/lidarr"
+    ];
+    serviceConfig.ExecStartPre = [
+      "+${pkgs.coreutils}/bin/install -d -m700 -o lidarr -g media /var/lib/lidarr"
+      "+${pkgs.coreutils}/bin/chown -R lidarr:media /var/lib/lidarr"
+    ];
+  };
 
   my.caddy.services.radarr.port = 7878;
   my.caddy.services.sonarr.port = 8989;
+  my.caddy.services.lidarr.port = 8686;
   # No bazarr.yuanw.me, deliberately: Bazarr ships with auth disabled by default,
   # so use `ssh -N -L 6767:127.0.0.1:6767 misfit` when its UI is needed.
 
@@ -1114,6 +1377,67 @@
     "zfs.zfs_arc_max=4294967296"
   ];
 
+  # ─── Hang recovery + post-mortem ───────────────────────────────────
+  # The two hangs above left the box wedged (fans flat out) until a power
+  # cycle and wrote nothing to the journal: tasks piled up in D state while
+  # the disk-backed journal could no longer flush. Turn any such hang into a
+  # panic, reboot by itself, and leave the oops somewhere that survives.
+  boot.kernel.sysctl = {
+    "kernel.panic" = 10; # reboot 10 s after a panic
+    "kernel.panic_on_oops" = 1;
+    "kernel.softlockup_panic" = 1;
+    "kernel.hardlockup_panic" = 1;
+    # The hangs presented as blocked tasks, not spinning CPUs; this is the
+    # detector that catches that. 240 s rather than the 120 s default so a
+    # slow ZFS txg sync under scrub can't trip it.
+    "kernel.hung_task_timeout_secs" = 240;
+    "kernel.hung_task_panic" = 1;
+  };
+  # SP5100 TCO hardware watchdog (/dev/watchdog0): if PID 1 itself stops
+  # being scheduled the board resets after 30 s.
+  systemd.settings.Manager.RuntimeWatchdogSec = "30s";
+
+  # Panic dmesg goes to EFI pstore (efi_pstore is already the backend);
+  # systemd-pstore moves it here on the next boot. Persisted below, since /
+  # is rolled back every boot.
+  # Live kernel messages also go to silver over netconsole, so a hang that
+  # never panics still leaves a trail: `journalctl -t netconsole-misfit` on
+  # silver. Configured through configfs once enp3s0 is up, rather than as a
+  # module option at boot, so the target's MAC can be resolved first.
+  systemd.services.netconsole = {
+    description = "Send kernel messages to silver over netconsole";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [
+      "network-online.target"
+      "sys-kernel-config.mount"
+    ];
+    path = [
+      pkgs.iproute2
+      pkgs.iputils
+      pkgs.gawk
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      set -eu
+      target=/sys/kernel/config/netconsole/silver
+      [ -d "$target" ] || mkdir "$target"
+      [ "$(cat "$target/enabled")" = 1 ] && echo 0 > "$target/enabled"
+      ping -c1 -W2 192.168.1.216 >/dev/null || true
+      mac=$(ip neigh show 192.168.1.216 dev enp3s0 | awk '{ for (i = 1; i < NF; i++) if ($i == "lladdr") { print $(i + 1); exit } }')
+      echo enp3s0 > "$target/dev_name"
+      echo 192.168.1.190 > "$target/local_ip"
+      echo 192.168.1.216 > "$target/remote_ip"
+      echo 6666 > "$target/remote_port"
+      echo "''${mac:-ff:ff:ff:ff:ff:ff}" > "$target/remote_mac"
+      echo 1 > "$target/enabled"
+    '';
+    preStop = "echo 0 > /sys/kernel/config/netconsole/silver/enabled || true";
+  };
+
   # give network + sshd a chance to come up before the pool-unlock prompt
   # waits on a human; keep the module's own deps + add sshd/networkd (safe
   # whatever the list-merge semantics; duplicates are harmless)
@@ -1155,12 +1479,17 @@
   fileSystems."/persistSave".neededForBoot = true;
   fileSystems."/sshkeys".neededForBoot = true;
 
+  # /persistSave is neededForBoot = true, whereas the /var/lib/sops-nix bind mount
+  # only comes up later under systemd — after initrd-nixos-activation runs sops-install-secrets.
+  sops.age.keyFile = lib.mkForce "/persistSave/var/lib/sops-nix/key.txt";
+
   environment.persistence."/persist" = {
     hideMounts = true;
     directories = [
       "/home"
       "/var/log"
       "/var/lib/nixos"
+      "/var/lib/systemd/pstore"
       "/var/lib/private"
       "/etc/nixos"
     ];
@@ -1187,6 +1516,10 @@
       "/var/lib/sabnzbd"
       "/var/lib/radarr"
       "/var/lib/sonarr"
+      "/var/lib/lidarr"
+      "/var/lib/slskd"
+      "/var/lib/aurral"
+      "/var/lib/pocket-id"
       "/var/lib/bazarr"
       "/etc/secrets"
       "/var/lib/sops-nix"

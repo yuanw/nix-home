@@ -201,6 +201,12 @@
           description = "Movies";
           siteMonitor = "https://radarr.yuanw.me";
         };
+        Lidarr = {
+          icon = "lidarr.png";
+          href = "https://lidarr.yuanw.me";
+          description = "Music";
+          siteMonitor = "https://lidarr.yuanw.me";
+        };
         Prowlarr = {
           icon = "prowlarr.png";
           href = "https://prowlarr.yuanw.me";
@@ -218,6 +224,24 @@
           href = "https://sabnzbd.yuanw.me";
           description = "Usenet client";
           siteMonitor = "https://sabnzbd.yuanw.me";
+        };
+        slskd = {
+          icon = "slskd.png";
+          href = "https://slskd.yuanw.me";
+          description = "Soulseek client";
+          siteMonitor = "https://slskd.yuanw.me";
+        };
+        Aurral = {
+          icon = "mdi-music-circle";
+          href = "https://aurral.yuanw.me";
+          description = "Music discovery & streaming";
+          siteMonitor = "https://aurral.yuanw.me";
+        };
+        "Pocket ID" = {
+          icon = "pocket-id.png";
+          href = "https://auth.yuanw.me";
+          description = "OIDC identity provider";
+          siteMonitor = "https://auth.yuanw.me/healthz";
         };
         "Home Assistant" = {
           icon = "home-assistant.png";
@@ -279,9 +303,13 @@
       jellyfin.url = "https://jellyfin.yuanw.me";
       sonarr.url = "https://sonarr.yuanw.me";
       radarr.url = "https://radarr.yuanw.me";
+      lidarr.url = "https://lidarr.yuanw.me";
       prowlarr.url = "https://prowlarr.yuanw.me";
       qbittorrent.url = "https://qbittorrent.yuanw.me";
       sabnzbd.url = "https://sabnzbd.yuanw.me";
+      slskd.url = "https://slskd.yuanw.me";
+      aurral.url = "https://aurral.yuanw.me";
+      pocket-id.url = "https://auth.yuanw.me/healthz";
       home-assistant.url = "https://ha.yuanw.me";
       healthsave.url = "https://healthsave.yuanw.me/health";
       dgx-spark-cockpit = {
@@ -314,6 +342,27 @@
     };
     agent.enable = true;
   };
+
+  # ─── netconsole sink for misfit ─────────────────────────────────────
+  # misfit streams kernel messages here (see "Hang recovery + post-mortem" in
+  # hosts/misfit/configuration.nix) so a hard hang that never reaches its own
+  # disk still leaves a trail: `journalctl -t netconsole-misfit`.
+  systemd.services.netconsole-misfit = {
+    description = "Receive misfit kernel messages over netconsole";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.socat}/bin/socat -u UDP4-RECV:6666,range=192.168.1.190/32 STDOUT";
+      StandardOutput = "journal";
+      SyslogIdentifier = "netconsole-misfit";
+      DynamicUser = true;
+      Restart = "always";
+    };
+  };
+  # Only misfit may send; nothing else on the LAN reaches the port.
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -p udp -s 192.168.1.190 --dport 6666 -j nixos-fw-accept
+  '';
 
   # ─── Clan monitoring (Mimir + Loki + Grafana) ───────────────────────
   # Server role is assigned in hosts/clan.nix with proxy.enable = false so
