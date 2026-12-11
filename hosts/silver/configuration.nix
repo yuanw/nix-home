@@ -225,6 +225,12 @@
           description = "Usenet client";
           siteMonitor = "https://sabnzbd.yuanw.me";
         };
+        slskd = {
+          icon = "slskd.png";
+          href = "https://slskd.yuanw.me";
+          description = "Soulseek client";
+          siteMonitor = "https://slskd.yuanw.me";
+        };
         "Home Assistant" = {
           icon = "home-assistant.png";
           href = "https://ha.yuanw.me";
@@ -289,6 +295,7 @@
       prowlarr.url = "https://prowlarr.yuanw.me";
       qbittorrent.url = "https://qbittorrent.yuanw.me";
       sabnzbd.url = "https://sabnzbd.yuanw.me";
+      slskd.url = "https://slskd.yuanw.me";
       home-assistant.url = "https://ha.yuanw.me";
       healthsave.url = "https://healthsave.yuanw.me/health";
       dgx-spark-cockpit = {

@@ -279,6 +279,11 @@
     radarr-password.file = ../../secrets/radarr-password.age;
     sonarr-password.file = ../../secrets/sonarr-password.age;
     lidarr-password.file = ../../secrets/lidarr-password.age;
+    # slskd (nixflix.slskd) WebUI password, REST API key, and Soulseek network creds.
+    slskd-password.file = ../../secrets/slskd-password.age;
+    slskd-api-key.file = ../../secrets/slskd-api-key.age;
+    slskd-soulseek-username.file = ../../secrets/slskd-soulseek-username.age;
+    slskd-soulseek-password.file = ../../secrets/slskd-soulseek-password.age;
   };
 
   security.acme = {
@@ -481,6 +486,9 @@
     # Live UID on misfit (uid=996): nixflix's default 146 would mkForce the UID
     # and orphan /var/lib/jellyfin on activation.
     globals.uids.jellyfin = 996;
+    # Pin slskd's UID (matches nixflix's default 253) so impermanence reboots
+    # never reassign it and orphan /var/lib/slskd or /data/slskd.
+    globals.uids.slskd = 253;
     # Reverse proxy: Caddy, same as before.  enable here so the module itself
     # is in the tree — no nixflix vhosts are generated (see expose below), so
     # the existing my.caddy vhosts keep serving.
@@ -751,6 +759,34 @@
       };
     };
 
+    slskd = {
+      enable = true;
+      # Route Soulseek P2P traffic through the Mullvad VPN namespace (seeder).
+      vpn.enable = true;
+      # Keep the hand-wired Caddy vhost (my.caddy.services.slskd) with ACME TLS.
+      reverseProxy.expose = false;
+      # Live on zroot/data alongside /data/torrents and /data/usenet.
+      downloadsDir = "/data/slskd";
+      username = "yuan";
+      password = {
+        _secret = config.age.secrets.slskd-password.path;
+      };
+      apiKey = {
+        _secret = config.age.secrets.slskd-api-key.path;
+      };
+      settings = {
+        soulseek = {
+          username = {
+            _secret = config.age.secrets.slskd-soulseek-username.path;
+          };
+          password = {
+            _secret = config.age.secrets.slskd-soulseek-password.path;
+          };
+        };
+        shares.directories = [ "/data/Music" ];
+      };
+    };
+
     usenetClients.sabnzbd = {
       enable = true;
       # Host-side: Usenet uses TLS on port 563 and avoids Mullvad throughput overhead.
@@ -877,6 +913,21 @@
   my.caddy.services.qbittorrent = {
     host = "10.240.0.2";
     port = 8080;
+  };
+  # slskd runs inside the seeder VPN namespace (10.240.0.2:5030).
+  # Pin UID 253 (nixflix's `mkForce { ... } // { uid = ... }` puts uid outside mkForce).
+  users.users.slskd = lib.mkForce { uid = 253; };
+  systemd.services.slskd = {
+    after = [ "var-lib-slskd.mount" ];
+    requires = [ "var-lib-slskd.mount" ];
+    unitConfig.RequiresMountsFor = [
+      "/data"
+      "/var/lib/slskd"
+    ];
+  };
+  my.caddy.services.slskd = {
+    host = "10.240.0.2";
+    port = 5030;
   };
 
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
@@ -1274,6 +1325,7 @@
       "/var/lib/radarr"
       "/var/lib/sonarr"
       "/var/lib/lidarr"
+      "/var/lib/slskd"
       "/var/lib/bazarr"
       "/etc/secrets"
       "/var/lib/sops-nix"

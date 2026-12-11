@@ -108,6 +108,11 @@ in
   "radarr-password.age".publicKeys = users ++ [ misfit ];
   "sonarr-password.age".publicKeys = users ++ [ misfit ];
   "lidarr-password.age".publicKeys = users ++ [ misfit ];
+  # slskd (nixflix.slskd) WebUI password, REST API key, and Soulseek network creds.
+  "slskd-password.age".publicKeys = users ++ [ misfit ];
+  "slskd-api-key.age".publicKeys = users ++ [ misfit ];
+  "slskd-soulseek-username.age".publicKeys = users ++ [ misfit ];
+  "slskd-soulseek-password.age".publicKeys = users ++ [ misfit ];
   # Jellyfin bare API key (pass:jellyfin/apiKey) for nixflix.jellyfin.apiKey.
   "jellyfin-api-key.age".publicKeys = users ++ [ misfit ];
   # OpenSubtitles.com credentials (pass:opensubtitles/{username,password}) for
