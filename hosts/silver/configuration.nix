@@ -237,6 +237,12 @@
           description = "Music discovery & streaming";
           siteMonitor = "https://aurral.yuanw.me";
         };
+        "Pocket ID" = {
+          icon = "pocket-id.png";
+          href = "https://auth.yuanw.me";
+          description = "OIDC identity provider";
+          siteMonitor = "https://auth.yuanw.me/healthz";
+        };
         "Home Assistant" = {
           icon = "home-assistant.png";
           href = "https://ha.yuanw.me";
@@ -303,6 +309,7 @@
       sabnzbd.url = "https://sabnzbd.yuanw.me";
       slskd.url = "https://slskd.yuanw.me";
       aurral.url = "https://aurral.yuanw.me";
+      pocket-id.url = "https://auth.yuanw.me/healthz";
       home-assistant.url = "https://ha.yuanw.me";
       healthsave.url = "https://healthsave.yuanw.me/health";
       dgx-spark-cockpit = {

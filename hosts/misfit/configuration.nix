@@ -984,6 +984,41 @@
   };
   my.caddy.services.aurral.port = 3001;
 
+  # ─── Pocket ID (OIDC identity provider at https://auth.yuanw.me) ──────────
+  clan.core.vars.generators.pocket-id = {
+    files.encryption-key = { };
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -base64 32 | tr -d '\n' > "$out/encryption-key"
+    '';
+  };
+  users.users.pocket-id.uid = 254;
+  users.groups.pocket-id.gid = 254;
+  services.pocket-id = {
+    enable = true;
+    credentials.ENCRYPTION_KEY = config.clan.core.vars.generators.pocket-id.files.encryption-key.path;
+    settings = {
+      APP_URL = "https://auth.yuanw.me";
+      TRUST_PROXY = true;
+      ANALYTICS_DISABLED = true;
+      HOST = "127.0.0.1";
+      PORT = "1411";
+    };
+  };
+  systemd.services.pocket-id = {
+    after = [ "var-lib-pocket-id.mount" ];
+    requires = [ "var-lib-pocket-id.mount" ];
+    unitConfig.RequiresMountsFor = [ "/var/lib/pocket-id" ];
+    serviceConfig.ExecStartPre = [
+      "+${pkgs.coreutils}/bin/install -d -m755 -o pocket-id -g pocket-id /var/lib/pocket-id"
+      "+${pkgs.coreutils}/bin/chown -R pocket-id:pocket-id /var/lib/pocket-id"
+    ];
+  };
+  my.caddy.services.auth.port = 1411;
+
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
   # cannot come up without it.  ip_forward comes from vpn-netns.nix.
   boot.kernelModules = [ "wireguard" ];
@@ -1381,6 +1416,7 @@
       "/var/lib/lidarr"
       "/var/lib/slskd"
       "/var/lib/aurral"
+      "/var/lib/pocket-id"
       "/var/lib/bazarr"
       "/etc/secrets"
       "/var/lib/sops-nix"
