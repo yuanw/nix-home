@@ -13,6 +13,29 @@
       _launch = true;
       contextWindow = 262144;
       # Must match the served name exactly (TensorFold SERVED_NAME).
+      id = "Inkling-2-Mini-Abliterated";
+      input = [
+        "text"
+        "image"
+      ];
+      maxTokens = 32768;
+      name = "Inkling 2 Mini Abliterated (DGX Spark, TensorFold)";
+      reasoning = true;
+      # The server's effort names; "none" still reasons a little (model card).
+      thinkingLevelMap = {
+        off = "none";
+        minimal = "minimal";
+        low = "low";
+        medium = "medium";
+        high = "high";
+        xhigh = "xhigh";
+        max = "max";
+      };
+    }
+    {
+      _launch = true;
+      contextWindow = 262144;
+      # Must match the served name exactly (TensorFold SERVED_NAME).
       id = "Inkling-2-Mini";
       input = [
         "text"

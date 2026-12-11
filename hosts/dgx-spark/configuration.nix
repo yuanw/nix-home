@@ -39,6 +39,7 @@
     before = [
       "tensorfold-zig.service"
       "inkling2-mini-tf.service"
+      "inkling2-mini-abliterated-tf.service"
     ];
     serviceConfig = {
       Type = "oneshot";
@@ -225,6 +226,7 @@
     enable = true;
     openFirewall = true;
     environmentFile = config.age.secrets.hf-token.path;
+    abliterated.enable = true;
   };
 
   # (the tensorfold-zig state dir rules live in
