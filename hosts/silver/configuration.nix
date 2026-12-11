@@ -343,6 +343,27 @@
     agent.enable = true;
   };
 
+  # ─── netconsole sink for misfit ─────────────────────────────────────
+  # misfit streams kernel messages here (see "Hang recovery + post-mortem" in
+  # hosts/misfit/configuration.nix) so a hard hang that never reaches its own
+  # disk still leaves a trail: `journalctl -t netconsole-misfit`.
+  systemd.services.netconsole-misfit = {
+    description = "Receive misfit kernel messages over netconsole";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.socat}/bin/socat -u UDP4-RECV:6666,range=192.168.1.190/32 STDOUT";
+      StandardOutput = "journal";
+      SyslogIdentifier = "netconsole-misfit";
+      DynamicUser = true;
+      Restart = "always";
+    };
+  };
+  # Only misfit may send; nothing else on the LAN reaches the port.
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -p udp -s 192.168.1.190 --dport 6666 -j nixos-fw-accept
+  '';
+
   # ─── Clan monitoring (Mimir + Loki + Grafana) ───────────────────────
   # Server role is assigned in hosts/clan.nix with proxy.enable = false so
   # Grafana advertises https://monitoring.yuanw.me/grafana/ (TLS terminates on

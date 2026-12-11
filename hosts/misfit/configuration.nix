@@ -549,9 +549,13 @@
       };
       # AMD Raphael Radeon 610M iGPU at /dev/dri/renderD128.
       encoding.hardwareAccelerationType = "vaapi";
+      # Software-only trickplay. The nightly trickplay task on VAAPI took GPU
+      # memory from ~29% to ~90% of 16.9 GB within minutes and both hard hangs
+      # (2026-12-10 11:23, 2026-12-11 04:00) landed mid trickplay ffmpeg run,
+      # with nothing in the kernel log. Playback transcoding stays on VAAPI.
       system.trickplayOptions = {
-        enableHwAcceleration = true;
-        enableHwEncoding = true;
+        enableHwAcceleration = false;
+        enableHwEncoding = false;
       };
       plugins."Open Subtitles" = {
         enable = true;
@@ -1045,7 +1049,10 @@
 
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
   # cannot come up without it.  ip_forward comes from vpn-netns.nix.
-  boot.kernelModules = [ "wireguard" ];
+  boot.kernelModules = [
+    "wireguard"
+    "netconsole" # see "Hang recovery + post-mortem"
+  ];
 
   # vpn-confinement's outer WireGuard UDP leaves the namespace via the veth/
   # bridge with the bridge's source IP (10.240.0.0/24); without this the relay
@@ -1364,6 +1371,67 @@
     "zfs.zfs_arc_max=4294967296"
   ];
 
+  # ─── Hang recovery + post-mortem ───────────────────────────────────
+  # The two hangs above left the box wedged (fans flat out) until a power
+  # cycle and wrote nothing to the journal: tasks piled up in D state while
+  # the disk-backed journal could no longer flush. Turn any such hang into a
+  # panic, reboot by itself, and leave the oops somewhere that survives.
+  boot.kernel.sysctl = {
+    "kernel.panic" = 10; # reboot 10 s after a panic
+    "kernel.panic_on_oops" = 1;
+    "kernel.softlockup_panic" = 1;
+    "kernel.hardlockup_panic" = 1;
+    # The hangs presented as blocked tasks, not spinning CPUs; this is the
+    # detector that catches that. 240 s rather than the 120 s default so a
+    # slow ZFS txg sync under scrub can't trip it.
+    "kernel.hung_task_timeout_secs" = 240;
+    "kernel.hung_task_panic" = 1;
+  };
+  # SP5100 TCO hardware watchdog (/dev/watchdog0): if PID 1 itself stops
+  # being scheduled the board resets after 30 s.
+  systemd.settings.Manager.RuntimeWatchdogSec = "30s";
+
+  # Panic dmesg goes to EFI pstore (efi_pstore is already the backend);
+  # systemd-pstore moves it here on the next boot. Persisted below, since /
+  # is rolled back every boot.
+  # Live kernel messages also go to silver over netconsole, so a hang that
+  # never panics still leaves a trail: `journalctl -t netconsole-misfit` on
+  # silver. Configured through configfs once enp3s0 is up, rather than as a
+  # module option at boot, so the target's MAC can be resolved first.
+  systemd.services.netconsole = {
+    description = "Send kernel messages to silver over netconsole";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [
+      "network-online.target"
+      "sys-kernel-config.mount"
+    ];
+    path = [
+      pkgs.iproute2
+      pkgs.iputils
+      pkgs.gawk
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      set -eu
+      target=/sys/kernel/config/netconsole/silver
+      [ -d "$target" ] || mkdir "$target"
+      [ "$(cat "$target/enabled")" = 1 ] && echo 0 > "$target/enabled"
+      ping -c1 -W2 192.168.1.216 >/dev/null || true
+      mac=$(ip neigh show 192.168.1.216 dev enp3s0 | awk '/lladdr/ { print $5; exit }')
+      echo enp3s0 > "$target/dev_name"
+      echo 192.168.1.190 > "$target/local_ip"
+      echo 192.168.1.216 > "$target/remote_ip"
+      echo 6666 > "$target/remote_port"
+      echo "''${mac:-ff:ff:ff:ff:ff:ff}" > "$target/remote_mac"
+      echo 1 > "$target/enabled"
+    '';
+    preStop = "echo 0 > /sys/kernel/config/netconsole/silver/enabled || true";
+  };
+
   # give network + sshd a chance to come up before the pool-unlock prompt
   # waits on a human; keep the module's own deps + add sshd/networkd (safe
   # whatever the list-merge semantics; duplicates are harmless)
@@ -1415,6 +1483,7 @@
       "/home"
       "/var/log"
       "/var/lib/nixos"
+      "/var/lib/systemd/pstore"
       "/var/lib/private"
       "/etc/nixos"
     ];
