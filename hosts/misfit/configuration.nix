@@ -1405,6 +1405,10 @@
   fileSystems."/persistSave".neededForBoot = true;
   fileSystems."/sshkeys".neededForBoot = true;
 
+  # /persistSave is neededForBoot = true, whereas the /var/lib/sops-nix bind mount
+  # only comes up later under systemd — after initrd-nixos-activation runs sops-install-secrets.
+  sops.age.keyFile = lib.mkForce "/persistSave/var/lib/sops-nix/key.txt";
+
   environment.persistence."/persist" = {
     hideMounts = true;
     directories = [
