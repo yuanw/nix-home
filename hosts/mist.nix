@@ -109,12 +109,53 @@
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILeGertBlb+dywvvhHD4vpxH3D7B85q7jkzWSKatVIbJ silver-build-hub"
   ];
 
-  home-manager.users.${config.my.username} = {
-    programs.git.settings.github.user = "yuanw";
-    home.packages = [
-      (pkgs.writeShellScriptBin "pi-review" (builtins.readFile ../scripts/pi-review))
-    ];
-  };
+  home-manager.users.${config.my.username} =
+    hm@{ lib, ... }:
+    let
+      emacsCfg = hm.config.emacs;
+      enabledFeatures = lib.sortOn (f: [
+        f.order
+        f.name
+      ]) (lib.filter (f: f.enable) (lib.attrValues emacsCfg.features));
+      epkgsOf = scope: lib.concatMap (f: f.epkgs scope) enabledFeatures;
+      neomacsScope = (pkgs.emacsPackagesFor inputs'.neomacs.packages.default).overrideScope (
+        lib.composeManyExtensions (
+          [
+            emacsCfg.overlay
+            # overrides.nix patches GNU Emacs C sources; restore Neomacs here.
+            (_final: _prev: { emacs = inputs'.neomacs.packages.default; })
+          ]
+          ++ map (f: f.overlay) enabledFeatures
+          ++ [
+            (final: _prev: {
+              default = final.trivialBuild {
+                pname = "default";
+                version = "0.1.0";
+                src = emacsCfg.initFile;
+                packageRequires = epkgsOf final;
+              };
+            })
+          ]
+        )
+      );
+      neomacsWrapped = neomacsScope.withPackages (
+        epkgs: (epkgsOf epkgs) ++ lib.optional (emacsCfg.initContent != "") epkgs.default
+      );
+    in
+    {
+      programs.git.settings.github.user = "yuanw";
+      home.packages = [
+        (pkgs.writeShellScriptBin "pi-review" (builtins.readFile ../scripts/pi-review))
+        # Neomacs trial (side-by-side): wrapped with mist's nix-emacs-home
+        # packages and generated default.el, exposing only neomacs/neomacsclient
+        # to avoid colliding with GNU Emacs.
+        (pkgs.runCommand "neomacs-side-by-side" { } ''
+          mkdir -p "$out/bin"
+          ln -s "${neomacsWrapped}/bin/neomacs" "$out/bin/neomacs"
+          ln -s "${neomacsWrapped}/bin/neomacsclient" "$out/bin/neomacsclient"
+        '')
+      ];
+    };
 
   # Speech to text: `transcribe <URL|file>` (packages/transcribe.nix).  A video
   # with captions goes through yt-dlp; everything else goes through the model,

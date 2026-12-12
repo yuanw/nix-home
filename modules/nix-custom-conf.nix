@@ -19,6 +19,7 @@ let
     "https://cache.numtide.com"
     "https://cache.zw3rk.com"
     "https://vicinae.cachix.org"
+    "https://eval-exec.cachix.org"
   ];
   # Silver goes first, but its position is cosmetic: harmonia serves at
   # priority 10 and cache.nixos.org at 40, so it wins wherever it is listed.
@@ -37,6 +38,7 @@ let
     # https://cache.zw3rk.com
     "loony-tools:pr9m4BkM/5/eSTZlkQyRt57Jz7OMBxNSUiMC4FkcNfk="
     "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
+    "eval-exec.cachix.org-1:xvopUI7X7+Vt1gaSsWJ0PQFPP66vs8v5iIaz6boxf64="
   ];
 
   # Silver is a substituter but deliberately NOT a trusted-substituter: every

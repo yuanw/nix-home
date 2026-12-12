@@ -151,6 +151,12 @@
       inputs.home-manager.follows = "home-manager";
       inputs.flake-parts.follows = "flake-parts";
     };
+    # Neomacs (GPU-accelerated Emacs in Rust, https://github.com/eval-exec/neomacs).
+    #
+    # Deliberately NOT `inputs.nixpkgs.follows = "nixpkgs"`: its Cachix cache
+    # (https://eval-exec.cachix.org) is built against the flake's own nixpkgs
+    # pin; following ours causes a cache miss and rebuilds from source.
+    neomacs.url = "github:eval-exec/neomacs";
     agenix = {
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -266,10 +272,12 @@
           extra-substituters = [
             "https://cache.numtide.com"
             "https://vicinae.cachix.org"
+            "https://eval-exec.cachix.org"
           ];
           extra-trusted-public-keys = [
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
             "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
+            "eval-exec.cachix.org-1:xvopUI7X7+Vt1gaSsWJ0PQFPP66vs8v5iIaz6boxf64="
           ];
         };
       };
