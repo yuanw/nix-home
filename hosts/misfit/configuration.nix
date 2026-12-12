@@ -15,8 +15,6 @@
     # ./hardware-configuration.nix
     # "${builtins.fetchTarball "https://github.com/nix-community/disko/archive/master.tar.gz"}/module.nix"
     ./disk-config.nix
-    # The qBittorrent seeder. No credential lives in this file — the WebUI
-    # PBKDF2 hash is agenix-injected at runtime.
     ./arr.nix
   ];
 
