@@ -1077,6 +1077,13 @@
       launchURL = "https://aurral.yuanw.me";
       secretFile = config.clan.core.vars.generators.aurral-oidc.files.client-secret.path;
     };
+    clients.grimmory = {
+      name = "Grimmory";
+      callbackURLs = [ "https://grimmory.yuanw.me/oauth2-callback" ];
+      launchURL = "https://grimmory.yuanw.me/";
+      isPublic = true;
+      pkceEnabled = true;
+    };
   };
   systemd.services.pocket-id = {
     unitConfig.RequiresMountsFor = [ "/var/lib/pocket-id" ];
@@ -1118,17 +1125,52 @@
       "+${pkgs.coreutils}/bin/install -d -m750 -o mysql -g mysql /var/lib/mysql"
     ];
   };
-  systemd.services.grimmory = {
-    after = [ "var-lib-grimmory.mount" ];
-    requires = [ "var-lib-grimmory.mount" ];
-    unitConfig.RequiresMountsFor = [
-      "/data"
-      "/var/lib/grimmory"
-    ];
-    serviceConfig.ExecStartPre = lib.mkBefore [
-      "+${pkgs.coreutils}/bin/install -d -m750 -o grimmory -g media /var/lib/grimmory"
-    ];
-  };
+  systemd.services.grimmory =
+    let
+      oidcProviderJson = builtins.toJSON {
+        providerName = "Pocket ID";
+        clientId = "grimmory";
+        issuerUri = "https://auth.yuanw.me";
+        scopes = "openid profile email groups";
+        claimMapping = {
+          username = "preferred_username";
+          name = "name";
+          email = "email";
+          groups = "groups";
+        };
+      };
+      syncOidcSettings = pkgs.writeShellScript "grimmory-sync-oidc" ''
+        set -eu
+        mariadb="${lib.getExe' config.services.mysql.package "mariadb"}"
+        if [ -n "$("$mariadb" -Nse "SHOW TABLES LIKE 'app_settings';" grimmory)" ]; then
+          "$mariadb" grimmory <<'EOF'
+        INSERT INTO app_settings (name, val) VALUES
+          ('oidc_enabled', 'true'),
+          ('oidc_provider_details', '${oidcProviderJson}')
+        ON DUPLICATE KEY UPDATE val = VALUES(val);
+        EOF
+        fi
+      '';
+    in
+    {
+      after = [
+        "var-lib-grimmory.mount"
+        "pocket-id-provision-clients.service"
+      ];
+      requires = [ "var-lib-grimmory.mount" ];
+      unitConfig.RequiresMountsFor = [
+        "/data"
+        "/var/lib/grimmory"
+      ];
+      serviceConfig.ExecStartPre = lib.mkMerge [
+        (lib.mkBefore [
+          "+${pkgs.coreutils}/bin/install -d -m750 -o grimmory -g media /var/lib/grimmory"
+        ])
+        (lib.mkAfter [
+          "+${syncOidcSettings}"
+        ])
+      ];
+    };
   my.caddy.services.grimmory.port = 6060;
 
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
