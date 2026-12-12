@@ -102,6 +102,7 @@ in
                 "Prowlarr"
                 "qBittorrent"
                 "SABnzbd"
+                "Aurral"
               ];
             }
           ];
