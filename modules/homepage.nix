@@ -2,7 +2,6 @@
   config,
   options,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -103,6 +102,7 @@ in
                 "Prowlarr"
                 "qBittorrent"
                 "SABnzbd"
+                "Aurral"
               ];
             }
           ];
@@ -152,15 +152,6 @@ in
       {
         services.homepage-dashboard = {
           enable = true;
-          # Beszel/PocketBase returns HTTP 401 when the cached _superusers JWT
-          # expires (24h TTL), but Homepage 2.8.0 only re-authenticates on 400/403.
-          package = pkgs.homepage-dashboard.overrideAttrs (old: {
-            postPatch = (old.postPatch or "") + ''
-              substituteInPlace src/widgets/beszel/proxy.js \
-                --replace-fail 'const badRequest = [400, 403].includes(status);' \
-                               'const badRequest = [400, 401, 403].includes(status);'
-            '';
-          });
           listenPort = cfg.port;
           openFirewall = cfg.openFirewall;
           allowedHosts = lib.concatStringsSep "," cfg.allowedHosts;

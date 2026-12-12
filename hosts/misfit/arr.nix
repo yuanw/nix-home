@@ -113,6 +113,8 @@ in
         # Up cap: misfit is the x86_64 build hub (ssh-ng builder, and Jellyfin
         # lives here too). Not the Harmonia cache — that runs on silver.
         MaxUploads = 50;
+        # Re-announce to trackers when ProtonVPN rotates the forwarded port/IP.
+        ReannounceWhenAddressChanged = true;
       };
     };
   };
