@@ -548,7 +548,18 @@
         policy.isAdministrator = true;
       };
       # AMD Raphael Radeon 610M iGPU at /dev/dri/renderD128.
-      encoding.hardwareAccelerationType = "vaapi";
+      # Match VAEntrypointVLD profiles from vainfo — nixflix's default includes
+      # mpeg2video and vc1, which the 610M cannot HW-decode (causing ffmpeg to
+      # fall back to SW frames and fail in scale_vaapi with exit code 218).
+      encoding = {
+        hardwareAccelerationType = "vaapi";
+        hardwareDecodingCodecs = [
+          "h264"
+          "hevc"
+          "vp9"
+          "av1"
+        ];
+      };
       # Software-only trickplay. The nightly trickplay task on VAAPI took GPU
       # memory from ~29% to ~90% of 16.9 GB within minutes and both hard hangs
       # (2026-12-10 11:23, 2026-12-11 04:00) landed mid trickplay ffmpeg run,
