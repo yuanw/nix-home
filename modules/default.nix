@@ -60,6 +60,7 @@
       ./caddy.nix
       ./cockpit.nix
       ./homepage.nix
+      ./pocket-id.nix
       ./qmk.nix
       ./nixos_system.nix
       ./services/monitoring/pcp.nix
