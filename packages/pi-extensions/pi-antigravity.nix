@@ -8,13 +8,13 @@
   ...
 }:
 let
-  version = "0.16.0-unstable-2026-11-27";
+  version = "0.17.0-unstable-2026-12-11";
 
   src = fetchFromGitHub {
     owner = "Rahularya01";
     repo = "pi-antigravity";
-    rev = "09c16ae49b6bcc9c93171e4b9ffdae2bd2fefedf";
-    hash = "sha256-mT+PSs+J2PsGC+ZPSMPLndbs17F6PBrKinXZLOocqlw=";
+    rev = "c888ef63f7027cffa2480c7380b2e81601ad4e7b";
+    hash = "sha256-tZ8v/6VFVvuwn4zVeIzxamJVQ+oLLYLur83YTO4RqZQ=";
   };
 
   # Upstream declares peer deps on the Pi packages (provided by the host Pi
