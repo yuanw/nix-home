@@ -990,6 +990,7 @@
       "/data"
       "/var/lib/slskd"
     ];
+    serviceConfig.ReadWritePaths = [ "/data/slskd" ];
   };
   my.caddy.services.slskd = {
     host = "10.240.1.2";

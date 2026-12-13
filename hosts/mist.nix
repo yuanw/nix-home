@@ -113,17 +113,35 @@
     hm@{ lib, ... }:
     let
       emacsCfg = hm.config.emacs;
+      neomacsPkg = inputs'.neomacs.packages.default;
+      # Upstream Neomacs doesn't install include/emacs-module.h yet, which
+      # dynamic modules (jinx, ghostel) expect under ${emacs}/include.
+      neomacsWithHeaders =
+        (pkgs.symlinkJoin {
+          name = "neomacs-${neomacsPkg.version}";
+          paths = [
+            neomacsPkg
+            (pkgs.runCommand "neomacs-emacs-module-h" { } ''
+              mkdir -p "$out/include"
+              ln -s "${emacsCfg.finalPackage.emacs}/include/emacs-module.h" "$out/include/emacs-module.h"
+            '')
+          ];
+          inherit (neomacsPkg) meta passthru;
+        }).overrideAttrs
+          {
+            inherit (neomacsPkg) version setupHook src;
+          };
       enabledFeatures = lib.sortOn (f: [
         f.order
         f.name
       ]) (lib.filter (f: f.enable) (lib.attrValues emacsCfg.features));
       epkgsOf = scope: lib.concatMap (f: f.epkgs scope) enabledFeatures;
-      neomacsScope = (pkgs.emacsPackagesFor inputs'.neomacs.packages.default).overrideScope (
+      neomacsScope = (pkgs.emacsPackagesFor neomacsWithHeaders).overrideScope (
         lib.composeManyExtensions (
           [
             emacsCfg.overlay
             # overrides.nix patches GNU Emacs C sources; restore Neomacs here.
-            (_final: _prev: { emacs = inputs'.neomacs.packages.default; })
+            (_final: _prev: { emacs = neomacsWithHeaders; })
           ]
           ++ map (f: f.overlay) enabledFeatures
           ++ [
