@@ -360,6 +360,12 @@
         port = 8090;
       };
 
+      # Scrutiny hub running on silver (hosts/silver/configuration.nix).
+      scrutiny = {
+        host = "silver.lan";
+        port = 8080;
+      };
+
       # Clan monitoring stack (Mimir + Loki + Grafana) behind silver's nginx.
       monitoring = {
         host = "silver.lan";
@@ -378,6 +384,8 @@
       FILESYSTEM = "/data";
     };
   };
+
+  my.scrutiny.collector.enable = true;
 
   # AMD Radeon 610M (Raphael) VAAPI transcoding for Jellyfin: amdgpu needs
   # linux-firmware to initialize /dev/dri/renderD128, and graphics.enable

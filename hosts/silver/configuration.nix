@@ -343,6 +343,18 @@
     agent.enable = true;
   };
 
+  # ─── Scrutiny ───────────────────────────────────────────────────────
+  # Hub runs on :8080 (proxied as https://scrutiny.yuanw.me by misfit's Caddy,
+  # and reachable over LAN at http://silver.lan:8080 for remote collectors) and
+  # auto-registers with Homepage and Uptime Kuma.
+  my.scrutiny = {
+    hub = {
+      enable = true;
+      openFirewall = true;
+    };
+    collector.enable = true;
+  };
+
   # ─── netconsole sink for misfit ─────────────────────────────────────
   # misfit streams kernel messages here (see "Hang recovery + post-mortem" in
   # hosts/misfit/configuration.nix) so a hard hang that never reaches its own

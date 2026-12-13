@@ -205,6 +205,10 @@
     openFirewall = true;
   };
 
+  # ─── Scrutiny collector ─────────────────────────────────────────────
+  # Reports SMART disk health to silver's Scrutiny hub (http://silver.lan:8080).
+  my.scrutiny.collector.enable = true;
+
   # ─── Firewall ───────────────────────────────────────────────────────
   # (TensorFold's API port 8888 is opened by the inkling2 unit below)
 

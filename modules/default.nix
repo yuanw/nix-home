@@ -63,6 +63,7 @@
       ./pocket-id.nix
       ./qmk.nix
       ./nixos_system.nix
+      ./scrutiny.nix
       ./services/monitoring/pcp.nix
       ./uptime-kuma.nix
       ./wm/xmonad.nix
