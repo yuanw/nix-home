@@ -451,6 +451,8 @@
     "d /data/Shows 2775 root media - -"
     "d /data/Music 2775 root media - -"
     "d /data/Aurral 2775 root media - -"
+    "d /data/Books 2775 root media - -"
+    "d /data/bookdrop 2775 root media - -"
   ];
 
   # nixflix — migration Phase 3 (docs/nixflix-migration-plan.org).
@@ -1069,6 +1071,13 @@
       launchURL = "https://aurral.yuanw.me";
       secretFile = config.clan.core.vars.generators.aurral-oidc.files.client-secret.path;
     };
+    clients.grimmory = {
+      name = "Grimmory";
+      callbackURLs = [ "https://grimmory.yuanw.me/oauth2-callback" ];
+      launchURL = "https://grimmory.yuanw.me/";
+      isPublic = true;
+      pkceEnabled = true;
+    };
   };
   systemd.services.pocket-id = {
     unitConfig.RequiresMountsFor = [ "/var/lib/pocket-id" ];
@@ -1078,6 +1087,85 @@
     ];
   };
   my.caddy.services.auth.port = 1411;
+
+  # ─── Grimmory (ebook/comic/audiobook library at https://grimmory.yuanw.me) ─
+  clan.core.vars.generators.grimmory = {
+    files.db-password = { };
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+    ];
+    script = ''
+      openssl rand -base64 24 | tr -d '/+=\n' | head -c 24 > "$out/db-password"
+    '';
+  };
+  users.users.grimmory.uid = 255;
+  services.grimmory = {
+    enable = true;
+    host = "127.0.0.1";
+    port = 6060;
+    group = "media";
+    booksDir = "/data/Books";
+    bookdropDir = "/data/bookdrop";
+    domain = "grimmory.yuanw.me";
+    database.passwordFile = config.clan.core.vars.generators.grimmory.files.db-password.path;
+  };
+  services.mysql.settings.mysqld.bind-address = "127.0.0.1";
+  systemd.services.mysql = {
+    after = [ "var-lib-mysql.mount" ];
+    requires = [ "var-lib-mysql.mount" ];
+    unitConfig.RequiresMountsFor = [ "/var/lib/mysql" ];
+    serviceConfig.ExecStartPre = lib.mkBefore [
+      "+${pkgs.coreutils}/bin/install -d -m750 -o mysql -g mysql /var/lib/mysql"
+    ];
+  };
+  systemd.services.grimmory =
+    let
+      oidcProviderJson = builtins.toJSON {
+        providerName = "Pocket ID";
+        clientId = "grimmory";
+        issuerUri = "https://auth.yuanw.me";
+        scopes = "openid profile email groups";
+        claimMapping = {
+          username = "preferred_username";
+          name = "name";
+          email = "email";
+          groups = "groups";
+        };
+      };
+      syncOidcSettings = pkgs.writeShellScript "grimmory-sync-oidc" ''
+        set -eu
+        mariadb="${lib.getExe' config.services.mysql.package "mariadb"}"
+        if [ -n "$("$mariadb" -Nse "SHOW TABLES LIKE 'app_settings';" grimmory)" ]; then
+          "$mariadb" grimmory <<'EOF'
+        INSERT INTO app_settings (name, val) VALUES
+          ('oidc_enabled', 'true'),
+          ('oidc_provider_details', '${oidcProviderJson}')
+        ON DUPLICATE KEY UPDATE val = VALUES(val);
+        EOF
+        fi
+      '';
+    in
+    {
+      after = [
+        "var-lib-grimmory.mount"
+        "pocket-id-provision-clients.service"
+      ];
+      requires = [ "var-lib-grimmory.mount" ];
+      unitConfig.RequiresMountsFor = [
+        "/data"
+        "/var/lib/grimmory"
+      ];
+      serviceConfig.ExecStartPre = lib.mkMerge [
+        (lib.mkBefore [
+          "+${pkgs.coreutils}/bin/install -d -m750 -o grimmory -g media /var/lib/grimmory"
+        ])
+        (lib.mkAfter [
+          "+${syncOidcSettings}"
+        ])
+      ];
+    };
+  my.caddy.services.grimmory.port = 6060;
 
   # vpn-confinement does not enable the wireguard kernel module; the tunnel
   # cannot come up without it.  ip_forward comes from vpn-netns.nix.
@@ -1791,6 +1879,8 @@
       "/var/lib/slskd"
       "/var/lib/aurral"
       "/var/lib/pocket-id"
+      "/var/lib/grimmory"
+      "/var/lib/mysql"
       "/var/lib/bazarr"
       "/etc/secrets"
       "/var/lib/sops-nix"
