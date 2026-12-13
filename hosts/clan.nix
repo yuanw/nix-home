@@ -15,18 +15,21 @@
 
     inventory.machines = {
       silver = {
+        tags = [ "server" ];
         deploy = {
           targetHost = "yuanw@silver.lan";
           forwardAgent = true;
         };
       };
       misfit = {
+        tags = [ "server" ];
         deploy = {
           targetHost = "yuan@misfit";
           forwardAgent = true;
         };
       };
       dgx-spark = {
+        tags = [ "server" ];
         deploy = {
           targetHost = "yuanw@dgx-spark";
           forwardAgent = true;
@@ -45,6 +48,17 @@
     };
 
     inventory.instances = {
+      server = {
+        module = {
+          name = "importer";
+          input = "clan-core";
+        };
+        roles.default = {
+          tags.server = { };
+          extraModules = [ ../modules/server.nix ];
+        };
+      };
+
       monitoring = {
         module = {
           name = "monitoring";
@@ -70,11 +84,7 @@
           input = "clan-core";
         };
         roles.default = {
-          machines = {
-            silver = { };
-            misfit = { };
-            dgx-spark = { };
-          };
+          tags.server = { };
           settings = {
             user = "yuan";
             groups = [ "wheel" ];

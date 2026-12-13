@@ -5,11 +5,6 @@
     ./hardware-configuration.nix
   ];
 
-  # ─── Bootloader ─────────────────────────────────────────────────────
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.systemd-boot.configurationLimit = 10;
-
   # ─── DGX Spark hardware ─────────────────────────────────────────────
   # Enabling this upstream module (inputs.dgx-spark.nixosModules.dgx-[
   # spark) ALSO turns on the OCI inference runtime this host uses for the
@@ -56,10 +51,6 @@
   networking.hostName = "dgx-spark";
   networking.useDHCP = true;
 
-  # ─── Time zone / locale ─────────────────────────────────────────────
-  time.timeZone = "America/Regina";
-  i18n.defaultLocale = "en_US.UTF-8";
-
   # ─── User accounts ──────────────────────────────────────────────────
   users.users = {
     yuanw = {
@@ -87,16 +78,8 @@
     ];
   };
 
-  # ─── Sudo ────────────────────────────────────────────────────────
-  security.sudo.wheelNeedsPassword = false;
-
   # ─── Nix settings ──────────────────────────────────────────────────
   nix.settings = {
-    experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
-    auto-optimise-store = true;
     # The build hub dispatches aarch64-linux drvs here and colmena builds this
     # host's closure on itself, while an inference model is resident (tensorfold
     # measured 86 G RSS of 121 G on 2026-10-24).  buildMachines.maxJobs = 1 on
@@ -112,11 +95,7 @@
     # from OOM-killing the model — leave it alone.
     max-jobs = 2;
     cores = 12;
-    trusted-users = [
-      "root"
-      "yuanw"
-      "yuan"
-    ];
+    trusted-users = [ "yuanw" ];
     substituters = [
       # Our own aarch64-linux CUDA outputs, pushed from silver by
       # `just cache-push` (modules/services/cache/push.nix).  The CUDA stack here
@@ -199,15 +178,8 @@
   services.pcp.enable = true;
 
   # ─── Beszel agent ───────────────────────────────────────────────────
-  # Polled by silver's Beszel hub over LAN (:45876).
-  my.beszel.agent = {
-    enable = true;
-    openFirewall = true;
-  };
-
-  # ─── Scrutiny collector ─────────────────────────────────────────────
-  # Reports SMART disk health to silver's Scrutiny hub (http://silver.lan:8080).
-  my.scrutiny.collector.enable = true;
+  # Enabled by modules/server.nix; open firewall so silver's hub can poll (:45876).
+  my.beszel.agent.openFirewall = true;
 
   # ─── Firewall ───────────────────────────────────────────────────────
   # (TensorFold's API port 8888 is opened by the inkling2 unit below)
@@ -251,22 +223,10 @@
   };
 
   # ─── mDNS (Avahi) ──────────────────────────────────────────────────
-  services.avahi = {
+  services.avahi.publish = {
     enable = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      workstation = true;
-    };
-  };
-
-  # ─── SSH ───────────────────────────────────────────────────────────
-  services.openssh = {
-    enable = true;
-    settings = {
-      PermitRootLogin = "no";
-      PasswordAuthentication = false;
-    };
+    addresses = true;
+    workstation = true;
   };
 
   # ─── ZRAM swap ──────────────────────────────────────────────────────
@@ -274,15 +234,7 @@
 
   # ─── System packages ───────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
-    curl
-    git
-    htop
-    tmux
-    tree
-    vim
-    wget
     fastfetch
-    pciutils
     ethtool
     rdma-core
     fwupd

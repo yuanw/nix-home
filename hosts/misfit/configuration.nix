@@ -46,21 +46,14 @@
     })
   ];
 
-  # Use the systemd-boot EFI boot loader.
+  # Smaller EFI partition than the server.nix default (10).
   boot.loader.systemd-boot.configurationLimit = 5;
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-
-  i18n.defaultLocale = "en_US.UTF-8";
 
   networking.hostName = "misfit";
 
   # Pick only one of the below networking options.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
   networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
-
-  # Set your time zone.
-  time.timeZone = "America/Regina";
 
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
@@ -77,12 +70,7 @@
   # Enable the X11 windowing system.
   # services.xserver.enable = true;
 
-  services.openssh = {
-    enable = true;
-  };
-
   services.avahi = {
-    enable = true;
     #https://github.com/georgewhewell/nixos-host/blob/329266870c2b382cc8a57bd7658e3e32752dc14c/services/home-assistant/default.nix
     # Reflect incoming mDNS requests to all allowed network interfaces.for homekit bridge
     settings.reflector.enable-reflector = true;
@@ -375,7 +363,6 @@
   };
 
   my.beszel.agent = {
-    enable = true;
     openFirewall = true;
     extraEnvironment = {
       # `/` is the impermanence ephemeral dataset (zroot/root, ~74M used);
@@ -384,8 +371,6 @@
       FILESYSTEM = "/data";
     };
   };
-
-  my.scrutiny.collector.enable = true;
 
   # AMD Radeon 610M (Raphael) VAAPI transcoding for Jellyfin: amdgpu needs
   # linux-firmware to initialize /dev/dri/renderD128, and graphics.enable
@@ -1579,11 +1564,6 @@
   #   }
   # ];
 
-  # Define a user account. Don't forget to set a password with ‘passwd’.
-  security.sudo = {
-    wheelNeedsPassword = false;
-  };
-
   users.users.root.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHUg80LmE2cirl2gPfmShkWZh68eIvlD6Uc3swGfcAwY me@yuanwang.ca"
   ];
@@ -1626,14 +1606,7 @@
     ];
   };
 
-  environment = {
-    systemPackages = with pkgs; [
-      wget
-      vim
-      git
-    ];
-    shells = [ pkgs.zsh ];
-  };
+  environment.shells = [ pkgs.zsh ];
 
   # Ethernet drivers for stage-1. The wired uplink enp3s0 is an onboard
   # RTL8125B driven by the in-tree r8169 driver (the old "cannot load this
@@ -1955,22 +1928,10 @@
       automatic = true;
       dates = [ "weekly" ];
     };
-    extraOptions = ''
-
-      experimental-features = nix-command flakes
-
-    '';
-    settings = {
-      auto-optimise-store = true;
-      allowed-users = [
-        "root"
-        "yuan"
-      ];
-      trusted-users = [
-        "root"
-        "yuan"
-      ];
-    };
+    settings.allowed-users = [
+      "root"
+      "yuan"
+    ];
   };
 
   # This option defines the first version of NixOS you have installed on this particular machine,

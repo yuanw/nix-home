@@ -3,10 +3,6 @@
 {
   imports = [
     inputs.nixos-hardware.nixosModules.apple-macbook-pro-11-5
-    inputs.disko.nixosModules.disko
-    inputs.agenix.nixosModules.default
-    ../../modules/beszel.nix
-    ../../modules/scrutiny.nix
     ../../modules/cockpit.nix
     ../../modules/homepage.nix
     ../../modules/uptime-kuma.nix

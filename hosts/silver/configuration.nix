@@ -8,20 +8,11 @@
 {
   imports = [ ./hardware-configuration.nix ];
 
-  # ─── Bootloader ─────────────────────────────────────────────────────
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.systemd-boot.configurationLimit = 10;
-
   # ─── Networking ─────────────────────────────────────────────────────
   networking.hostName = "silver";
   # Wired: the box lives on the USB-Ethernet dongle, so NetworkManager only ever
   # manages the cable. No Wi-Fi, so no agenix secret and no declarative profile.
   networking.networkmanager.enable = true;
-
-  # ─── Time zone / locale ─────────────────────────────────────────────
-  time.timeZone = "America/Regina";
-  i18n.defaultLocale = "en_US.UTF-8";
 
   # ─── User ───────────────────────────────────────────────────────────
   users.users.yuanw = {
@@ -39,20 +30,9 @@
   # Managed by Clan's `user-yuan` instance (hosts/clan.nix) for account,
   # shared password var, wheel group, and SSH keys; add host-specific groups here.
   users.users.yuan.extraGroups = [ "video" ];
-  security.sudo.wheelNeedsPassword = false;
-
-  # ─── SSH ────────────────────────────────────────────────────────────
-  services.openssh = {
-    enable = true;
-    settings = {
-      PermitRootLogin = "no";
-      PasswordAuthentication = false;
-    };
-  };
 
   # ─── mDNS (Avahi) ───────────────────────────────────────────────────
   services.avahi = {
-    enable = true;
     nssmdns4 = true;
     publish = {
       enable = true;
@@ -333,26 +313,21 @@
 
   # ─── Beszel ─────────────────────────────────────────────────────────
   # Hub runs on :8090 (proxied as https://beszel.yuanw.me by misfit's Caddy)
-  # and auto-registers with Homepage and Uptime Kuma. Local agent stays
-  # behind the firewall (hub polls it via 127.0.0.1:45876).
-  my.beszel = {
-    hub = {
-      enable = true;
-      openFirewall = true;
-    };
-    agent.enable = true;
+  # and auto-registers with Homepage and Uptime Kuma. Local agent (enabled by
+  # modules/server.nix) stays behind the firewall (hub polls it via 127.0.0.1:45876).
+  my.beszel.hub = {
+    enable = true;
+    openFirewall = true;
   };
 
   # ─── Scrutiny ───────────────────────────────────────────────────────
   # Hub runs on :8080 (proxied as https://scrutiny.yuanw.me by misfit's Caddy,
   # and reachable over LAN at http://silver.lan:8080 for remote collectors) and
-  # auto-registers with Homepage and Uptime Kuma.
-  my.scrutiny = {
-    hub = {
-      enable = true;
-      openFirewall = true;
-    };
-    collector.enable = true;
+  # auto-registers with Homepage and Uptime Kuma. Collector is enabled by
+  # modules/server.nix.
+  my.scrutiny.hub = {
+    enable = true;
+    openFirewall = true;
   };
 
   # ─── netconsole sink for misfit ─────────────────────────────────────
@@ -420,10 +395,7 @@
 
   # ─── Nix ────────────────────────────────────────────────────────────
   nixpkgs.config.allowUnfree = true;
-  nix.settings.trusted-users = [
-    "root"
-    "yuanw"
-  ];
+  nix.settings.trusted-users = [ "yuanw" ];
   # No nix.gc here: services.harmonia-cache brings services.harmonia.gc, which
   # replaces it with the same 30d retention plus an ensureFree floor.  Running
   # both is a declared nixpkgs warning.
@@ -533,14 +505,6 @@
 
   # ─── System packages ────────────────────────────────────────────────
   environment.systemPackages = with pkgs; [
-    curl
-    git
-    htop
-    tmux
-    tree
-    vim
-    wget
-    pciutils
     smartmontools
   ];
 

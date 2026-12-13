@@ -4,14 +4,10 @@
 }:
 {
   imports = [
-    inputs.disko.nixosModules.disko
-    inputs.agenix.nixosModules.default
     inputs.nixflix.nixosModules.default
     inputs.impermanence.nixosModules.impermanence
     ../../modules/isponsorblocktv.nix
     ../../modules/healthsave-observatory.nix
-    ../../modules/beszel.nix
-    ../../modules/scrutiny.nix
     ../../modules/caddy.nix
     ../../modules/pocket-id.nix
     # misfit never imports myModules.common, so the LAN cache consumer has to be
