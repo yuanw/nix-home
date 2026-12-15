@@ -74,7 +74,10 @@
         };
         roles = {
           client = {
-            tags.nixos = { };
+            # Explicitly exclude the public `edge` VPS from LAN monitoring
+            # credentials (loki-auth / mimir-auth).
+            tags.server = { };
+            machines.asche = { };
             settings.useSSL = true;
           };
           server.machines.silver.settings = {

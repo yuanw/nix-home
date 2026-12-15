@@ -3,7 +3,7 @@ let
   # Keep true during initial `clan machines install edge` bootstrap.
   # Once `edge` has joined Tailscale, been signed with `tailscale lock sign`,
   # and SSH over `tailscale0` is verified, flip to false and run `just infra-apply`.
-  bootstrapSsh = true;
+  bootstrapSsh = false;
 in
 {
   provider = {
