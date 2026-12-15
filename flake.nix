@@ -113,6 +113,10 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    terranix = {
+      url = "github:terranix/terranix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     betterfox = {
       url = "github:HeitorAugustoLN/betterfox-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -261,6 +265,7 @@
         ./hosts/clan.nix
         ./modules
         ./openwrt/flake-module.nix
+        ./infra/flake-module.nix
         ./tests/flake-module.nix
         inputs.git-hooks.flakeModule
         inputs.treefmt-nix.flakeModule

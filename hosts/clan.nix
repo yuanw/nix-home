@@ -41,6 +41,12 @@
           forwardAgent = true;
         };
       };
+      edge = {
+        deploy = {
+          targetHost = "yuan@edge";
+          forwardAgent = true;
+        };
+      };
       mist = {
         machineClass = "darwin";
         deploy.targetHost = "localhost";
@@ -136,6 +142,30 @@
           imports = [ ./misfit ];
           nixpkgs.hostPlatform = system;
           clan.core.networking.buildHost = "yuan@misfit";
+          _module.args = {
+            isDarwin = false;
+            isNixOS = true;
+            inherit inputs';
+            packages = config.packages;
+            nurNoPkg = import inputs.nur {
+              nurpkgs = import inputs.nixpkgs { localSystem.system = system; };
+            };
+          };
+        }
+      );
+
+      edge = withSystem "aarch64-linux" (
+        {
+          config,
+          inputs',
+          system,
+          ...
+        }:
+        {
+          imports = [ ./edge ];
+          nixpkgs.hostPlatform = system;
+          # Build on dgx-spark (aarch64-linux) or locally on edge once installed.
+          clan.core.networking.buildHost = "yuan@edge";
           _module.args = {
             isDarwin = false;
             isNixOS = true;

@@ -59,3 +59,6 @@ rootfs.img
 # Router config backups (openwrt-apply) hold secrets -- shadow, wifi key,
 # AdGuardHome state -- so they are kept but never committed.
 openwrt/state/backups/
+
+# Terranix/OpenTofu working directory (generated config.tf.json + .terraform/).
+infra/.run/

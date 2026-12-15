@@ -1,0 +1,66 @@
+# Cloud VPS + Cloudflare DNS recipes (Terranix + OpenTofu + Cloudflare R2 state).
+# Imported by root justfile — run as `just infra-init`, `just infra-plan`, `just infra-apply`.
+
+infra_dir := justfile_directory() + "/infra/.run"
+
+# Render Terranix config.tf.json into infra/.run/
+infra-render:
+    @mkdir -p "{{infra_dir}}"
+    @cfg=$(nix build --no-link --print-out-paths ".#terranix-config") && cp -f "$cfg" "{{infra_dir}}/config.tf.json" && chmod 644 "{{infra_dir}}/config.tf.json"
+
+# Initialize OpenTofu providers + Cloudflare R2 remote state backend
+infra-init: infra-render
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
+    export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
+    export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
+    r2_acct=$(pass infra/r2-account-id)
+    "$tofu" -chdir="{{infra_dir}}" init -reconfigure \
+        -backend-config="endpoints={s3=\"https://${r2_acct}.r2.cloudflarestorage.com\"}"
+
+# Preview Hetzner + Cloudflare infrastructure changes
+infra-plan: infra-render
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
+    export HCLOUD_TOKEN=$(pass infra/hetzner-token)
+    export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
+    export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
+    export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
+    "$tofu" -chdir="{{infra_dir}}" plan
+
+# Apply Hetzner + Cloudflare infrastructure changes
+infra-apply: infra-render
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
+    export HCLOUD_TOKEN=$(pass infra/hetzner-token)
+    export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
+    export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
+    export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
+    "$tofu" -chdir="{{infra_dir}}" apply
+
+# Print an OpenTofu output (e.g. `just infra-output edge_ipv4`)
+infra-output name="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
+    export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
+    export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
+    if [ -n "{{name}}" ]; then
+        "$tofu" -chdir="{{infra_dir}}" output -raw "{{name}}"
+    else
+        "$tofu" -chdir="{{infra_dir}}" output
+    fi
+
+# Destroy Hetzner + Cloudflare resources managed by infra/
+infra-destroy: infra-render
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
+    export HCLOUD_TOKEN=$(pass infra/hetzner-token)
+    export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
+    export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
+    export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
+    "$tofu" -chdir="{{infra_dir}}" destroy
