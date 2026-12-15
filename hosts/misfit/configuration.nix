@@ -79,6 +79,8 @@
   };
 
   networking.firewall = {
+    # Allow SSH and Caddy over Tailscale without exposing extra LAN ports.
+    trustedInterfaces = [ "tailscale0" ];
     # 21063 homekit bridge
     allowedTCPPorts = [
       21064
@@ -94,6 +96,20 @@
       5353
     ]; # 5353 is for mDNS/Bonjour discovery
 
+  };
+
+  # Off-LAN access to *.yuanw.me and 192.168.1.0/24 via Tailscale subnet router.
+  # --accept-dns=false keeps mono-gateway's .lan DNS intact for Caddy upstreams.
+  # State lives in /persistSave (/var/lib/tailscale) so the Tailnet Lock-signed
+  # node key survives @blank impermanence rollbacks.
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+    useRoutingFeatures = "both";
+    extraSetFlags = [
+      "--advertise-routes=192.168.1.0/24"
+      "--accept-dns=false"
+    ];
   };
   services.home-assistant = {
     enable = true;
@@ -1862,15 +1878,10 @@
     directories = [
       "/var/lib/acme"
       "/var/lib/caddy"
+      "/var/lib/tailscale"
       "/var/lib/hass"
       "/var/lib/jellyfin"
       "/var/lib/isponsorblocktv"
-      # The arr stack's state. These modules use User=/Group= + tmpfiles, not
-      # DynamicUser + StateDirectory, so /var/lib/private does not cover them and
-      # an omitted entry means the @blank rollback silently returns them to a
-      # first-run wizard (the seeder's /var/lib/qBittorrent is the precedent, in
-      # nix-home-private/modules/arr.nix). /var/lib/bazarr is listed before
-      # Bazarr is enabled because the entry is free and the absence is not.
       "/var/lib/prowlarr"
       "/var/lib/sabnzbd"
       "/var/lib/radarr"
