@@ -154,7 +154,7 @@
         }
       );
 
-      edge = withSystem "aarch64-linux" (
+      edge = withSystem "x86_64-linux" (
         {
           config,
           inputs',
@@ -164,8 +164,8 @@
         {
           imports = [ ./edge ];
           nixpkgs.hostPlatform = system;
-          # Build on dgx-spark (aarch64-linux) or locally on edge once installed.
-          clan.core.networking.buildHost = "yuan@edge";
+          # Build on misfit (x86_64-linux) or locally on edge once installed.
+          clan.core.networking.buildHost = "yuan@misfit";
           _module.args = {
             isDarwin = false;
             isNixOS = true;
