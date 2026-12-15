@@ -9,7 +9,7 @@ let
   # Once `edge` has joined Tailscale, been signed with `tailscale lock sign`,
   # and `ssh yuan@edge` over tailscale0 works, flip to false (and do the same
   # in infra/edge.nix) so SSH is Tailscale-only.
-  bootstrapSsh = true;
+  bootstrapSsh = false;
 
   misfitWgPubPath = ../../vars/per-machine/misfit/wg-misfit/public-key/value;
   misfitWgPub =
