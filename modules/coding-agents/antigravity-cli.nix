@@ -78,6 +78,43 @@ let
       timeout = 5;
     }
   ];
+
+  # Mitigates google-antigravity/antigravity-cli#1641 (O(N^2) task-*.log rewrites)
+  # and #1486 (\r spinner SQLite WAL storms) until upstream lands native O_APPEND.
+  ssdGuardHook = pkgs.writers.writePython3Bin "agy-ssd-guard" {
+    doCheck = false;
+  } (builtins.readFile ./agy-ssd-guard.py);
+
+  hooksAttrs =
+    lib.optionalAttrs config.modules.rex.enable {
+      rex-resume = {
+        SessionStart = rexResumeHandler;
+        PreInvocation = rexResumeHandler;
+      };
+    }
+    // lib.optionalAttrs cfg.ssdGuard.enable {
+      task-log-ssd-guard = {
+        PreToolUse = [
+          {
+            matcher = "run_command";
+            hooks = [
+              {
+                type = "command";
+                command = "${lib.getExe ssdGuardHook} hook";
+                timeout = 10;
+              }
+            ];
+          }
+        ];
+        Stop = [
+          {
+            type = "command";
+            command = "${lib.getExe ssdGuardHook} hook";
+            timeout = 10;
+          }
+        ];
+      };
+    };
 in
 {
   options.modules.antigravity-cli = {
@@ -95,6 +132,12 @@ in
         pstack = inputs.pstack-all + /harness/pstack/antigravity;
       };
       description = "Antigravity plugin directories linked into ~/.gemini/config/plugins/<name> via agent-bundle. Set an entry to null to omit it.";
+    };
+
+    ssdGuard.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable PreToolUse/Stop hook mitigating agy task-*.log O(N^2) write amplification (google-antigravity/antigravity-cli#1641).";
     };
   };
 
@@ -114,13 +157,8 @@ in
         }) (lib.filterAttrs (_: v: v != null) cfg.plugins);
       };
 
-      home.file.".gemini/config/hooks.json" = lib.mkIf config.modules.rex.enable {
-        text = builtins.toJSON {
-          rex-resume = {
-            SessionStart = rexResumeHandler;
-            PreInvocation = rexResumeHandler;
-          };
-        };
+      home.file.".gemini/config/hooks.json" = lib.mkIf (hooksAttrs != { }) {
+        text = builtins.toJSON hooksAttrs;
       };
     };
   };

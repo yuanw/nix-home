@@ -328,3 +328,6 @@ neru-selfsign-cert:
 
 # Router management lives in openwrt/justfile, reachable as `just openwrt-...`.
 import 'openwrt/justfile'
+
+# Cloud VPS + Cloudflare DNS management via Terranix/OpenTofu (`just infra-...`).
+import 'infra/justfile'
