@@ -82,7 +82,7 @@ in
 
   resource.hcloud_server.edge = {
     name = "edge";
-    server_type = "cax11"; # ARM64, 2 vCPU, 4 GB RAM, 20 TB bandwidth
+    server_type = "cpx11"; # x86_64 AMD, 2 vCPU, 2 GB RAM, 40 GB SSD (US hil supports x86_64; cax11 ARM64 is EU-only)
     location = "hil"; # Hillsboro, OR
     # Base image overwritten by `clan machines install edge` (nixos-anywhere).
     image = "debian-12";

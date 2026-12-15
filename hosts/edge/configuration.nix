@@ -50,10 +50,11 @@ let
   misfitIngress = "http://10.200.0.2:8080";
 in
 {
-  # ─── Hardware / Boot (Hetzner Cloud CAX11 ARM64) ──────────────────────
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.systemd-boot.configurationLimit = 5;
+  # ─── Hardware / Boot (Hetzner Cloud CPX11 x86_64, Legacy BIOS) ────────
+  boot.loader.grub = {
+    enable = true;
+    efiSupport = false;
+  };
   boot.initrd.availableKernelModules = [
     "virtio_pci"
     "virtio_scsi"
