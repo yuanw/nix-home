@@ -47,7 +47,7 @@ let
     real_ip_header CF-Connecting-IP;
   '';
 
-  misfitIngress = "http://10.200.0.2:8080";
+  misfitIngress = "http://10.200.0.2:18080";
 in
 {
   # ─── Hardware / Boot (Hetzner Cloud CPX11 x86_64, Legacy BIOS) ────────

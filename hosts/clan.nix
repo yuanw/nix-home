@@ -43,7 +43,9 @@
       };
       edge = {
         deploy = {
-          targetHost = "yuan@edge";
+          # Tailscale IP (stable): works from both mist and misfit (buildHost),
+          # even though misfit runs with --accept-dns=false.
+          targetHost = "yuan@100.126.238.5";
           forwardAgent = true;
         };
       };
