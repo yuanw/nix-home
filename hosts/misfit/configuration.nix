@@ -148,23 +148,24 @@
       ];
     };
 
-  # Dedicated VPS ingress listener bound ONLY to wg-vps (10.200.0.2:8080).
+  # Dedicated VPS ingress listener bound ONLY to wg-vps (10.200.0.2:18080).
+  # Uses 18080 (not 8080) because seeder-prerouting DNATs TCP 8080 for qBittorrent.
   # Explicitly allowlists jellyfin, aurral, and auth (Pocket ID) and aborts
   # everything else so even a compromised VPS cannot reach LAN-only vhosts.
   services.caddy.virtualHosts = {
-    "http://jellyfin.yuanw.me:8080".extraConfig = ''
+    "http://jellyfin.yuanw.me:18080".extraConfig = ''
       bind 10.200.0.2
       reverse_proxy http://127.0.0.1:8096
     '';
-    "http://aurral.yuanw.me:8080".extraConfig = ''
+    "http://aurral.yuanw.me:18080".extraConfig = ''
       bind 10.200.0.2
       reverse_proxy http://127.0.0.1:3001
     '';
-    "http://auth.yuanw.me:8080".extraConfig = ''
+    "http://auth.yuanw.me:18080".extraConfig = ''
       bind 10.200.0.2
       reverse_proxy http://127.0.0.1:1411
     '';
-    "http://:8080".extraConfig = ''
+    "http://:18080".extraConfig = ''
       bind 10.200.0.2
       abort
     '';
@@ -1279,18 +1280,18 @@
     iptables -t nat -A POSTROUTING -s 10.240.1.0/24 -j MASQUERADE
 
     # Blast-radius isolation for wg-vps (edge VPS tunnel):
-    # Allow ONLY TCP 8080 (the 3-host Caddy ingress listener) and established
+    # Allow ONLY TCP 18080 (the 3-host Caddy ingress listener) and established
     # traffic from wg-vps; drop SSH (22), LAN Caddy (443), and all forwarding
     # from wg-vps into 192.168.1.0/24.
     iptables -I INPUT 1 -i wg-vps -j DROP
-    iptables -I INPUT 1 -i wg-vps -p tcp --dport 8080 -j ACCEPT
+    iptables -I INPUT 1 -i wg-vps -p tcp --dport 18080 -j ACCEPT
     iptables -I INPUT 1 -i wg-vps -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
     iptables -I FORWARD 1 -i wg-vps -j DROP
   '';
 
   networking.firewall.extraStopCommands = ''
     iptables -D INPUT -i wg-vps -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT 2>/dev/null || true
-    iptables -D INPUT -i wg-vps -p tcp --dport 8080 -j ACCEPT 2>/dev/null || true
+    iptables -D INPUT -i wg-vps -p tcp --dport 18080 -j ACCEPT 2>/dev/null || true
     iptables -D INPUT -i wg-vps -j DROP 2>/dev/null || true
     iptables -D FORWARD -i wg-vps -j DROP 2>/dev/null || true
   '';
