@@ -98,7 +98,7 @@ in
   resource.cloudflare_dns_record = {
     auth = {
       zone_id = "\${data.cloudflare_zone.yuanw_me.zone_id}";
-      name = "auth";
+      name = "auth.yuanw.me";
       type = "A";
       content = "\${hcloud_server.edge.ipv4_address}";
       ttl = 1; # Auto (required when proxied = true)
@@ -107,7 +107,7 @@ in
 
     aurral = {
       zone_id = "\${data.cloudflare_zone.yuanw_me.zone_id}";
-      name = "aurral";
+      name = "aurral.yuanw.me";
       type = "A";
       content = "\${hcloud_server.edge.ipv4_address}";
       ttl = 1;
@@ -117,7 +117,7 @@ in
     # Grey-cloud (DNS-only): streaming video through Cloudflare free proxy violates ToS.
     jellyfin = {
       zone_id = "\${data.cloudflare_zone.yuanw_me.zone_id}";
-      name = "jellyfin";
+      name = "jellyfin.yuanw.me";
       type = "A";
       content = "\${hcloud_server.edge.ipv4_address}";
       ttl = 300;
@@ -127,7 +127,7 @@ in
     # Grey-cloud endpoint for misfit's outbound WireGuard tunnel (avoids hardcoding VPS IP).
     wg_edge = {
       zone_id = "\${data.cloudflare_zone.yuanw_me.zone_id}";
-      name = "wg.edge";
+      name = "wg.edge.yuanw.me";
       type = "A";
       content = "\${hcloud_server.edge.ipv4_address}";
       ttl = 300;
