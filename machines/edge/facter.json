@@ -313,7 +313,7 @@
         "power_management": [
           ""
         ],
-        "bogo": 3990,
+        "bogo": 4589,
         "cache": 4096,
         "page_size": 4096,
         "physical_id": 0,
@@ -323,7 +323,7 @@
         "fpu_exception": false,
         "cpuid_level": 13,
         "write_protect": false,
-        "tlb_size": 1954,
+        "tlb_size": 4973,
         "clflush_size": 64,
         "cache_alignment": 64,
         "address_sizes": {
@@ -358,7 +358,7 @@
           "/dev/disk/by-label/config-2",
           "/dev/disk/by-path/pci-0000:00:07.0",
           "/dev/disk/by-path/virtio-pci-0000:00:07.0",
-          "/dev/disk/by-uuid/2026-12-16-00-39-27-00",
+          "/dev/disk/by-uuid/2026-12-16-00-57-48-00",
           "/dev/vdb"
         ],
         "resources": [
@@ -417,7 +417,7 @@
         "resources": [
           {
             "type": "disk_geo",
-            "cylinders": 52012,
+            "cylinders": 104025,
             "heads": 16,
             "sectors": 63,
             "size": "0x0",
@@ -426,7 +426,7 @@
           {
             "type": "size",
             "unit": "sectors",
-            "value_1": 52428800,
+            "value_1": 104857600,
             "value_2": 512
           }
         ],
@@ -808,11 +808,11 @@
         "resources": [
           {
             "type": "hwaddr",
-            "address": 98
+            "address": 53
           },
           {
             "type": "phwaddr",
-            "address": 98
+            "address": 53
           }
         ],
         "driver": "virtio_net",
@@ -861,11 +861,11 @@
         "resources": [
           {
             "type": "hwaddr",
-            "address": 57
+            "address": 54
           },
           {
             "type": "phwaddr",
-            "address": 57
+            "address": 54
           }
         ],
         "driver": "virtio_net",
@@ -882,7 +882,7 @@
     "network_interface": [
       {
         "index": 29,
-        "attached_to": 20,
+        "attached_to": 0,
         "class_list": [
           "network_interface"
         ],
@@ -892,33 +892,14 @@
           "value": 263
         },
         "sub_class": {
-          "hex": "0001",
-          "name": "Ethernet",
-          "value": 1
+          "hex": "0000",
+          "name": "Loopback",
+          "value": 0
         },
-        "model": "Ethernet network interface",
-        "sysfs_id": "/class/net/ens4",
-        "sysfs_device_link": "/devices/pci0000:00/0000:00:04.0/virtio2",
+        "model": "Loopback network interface",
+        "sysfs_id": "/class/net/lo",
         "unix_device_names": [
-          "ens4"
-        ],
-        "resources": [
-          {
-            "type": "hwaddr",
-            "address": 57
-          },
-          {
-            "type": "phwaddr",
-            "address": 57
-          }
-        ],
-        "driver": "virtio_net",
-        "driver_module": "virtio_net",
-        "drivers": [
-          "virtio_net"
-        ],
-        "driver_modules": [
-          "virtio_net"
+          "lo"
         ]
       },
       {
@@ -946,11 +927,11 @@
         "resources": [
           {
             "type": "hwaddr",
-            "address": 98
+            "address": 53
           },
           {
             "type": "phwaddr",
-            "address": 98
+            "address": 53
           }
         ],
         "driver": "virtio_net",
@@ -964,7 +945,7 @@
       },
       {
         "index": 31,
-        "attached_to": 0,
+        "attached_to": 20,
         "class_list": [
           "network_interface"
         ],
@@ -974,14 +955,33 @@
           "value": 263
         },
         "sub_class": {
-          "hex": "0000",
-          "name": "Loopback",
-          "value": 0
+          "hex": "0001",
+          "name": "Ethernet",
+          "value": 1
         },
-        "model": "Loopback network interface",
-        "sysfs_id": "/class/net/lo",
+        "model": "Ethernet network interface",
+        "sysfs_id": "/class/net/ens4",
+        "sysfs_device_link": "/devices/pci0000:00/0000:00:04.0/virtio2",
         "unix_device_names": [
-          "lo"
+          "ens4"
+        ],
+        "resources": [
+          {
+            "type": "hwaddr",
+            "address": 54
+          },
+          {
+            "type": "phwaddr",
+            "address": 54
+          }
+        ],
+        "driver": "virtio_net",
+        "driver_module": "virtio_net",
+        "drivers": [
+          "virtio_net"
+        ],
+        "driver_modules": [
+          "virtio_net"
         ]
       }
     ],
