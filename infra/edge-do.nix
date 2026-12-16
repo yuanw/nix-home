@@ -2,7 +2,7 @@
 let
   # Keep true during initial `clan machines install edge` bootstrap on DO.
   # Flip to false once Tailscale + Tailnet Lock SSH is verified.
-  bootstrapSsh = true;
+  bootstrapSsh = false;
 in
 {
   provider = {

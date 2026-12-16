@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  modulesPath,
   pkgs,
   ...
 }:
@@ -9,7 +10,7 @@ let
   # Once `edge` has joined Tailscale, been signed with `tailscale lock sign`,
   # and `ssh yuan@edge` over tailscale0 works, flip to false (and do the same
   # in infra/edge.nix) so SSH is Tailscale-only.
-  bootstrapSsh = true;
+  bootstrapSsh = false;
 
   misfitWgPubPath = ../../vars/per-machine/misfit/wg-misfit/public-key/value;
   misfitWgPub =
@@ -50,6 +51,10 @@ let
   misfitIngress = "http://10.200.0.2:18080";
 in
 {
+  imports = [
+    (modulesPath + "/profiles/qemu-guest.nix")
+  ];
+
   # ─── Hardware / Boot (DigitalOcean x86_64 KVM, Legacy BIOS) ───────────
   boot.loader.grub = {
     enable = true;
@@ -67,7 +72,14 @@ in
   ];
 
   networking.hostName = "edge";
-  networking.useDHCP = lib.mkDefault true;
+  # DigitalOcean droplets assign public IPv4/IPv6 via Cloud-Init ConfigDrive
+  # (not plain DHCPv4); cloud-init writes systemd-networkd units from it.
+  networking.useNetworkd = true;
+  networking.useDHCP = false;
+  services.cloud-init = {
+    enable = true;
+    network.enable = true;
+  };
   time.timeZone = "UTC";
   i18n.defaultLocale = "en_US.UTF-8";
 
