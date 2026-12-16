@@ -142,7 +142,7 @@
           publicKey = edgeWgPub;
           # Use edge's public IPv4 directly: mono-gateway overrides /.yuanw.me/
           # to 192.168.1.190, so wg.edge.yuanw.me would resolve to misfit itself.
-          endpoint = "142.93.151.228:51820";
+          endpoint = "165.227.36.181:51820";
           allowedIPs = [ "10.200.0.1/32" ];
           persistentKeepalive = 25;
         }
