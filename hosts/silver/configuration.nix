@@ -311,7 +311,7 @@
       # Public HTTPS listener on DigitalOcean edge VPS (bypasses LAN *.yuanw.me override).
       edge-https = {
         type = "port";
-        host = "68.183.203.222";
+        host = "142.93.151.228";
         port = 443;
       };
     };
