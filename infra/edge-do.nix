@@ -23,7 +23,11 @@ in
 
   resource.digitalocean_droplet.edge_do = {
     name = "edge-do";
-    size = "s-1vcpu-1gb"; # $6/mo: 1 vCPU, 1 GiB RAM, 25 GiB SSD, 1 TB transfer
+    # Temporarily 2 GiB RAM for nixos-anywhere kexec (444 MiB initrd needs >1 GiB).
+    # resize_disk = false keeps the 25 GiB disk so we can shrink right back to
+    # s-1vcpu-1gb ($6/mo) after `clan machines install edge` finishes.
+    size = "s-1vcpu-2gb";
+    resize_disk = false;
     region = "tor1"; # Toronto, Canada
     # Base image overwritten by nixos-anywhere / `clan machines install edge`.
     # Use Debian (not Ubuntu 24.04, which enables CONFIG_KEXEC_SIG_FORCE and blocks kexec).
