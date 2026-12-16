@@ -9,7 +9,7 @@ let
   # Once `edge` has joined Tailscale, been signed with `tailscale lock sign`,
   # and `ssh yuan@edge` over tailscale0 works, flip to false (and do the same
   # in infra/edge.nix) so SSH is Tailscale-only.
-  bootstrapSsh = false;
+  bootstrapSsh = true;
 
   misfitWgPubPath = ../../vars/per-machine/misfit/wg-misfit/public-key/value;
   misfitWgPub =
@@ -50,11 +50,13 @@ let
   misfitIngress = "http://10.200.0.2:18080";
 in
 {
-  # ─── Hardware / Boot (Hetzner Cloud CPX11 x86_64, Legacy BIOS) ────────
+  # ─── Hardware / Boot (DigitalOcean x86_64 KVM, Legacy BIOS) ───────────
   boot.loader.grub = {
     enable = true;
     efiSupport = false;
   };
+  # Compressed RAM swap gives comfortable headroom on a 1 GiB droplet.
+  zramSwap.enable = true;
   boot.initrd.availableKernelModules = [
     "virtio_pci"
     "virtio_scsi"
@@ -141,12 +143,29 @@ in
   networking.firewall = {
     enable = true;
     trustedInterfaces = [ "tailscale0" ];
+    interfaces."wg-vps".allowedTCPPorts = [ 45876 ];
     allowedTCPPorts = [
       80
       443
     ]
     ++ lib.optionals bootstrapSsh [ 22 ];
     allowedUDPPorts = [ 51820 ];
+  };
+
+  # ─── Beszel Agent (pull-only over wg-vps, zero secrets on edge) ───────
+  # Authenticated with silver's Beszel hub SSH public key; reachable only over
+  # wg-vps (10.200.0.1:45876) via misfit's LAN proxy (192.168.1.190:45877).
+  services.beszel.agent = {
+    enable = true;
+    openFirewall = false;
+    environment = {
+      LISTEN = "10.200.0.1:45876";
+      KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMMGwpXriL/W7Wq602pWSdU0KdxjBGZbpipV/n++vdvC";
+    };
+  };
+  systemd.services.beszel-agent = {
+    after = [ "wireguard-wg-vps.service" ];
+    wants = [ "wireguard-wg-vps.service" ];
   };
 
   # ─── ACME + Nginx Reverse Proxy (Explicit 3-Host Allowlist) ───────────

@@ -2,9 +2,9 @@
 {
   terraform = {
     required_providers = {
-      hcloud = {
-        source = "hetznercloud/hcloud";
-        version = "~> 1.49";
+      digitalocean = {
+        source = "digitalocean/digitalocean";
+        version = "~> 2.40";
       };
       cloudflare = {
         source = "cloudflare/cloudflare";
