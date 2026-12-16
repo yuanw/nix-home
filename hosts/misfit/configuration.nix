@@ -81,13 +81,14 @@
   networking.firewall = {
     # Allow SSH and Caddy over Tailscale without exposing extra LAN ports.
     trustedInterfaces = [ "tailscale0" ];
-    # 21063 homekit bridge
+    # 21063 homekit bridge; 45877 Beszel pull proxy to edge over wg-vps
     allowedTCPPorts = [
       21064
       21066
       21067
       1400
       1900
+      45877
     ];
     allowedUDPPorts = [
       21064
@@ -141,7 +142,7 @@
           publicKey = edgeWgPub;
           # Use edge's public IPv4 directly: mono-gateway overrides /.yuanw.me/
           # to 192.168.1.190, so wg.edge.yuanw.me would resolve to misfit itself.
-          endpoint = "5.78.193.204:51820";
+          endpoint = "68.183.203.222:51820";
           allowedIPs = [ "10.200.0.1/32" ];
           persistentKeepalive = 25;
         }
@@ -174,6 +175,26 @@
   systemd.services.caddy = {
     after = [ "wireguard-wg-vps.service" ];
     wants = [ "wireguard-wg-vps.service" ];
+  };
+
+  # Forward silver's Beszel hub polls (LAN -> 192.168.1.190:45877) to edge's
+  # Beszel agent over wg-vps (10.200.0.1:45876). Pull-only: edge cannot
+  # initiate connections back to misfit or LAN.
+  systemd.sockets.beszel-edge-proxy = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig.ListenStream = "192.168.1.190:45877";
+  };
+  systemd.services.beszel-edge-proxy = {
+    requires = [ "beszel-edge-proxy.socket" ];
+    after = [
+      "beszel-edge-proxy.socket"
+      "wireguard-wg-vps.service"
+    ];
+    serviceConfig = {
+      ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd 10.200.0.1:45876";
+      DynamicUser = true;
+      PrivateTmp = true;
+    };
   };
   services.home-assistant = {
     enable = true;

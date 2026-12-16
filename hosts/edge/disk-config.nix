@@ -2,8 +2,8 @@
 {
   disko.devices = {
     disk.main = {
-      # Hetzner Cloud CPX11 (x86_64) virtio-scsi primary disk (Legacy BIOS / GRUB).
-      device = lib.mkDefault "/dev/sda";
+      # DigitalOcean droplet (x86_64 KVM) virtio-blk primary disk (Legacy BIOS / GRUB).
+      device = lib.mkDefault "/dev/vda";
       type = "disk";
       content = {
         type = "gpt";

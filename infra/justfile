@@ -19,23 +19,23 @@ infra-init: infra-render
     "$tofu" -chdir="{{infra_dir}}" init -reconfigure \
         -backend-config="endpoints={s3=\"https://${r2_acct}.r2.cloudflarestorage.com\"}"
 
-# Preview Hetzner + Cloudflare infrastructure changes
+# Preview DigitalOcean + Cloudflare infrastructure changes
 infra-plan: infra-render
     #!/usr/bin/env bash
     set -euo pipefail
     tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
-    export HCLOUD_TOKEN=$(pass infra/hetzner-token)
+    export DIGITALOCEAN_TOKEN=$(pass infra/do-token)
     export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
     export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
     export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
     "$tofu" -chdir="{{infra_dir}}" plan
 
-# Apply Hetzner + Cloudflare infrastructure changes
+# Apply DigitalOcean + Cloudflare infrastructure changes
 infra-apply: infra-render
     #!/usr/bin/env bash
     set -euo pipefail
     tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
-    export HCLOUD_TOKEN=$(pass infra/hetzner-token)
+    export DIGITALOCEAN_TOKEN=$(pass infra/do-token)
     export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
     export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
     export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
@@ -54,12 +54,12 @@ infra-output name="":
         "$tofu" -chdir="{{infra_dir}}" output
     fi
 
-# Destroy Hetzner + Cloudflare resources managed by infra/
+# Destroy DigitalOcean + Cloudflare resources managed by infra/
 infra-destroy: infra-render
     #!/usr/bin/env bash
     set -euo pipefail
     tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
-    export HCLOUD_TOKEN=$(pass infra/hetzner-token)
+    export DIGITALOCEAN_TOKEN=$(pass infra/do-token)
     export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
     export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
     export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
