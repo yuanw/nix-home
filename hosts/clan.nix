@@ -45,7 +45,7 @@
         deploy = {
           # Tailscale IP (stable): works from both mist and misfit (buildHost),
           # even though misfit runs with --accept-dns=false.
-          targetHost = "yuan@100.82.115.103";
+          targetHost = "yuan@100.84.232.77";
           forwardAgent = true;
         };
       };

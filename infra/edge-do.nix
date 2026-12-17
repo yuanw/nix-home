@@ -24,7 +24,7 @@ in
   resource.digitalocean_droplet.edge_do = {
     name = "edge-do";
     # $6/mo: 1 vCPU, 1 GiB RAM, 25 GiB SSD, 1 TB transfer (resize_disk = false
-    # allows in-place CPU/RAM resize up to s-1vcpu-2gb if ever re-running kexec).
+    # keeps the 25 GiB disk so CPU/RAM can resize up to 2gb for kexec and back).
     size = "s-1vcpu-1gb";
     resize_disk = false;
     region = "tor1"; # Toronto, Canada
