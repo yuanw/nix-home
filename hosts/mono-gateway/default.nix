@@ -236,6 +236,9 @@
       # that AGH stands upstream of dnsmasq. Deleting it is the whole cycle check;
       # =dnsmasq --test= in preStart still fails activation rather than the house.
       server = [
+        # Exempt the VPS WireGuard endpoint from the /.yuanw.me/ -> .190 override
+        # so misfit and silver resolve the real public VPS IP without hardcoding it.
+        "/wg.edge.yuanw.me/1.1.1.1"
         "94.140.14.14"
         "1.1.1.1"
       ];

@@ -308,10 +308,10 @@
       };
       openwrt.url = "http://192.168.1.2";
       grafana.url = "https://monitoring.yuanw.me/grafana/api/health";
-      # Public HTTPS listener on DigitalOcean edge VPS (bypasses LAN *.yuanw.me override).
+      # Public HTTPS listener on DigitalOcean edge VPS (exempted from LAN *.yuanw.me override).
       edge-https = {
         type = "port";
-        host = "165.227.36.181";
+        host = "wg.edge.yuanw.me";
         port = 443;
       };
     };

@@ -30,8 +30,8 @@ infra-plan: infra-render
     export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
     "$tofu" -chdir="{{infra_dir}}" plan
 
-# Apply DigitalOcean + Cloudflare infrastructure changes
-infra-apply: infra-render
+# Apply DigitalOcean + Cloudflare infrastructure changes (forwards extra tofu flags)
+infra-apply *args="": infra-render
     #!/usr/bin/env bash
     set -euo pipefail
     tofu=$(nix build --no-link --print-out-paths ".#opentofu")/bin/tofu
@@ -39,7 +39,7 @@ infra-apply: infra-render
     export CLOUDFLARE_API_TOKEN=$(pass infra/cloudflare-token)
     export AWS_ACCESS_KEY_ID=$(pass infra/r2-access-key)
     export AWS_SECRET_ACCESS_KEY=$(pass infra/r2-secret-key)
-    "$tofu" -chdir="{{infra_dir}}" apply
+    "$tofu" -chdir="{{infra_dir}}" apply {{args}}
 
 # Print an OpenTofu output (e.g. `just infra-output edge_ipv4`)
 infra-output name="":

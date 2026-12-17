@@ -140,9 +140,9 @@
       peers = lib.optionals (edgeWgPub != null) [
         {
           publicKey = edgeWgPub;
-          # Use edge's public IPv4 directly: mono-gateway overrides /.yuanw.me/
-          # to 192.168.1.190, so wg.edge.yuanw.me would resolve to misfit itself.
-          endpoint = "165.227.36.181:51820";
+          # Resolved via mono-gateway's /wg.edge.yuanw.me/1.1.1.1 exception
+          # (managed by Terranix in infra/edge-do.nix — no raw VPS IP in git).
+          endpoint = "wg.edge.yuanw.me:51820";
           allowedIPs = [ "10.200.0.1/32" ];
           persistentKeepalive = 25;
         }
