@@ -48,18 +48,18 @@ in
 ladybird.overrideAttrs (
   finalAttrs: prev: {
     pname = "ladybird-emacs";
-    version = "0-unstable-2026-11-24";
+    version = "0-unstable-2026-12-17";
 
     src = fetchFromGitHub {
       owner = "dakra";
       repo = "ladybird";
-      rev = "51afc352b6f34c53804de70a917a79e6f1efb05b";
-      hash = "sha256-SbrIozUZhTvNcF5I8MlKHmvjJclNcPDXURMYHAhUkgo=";
+      rev = "af1810352e23b1b6dd7452f85d853257df3d0209";
+      hash = "sha256-ksr6D82tPLylSb2sJ4OTGCkDRAq8SxX6n6qXdKvRRFI=";
     };
 
     cargoDeps = rustPlatform.fetchCargoVendor {
       inherit (finalAttrs) pname version src;
-      hash = "sha256-W5/0aidS0gZGcV3jo4Ly6YjTlOHLC0XNmiVvUaPNNFQ=";
+      hash = "sha256-pxTDy/9Sx0G3eEsWhRXe0k1ZDd0+wpD3b6f8ViuH+tw=";
     };
 
     patches = lib.optionals stdenv.hostPlatform.isDarwin [

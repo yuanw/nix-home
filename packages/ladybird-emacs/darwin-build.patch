@@ -17,7 +17,7 @@ when no certificate file was supplied explicitly.
      # The debug info of LTO code lives in the objects the linker generates, which it deletes after linking unless told
 --- a/UI/CMakeLists.txt
 +++ b/UI/CMakeLists.txt
-@@ -137,9 +137,6 @@
+@@ -150,9 +150,6 @@
          add_custom_command(TARGET ${target_name} POST_BUILD
              COMMAND "${CMAKE_COMMAND}" -E create_symlink "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}" "${bundle_dir}/Contents/lib"
          )
@@ -26,21 +26,22 @@ when no certificate file was supplied explicitly.
 -        add_custom_command(TARGET ${target_name} POST_BUILD COMMAND ${codesign_command} VERBATIM)
      endif()
  
-     if (APPLE)
-@@ -219,19 +216,6 @@
+     if (WIN32)
+@@ -278,20 +275,6 @@
  if (APPLE)
      set_helper_process_properties(WebDriver)
  
 -    # WebDriver and the helpers can link into the bundle after ladybird has signed it — and that leaves the seal stale
 -    # until something later relinks ladybird. Sign once more with everything in place.
 -    set(bundle_signed_stamp "${CMAKE_CURRENT_BINARY_DIR}/ladybird_bundle_signed.stamp")
--    ladybird_codesign_command(codesign_command ladybird-bundle --entitlements "${LADYBIRD_ENTITLEMENTS_FILE}" -v "$<TARGET_BUNDLE_DIR:ladybird>")
+-    get_property(resource_outputs GLOBAL PROPERTY LADYBIRD_RESOURCE_OUTPUTS)
+-    ladybird_codesign_command(codesign_command ladybird-bundle --entitlements "${LADYBIRD_ENTITLEMENTS_FILE}" -v "${LADYBIRD_BUNDLE_DIR}")
 -
 -    add_custom_command(
 -        OUTPUT "${bundle_signed_stamp}"
 -        COMMAND ${codesign_command}
 -        COMMAND "${CMAKE_COMMAND}" -E touch "${bundle_signed_stamp}"
--        DEPENDS ladybird WebDriver ${ladybird_helper_processes} "${LADYBIRD_ENTITLEMENTS_FILE}"
+-        DEPENDS ladybird WebDriver ${ladybird_helper_processes} "${LADYBIRD_ENTITLEMENTS_FILE}" ${resource_outputs}
 -        VERBATIM
 -    )
 -    add_custom_target(sign_ladybird_bundle ALL DEPENDS "${bundle_signed_stamp}")
@@ -49,22 +50,22 @@ when no certificate file was supplied explicitly.
  if(NOT CMAKE_SKIP_INSTALL_RULES)
 --- a/Services/RequestServer/main.cpp
 +++ b/Services/RequestServer/main.cpp
-@@ -90,6 +90,10 @@
-     if (enable_test_mode)
-         RequestServer::DNSInfo::the().loopback_domains.append("test"sv);
+@@ -199,6 +199,10 @@
+     }
+ #endif
  
 +    // Pass the default CA bundle through the sandbox allowlist as well as to curl.
 +    if (certificates.is_empty())
 +        certificates.append("@NIX_CA_BUNDLE@");
 +
+     SandboxContext sandbox_context { mach_server_name, certificates, disable_sandbox };
+ 
      // FIXME: Update RequestServer to support multiple custom root certificates.
-     if (!certificates.is_empty())
-         RequestServer::set_default_certificate_path(certificates.first());
 --- a/Meta/CMake/ladybird_helper_processes.cmake
 +++ b/Meta/CMake/ladybird_helper_processes.cmake
-@@ -56,6 +56,8 @@
-     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${target}.release.entitlements" DESTINATION entitlements
-         COMPONENT ladybird_Runtime)
+@@ -75,6 +75,8 @@
+         ENTITLEMENTS ${entitlements}
+         BUILD_ENTITLEMENTS com.apple.security.cs.disable-library-validation)
  
 -    ladybird_codesign_command(codesign_command "${target}" --entitlements "${entitlements_file}" -o runtime "$<TARGET_FILE:${target}>")
 -    add_custom_command(TARGET ${target} POST_BUILD COMMAND ${codesign_command} VERBATIM)

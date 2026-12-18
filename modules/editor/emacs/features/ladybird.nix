@@ -1,11 +1,26 @@
 {
   pkgs,
   lib,
+  nixConfig,
   ...
 }:
 
 let
   ladybirdProgram = lib.getExe pkgs.ladybird-emacs;
+  extensionPaths = nixConfig.modules.editors.emacs.ladybird.extensions.loadPaths;
+  extensionArgs = lib.concatMap (path: [
+    "--load-extension"
+    path
+  ]) extensionPaths;
+  escapeElisp = lib.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ];
+  customForms = lib.concatStringsSep "\n  " (
+    [ ''(ladybird-program "${ladybirdProgram}")'' ]
+    ++
+      lib.optional (extensionArgs != [ ])
+        "(ladybird-program-arguments '(${
+          lib.concatMapStringsSep " " (arg: ''"${escapeElisp arg}"'') extensionArgs
+        }))"
+  );
 in
 {
   epkgs = epkgs: [
@@ -20,7 +35,7 @@ in
                  ladybird-attach
                  ladybird-start-server)
       :custom
-      (ladybird-program "${ladybirdProgram}")
+      ${customForms}
       :init
       ;; `ladybird-mode' manages its own command/insert states (`ladybird-command-mode');
       ;; keep Hel in emacs state so it does not intercept Ladybird's keys.
