@@ -73,6 +73,9 @@ ladybird.overrideAttrs (
 
     postPatch = ''
         sed -i '/iconutil/d' UI/CMakeLists.txt
+        substituteInPlace UI/cmake/InstallRules.cmake \
+          --replace-fail 'install(FILES "''${LADYBIRD_BUNDLE_DIR}/Contents/Resources/app_icon.icns"' \
+                         'install(FILES "''${LADYBIRD_BUNDLE_DIR}/Contents/Resources/app_icon.icns" OPTIONAL'
 
         # New Rust releases can deprecate APIs used by this snapshot.
         substituteInPlace Meta/CMake/rust_crate.cmake \
@@ -113,6 +116,23 @@ ladybird.overrideAttrs (
 
     preConfigure = (prev.preConfigure or "") + ''
       cmakeFlagsArray+=("-DPDFJS_DIR=$PWD/pdfjs")
+    '';
+
+    postInstall = lib.optionalString stdenv.hostPlatform.isDarwin ''
+      mkdir -p $out/Applications $out/bin
+      mv $out/bundle/Ladybird.app $out/Applications
+      png2icns "$out/Applications/Ladybird.app/Contents/Resources/app_icon.icns" \
+        ${finalAttrs.src}/UI/Icons/macos/app_icon.iconset/icon_{16x16,32x32,128x128,256x256,512x512,512x512@2x}.png
+      makeWrapper "$out/Applications/Ladybird.app/Contents/MacOS/ladybird" "$out/bin/Ladybird"
+    '';
+
+    postFixup = lib.optionalString stdenv.hostPlatform.isDarwin ''
+      # Use the non-release entitlements (without the Apple-restricted
+      # com.apple.developer.web-browser.public-key-credential, which causes AMFI
+      # to SIGKILL ad-hoc signed binaries on macOS).
+      rcodesign sign \
+        --entitlements-xml-file UI/ladybird.entitlements \
+        "$out/Applications/Ladybird.app"
     '';
 
     meta = (prev.meta or { }) // {

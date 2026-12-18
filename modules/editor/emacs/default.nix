@@ -183,7 +183,12 @@ with lib;
                 s.proselint
                 s.write-good
               ]))
-
+              # Keep `ladybird-emacs` in the closure (and on PATH as `ladybird-emacs`)
+              # without exposing its `Applications/Ladybird.app` alongside `ladybird-bin`.
+              (pkgs.runCommand "ladybird-emacs-bin" { } ''
+                mkdir -p "$out/bin"
+                ln -s ${lib.getExe pkgs.ladybird-emacs} "$out/bin/ladybird-emacs"
+              '')
             ];
             file.".vale.ini".text = ''
               [*]
