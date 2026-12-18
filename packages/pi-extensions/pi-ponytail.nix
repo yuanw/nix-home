@@ -7,14 +7,14 @@
   ...
 }:
 let
-  rev = "5cc61361772831d090f2f4c37129580d3be692ff";
-  version = "5.4.0-unstable-2026-12-13";
+  rev = "c01848810e995f356b91dfcf5d1d24fa8c5dda67";
+  version = "5.4.0-unstable-2026-12-14";
 
   src = fetchFromGitHub {
     owner = "DietrichGebert";
     repo = "ponytail";
     inherit rev;
-    hash = "sha256-W8ZTj0LUwS7uv8r2GUtgIO2d1Hiy4k73jCicv8aNMQE=";
+    hash = "sha256-HEOaEVuNmyjMYNSpZwHJxjfgYRbBqvaqqzYOs4zl7g8=";
   };
 
   skillNames = [
