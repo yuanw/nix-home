@@ -11,8 +11,8 @@
 }:
 
 let
-  version = "0.1.0-unstable-2026-11-24";
-  rev = "ca3cbfbe3b7904afa9613ebcb53006ed0b5ab2b3";
+  version = "0.1.0-unstable-2026-12-17";
+  rev = "06586646067041ebdd968d4e153300eea80bc715";
   isDarwin = stdenv.hostPlatform.isDarwin;
   moduleExt = stdenv.hostPlatform.extensions.sharedLibrary;
 
@@ -20,7 +20,7 @@ let
     owner = "dakra";
     repo = "ladybird.el";
     inherit rev;
-    hash = "sha256-DoeInCKbdndEs7Bp9UVUboNURLyAzhuOCD+8MRDCpso=";
+    hash = "sha256-wbDuPGBo6HF8R24QKP9ImUglzgXsbZ0+VCwnVZXlwtg=";
   };
 
   appleSdkZigShims =

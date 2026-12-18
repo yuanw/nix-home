@@ -66,6 +66,46 @@ with lib;
         can be listed here.
       '';
     };
+
+    ladybird = {
+      extensions = {
+        packages = mkOption {
+          type = types.listOf types.package;
+          default = with pkgs.nur.repos.rycee.firefox-addons; [
+            ublock-origin
+          ];
+          description = ''
+            WebExtension packages to load into `ladybird-emacs` (mirrors Home
+            Manager's `programs.firefox.profiles.<name>.extensions.packages`).
+            Accepts NUR `firefox-addons` derivations (with `addonId` and a packed
+            `.xpi`) or unpacked WebExtension directories.
+          '';
+        };
+
+        directory = mkOption {
+          type = types.str;
+          default = ".local/share/ladybird/nix-extensions";
+          description = ''
+            Directory relative to `$HOME` where Nix-managed extensions are copied
+            as regular files (not `/nix/store` symlinks) so Ladybird's canonical
+            path UUID binding survives Nix updates.
+          '';
+        };
+
+        loadPaths = mkOption {
+          type = types.listOf types.str;
+          internal = true;
+          readOnly = true;
+          default = map (
+            ext:
+            let
+              name = if ext ? addonId then "${ext.addonId}.xpi" else ext.pname or ext.name;
+            in
+            "${config.my.homeDirectory}/${cfg.ladybird.extensions.directory}/${name}"
+          ) cfg.ladybird.extensions.packages;
+        };
+      };
+    };
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -149,6 +189,60 @@ with lib;
               [*]
               BasedOnStyles = alex, Google, Microsoft, Joblint, proselint, write-good
             '';
+
+            # Materialize Nix-managed WebExtensions as real files (not /nix/store
+            # symlinks): Ladybird binds each extension ID to its canonical path in
+            # ExtensionUUIDs.json, so a changing store path would trigger
+            # IdOfAnotherDirectory on every Nix update.
+            activation.ladybirdEmacsExtensions =
+              let
+                extDir = "${config.my.homeDirectory}/${cfg.ladybird.extensions.directory}";
+                firefoxAppId = "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}";
+                resolved = map (
+                  ext:
+                  if ext ? addonId then
+                    {
+                      name = "${ext.addonId}.xpi";
+                      src = "${ext}/share/mozilla/extensions/${firefoxAppId}/${ext.addonId}.xpi";
+                      isDir = false;
+                    }
+                  else
+                    {
+                      name = ext.pname or ext.name;
+                      src = "${ext}";
+                      isDir = true;
+                    }
+                ) cfg.ladybird.extensions.packages;
+                keepCase = lib.concatMapStringsSep "|" (e: lib.escapeShellArg e.name) resolved;
+                syncCommands = lib.concatMapStringsSep "\n" (
+                  e:
+                  if e.isDir then
+                    ''
+                      rm -rf "$ext_dir"/${lib.escapeShellArg e.name}
+                      cp -rL ${lib.escapeShellArg e.src} "$ext_dir"/${lib.escapeShellArg e.name}
+                      chmod -R u+w "$ext_dir"/${lib.escapeShellArg e.name}
+                    ''
+                  else
+                    ''
+                      if ! cmp -s ${lib.escapeShellArg e.src} "$ext_dir"/${lib.escapeShellArg e.name}; then
+                        install -m 0644 ${lib.escapeShellArg e.src} "$ext_dir"/${lib.escapeShellArg e.name}
+                      fi
+                    ''
+                ) resolved;
+              in
+              hm.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                ext_dir=${lib.escapeShellArg extDir}
+                mkdir -p "$ext_dir"
+                ${syncCommands}
+                for entry in "$ext_dir"/*; do
+                  [ -e "$entry" ] || continue
+                  base="$(basename "$entry")"
+                  case "$base" in
+                    ${if resolved == [ ] then "" else "${keepCase}) continue ;;\n"}
+                    *) rm -rf "$entry" ;;
+                  esac
+                done
+              '';
           };
 
           programs.zsh.sessionVariables = {
