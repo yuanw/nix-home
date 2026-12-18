@@ -6,16 +6,16 @@
 }:
 buildNpmPackage rec {
   pname = "pi-acp";
-  version = "0.0.36-unstable-2026-12-09";
+  version = "0.0.36-unstable-2026-12-17";
 
   src = fetchFromGitHub {
     owner = "svkozak";
     repo = "pi-acp";
-    rev = "0f7cafcf761949d6b9a5d2d8e9a4d90a279066f1";
-    hash = "sha256-a/96CITPWY0EablzibxhbD3H4QYusWFBbo1nSz0YZKs=";
+    rev = "47dacdf96ea6dde58007ce21dcbacf03bab2abd4";
+    hash = "sha256-f3W6nXnFtsvpuf8ejE+4PvCLPygYF17Nw8xq7Pj9Fkk=";
   };
 
-  npmDepsHash = "sha256-15pACGGJYxTnlfsfsWmKh7gNx5wHyNSWYNXRIfruthw=";
+  npmDepsHash = "sha256-PHw235mis2ipvjLQqbYuAnYhS6+7XxxMCN77nRh4REg=";
 
   npmFlags = [
     "--ignore-scripts"

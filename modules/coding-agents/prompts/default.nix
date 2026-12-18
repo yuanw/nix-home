@@ -24,8 +24,7 @@ let
   # The Emacs skills are captured from upstream's SKILL.md: its frontmatter
   # gives the name and description, its body is the body, and skillFromDir
   # ships the agent-skill-*.el next to it. `extra' replaces the captured
-  # frontmatter as a whole: `tools = "Bash"` rides along (upstream omits it in
-  # `file-links' — there `tools = null' drops the key), and pi wants
+  # frontmatter as a whole: `tools = "Bash"` rides along, and pi wants
   # `disable-model-invocation' as a real true even though the capture parses
   # it as one — the explicit form keeps the rendered SKILL.md identical to
   # the previous rendering.
@@ -309,8 +308,6 @@ in
   (emacsSkill "dired" { disable-model-invocation = true; })
 
   (emacsSkill "emacsclient" { })
-
-  (emacsSkill "file-links" { tools = null; })
 
   (emacsSkill "gnuplot" { disable-model-invocation = true; })
 
