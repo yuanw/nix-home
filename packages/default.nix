@@ -165,4 +165,18 @@ in
     }
   );
 
+  betterdisplay =
+    if prev.lib.versionOlder prev.betterdisplay.version "5.3.3" then
+      prev.betterdisplay.overrideAttrs (
+        finalAttrs: _previousAttrs: {
+          version = "5.3.3";
+          src = prev.fetchurl {
+            url = "https://github.com/waydabber/BetterDisplay/releases/download/v${finalAttrs.version}/BetterDisplay-v${finalAttrs.version}.dmg";
+            hash = "sha256-hWzYoPX6eNJwqptxlgeJ1YF158cN+N6exbbSZ+5+sck=";
+          };
+        }
+      )
+    else
+      prev.betterdisplay;
+
 }
