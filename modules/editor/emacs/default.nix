@@ -75,7 +75,7 @@ with lib;
             ublock-origin
           ];
           description = ''
-            WebExtension packages to load into `ladybird-emacs` (mirrors Home
+            WebExtension packages to load into `zweipunkt` (mirrors Home
             Manager's `programs.firefox.profiles.<name>.extensions.packages`).
             Accepts NUR `firefox-addons` derivations (with `addonId` and a packed
             `.xpi`) or unpacked WebExtension directories.
@@ -183,12 +183,8 @@ with lib;
                 s.proselint
                 s.write-good
               ]))
-              # Keep `ladybird-emacs` in the closure (and on PATH as `ladybird-emacs`)
-              # without exposing its `Applications/Ladybird.app` alongside `ladybird-bin`.
-              (pkgs.runCommand "ladybird-emacs-bin" { } ''
-                mkdir -p "$out/bin"
-                ln -s ${lib.getExe pkgs.ladybird-emacs} "$out/bin/ladybird-emacs"
-              '')
+              # Headless Ladybird rendering server for ladybird.el (`zweipunkt' on PATH).
+              zweipunkt
             ];
             file.".vale.ini".text = ''
               [*]

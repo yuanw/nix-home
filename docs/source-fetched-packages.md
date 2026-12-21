@@ -24,7 +24,7 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `healthsave-observatory` | `1.5.4` | `fetchzip` / `fetchurl` | `github:umutkeltek/healthsave-observatory` | `packages/healthsave-observatory.nix`, `modules/healthsave-observatory.nix` | Module also fetches `config.yaml.example` from same tag |
 | `timescaledb` | `2.32.0` | `fetchFromGitHub` | `github:timescale/timescaledb` | `modules/healthsave-observatory.nix` | Inline in module |
 | `StevenBlack-hosts` | `3.9.30` | `fetchFromGitHub` | `github:StevenBlack/hosts` | `packages/hosts.nix` | |
-| `ladybird-emacs` | `0-unstable-2026-11-24` (`51afc35`) | `fetchFromGitHub` / `fetchurl` | `github:dakra/ladybird` + `github:llvm/llvm-project` | `packages/ladybird-emacs/package.nix` | Also pins `cargoDeps` |
+| `zweipunkt` | `0.2.0` (`v0.2.0`) | `fetchurl` | `github:dakra/zweipunkt` | `packages/zweipunkt/package.nix` | Prebuilt server archive for `ladybird.el` |
 | `pcp` | `7.1.1-unstable-2026-03-28` (`fd1045a`) | `fetchFromGitHub` | `github:performancecopilot/pcp` | `packages/pcp/package.nix` | Re-adds `pcp` removed from nixpkgs |
 | `reveal-js` | `5.1.0` | `fetchFromGitHub` | `github:hakimel/reveal.js` | `packages/reveal-js.nix` | |
 | `spookfox-firefox-extension` | `0.8.1` | `fetchurl` | `github:bitspook/spookfox` (`spookfox-ff.xpi`) | `packages/spookfox-firefox-extension.nix` | |
@@ -47,7 +47,7 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ghostel` | `0.66.0` (`v0.66.0`) | `fetchFromGitHub` | `github:dakra/ghostel` | `modules/editor/emacs/ghostel.nix` | Also pins `zigDeps` |
 | `rexel` / `consult-rexel` | `0.6.0` (`v0.6.0`) | `fetchFromGitHub` | `github:dakra/rexel` | `modules/editor/emacs/features/rexel.nix` | |
-| `ladybird` | `0.1.0-unstable-2026-11-24` (`ca3cbfb`) | `fetchFromGitHub` | `github:dakra/ladybird.el` | `packages/emacs/ladybird.nix` | |
+| `ladybird` | `0.2.0` (`ec39de9`) | `fetchFromGitHub` | `github:dakra/ladybird.el` | `packages/emacs/ladybird.nix` | |
 | `ecss` | `0.1.0-unstable-2026-10-22` (`bfb553a`) | `fetchFromGitHub` | `github:emacs-taf/ecss` | `packages/emacs/ecss.nix` | ETAF stack |
 | `ebox` | `3.1.2-unstable-2026-11-14` (`09f5ab3`) | `fetchFromGitHub` | `github:emacs-taf/ebox` | `packages/emacs/ebox.nix` | ETAF stack |
 | `etaf` | `0.3.5-unstable-2026-11-09` (`59bf3c6`) | `fetchFromGitHub` | `github:emacs-taf/etaf` | `packages/emacs/etaf.nix` | ETAF stack |

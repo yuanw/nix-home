@@ -6,7 +6,7 @@
 }:
 
 let
-  ladybirdProgram = lib.getExe pkgs.ladybird-emacs;
+  ladybirdProgram = lib.getExe pkgs.zweipunkt;
   extensionPaths = nixConfig.modules.editors.emacs.ladybird.extensions.loadPaths;
   extensionArgs = lib.concatMap (path: [
     "--load-extension"
@@ -14,7 +14,10 @@ let
   ]) extensionPaths;
   escapeElisp = lib.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ];
   customForms = lib.concatStringsSep "\n  " (
-    [ ''(ladybird-program "${ladybirdProgram}")'' ]
+    [
+      ''(ladybird-program "${ladybirdProgram}")''
+      "(ladybird-module-auto-install nil)"
+    ]
     ++
       lib.optional (extensionArgs != [ ])
         "(ladybird-program-arguments '(${
@@ -33,7 +36,10 @@ in
                  ladybird-browse-url
                  ladybird-connect
                  ladybird-attach
-                 ladybird-start-server)
+                 ladybird-start-server
+                 ladybird-stop-server
+                 ladybird-downloads
+                 ladybird-bookmark-jump)
       :custom
       ${customForms}
       :init
@@ -45,6 +51,9 @@ in
       ;; in Ladybird while keeping http(s) URLs on `browse-url-browser-function'.
       (with-eval-after-load 'browse-url
         (add-to-list 'browse-url-handlers
-                     '("\\`file://.*\\.html?\\'" . ladybird-browse-url))))
+                     '("\\`file://.*\\.html?\\'" . ladybird-browse-url)))
+      :config
+      (with-eval-after-load 'org
+        (require 'ladybird-org)))
   '';
 }

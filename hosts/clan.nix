@@ -213,15 +213,22 @@
                 "python3.13-vllm-0.16.0"
               ];
             };
-            # Clan evaluates NixOS modules from inputs.nixpkgs (27.05), whose
-            # systemd/user.nix checks systemd.{withStorage,withVmspawn} (added
-            # after the nixpkgs-spark 26.11 pin). Shim them without rebuilding.
+            # Clan evaluates NixOS modules from inputs.nixpkgs (27.05), while
+            # pkgs stays on the nixpkgs-spark (26.11) pin. Bridge module/pkgs
+            # interface skew without rebuilding the pinned package set:
+            # - systemd/user.nix checks systemd.{withStorage,withVmspawn}
+            # - systemd/{initrd,shutdown}.nix pass `symlinks` / `{ contents }`
+            #   to makeInitrdNG and makeInitrdNGTool
             overlays = [
               (_final: prev: {
                 systemd = prev.systemd // {
                   withStorage = prev.systemd.withStorage or false;
                   withVmspawn = prev.systemd.withVmspawn or false;
                 };
+                inherit (inputs.nixpkgs.legacyPackages.${system})
+                  makeInitrdNG
+                  makeInitrdNGTool
+                  ;
               })
             ];
           };
