@@ -19,6 +19,7 @@
           lego
           just
           git
+          yubikey-manager
         ];
         inputsFrom = [
           config.treefmt.build.devShell
