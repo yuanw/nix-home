@@ -1120,14 +1120,334 @@
   # Pin UID 92 (nixflix's `mkForce { ... } // { uid = ... }` puts uid outside mkForce).
   users.users.aurral = lib.mkForce { uid = 92; };
   systemd.services.aurral = {
-    after = [ "var-lib-aurral.mount" ];
-    requires = [ "var-lib-aurral.mount" ];
+    after = [
+      "var-lib-aurral.mount"
+      "nixflix-setup-dirs.service"
+    ];
+    requires = [
+      "var-lib-aurral.mount"
+      "nixflix-setup-dirs.service"
+    ];
     unitConfig.RequiresMountsFor = [
       "/data"
       "/var/lib/aurral"
     ];
   };
   my.caddy.services.aurral.port = 3001;
+
+  # On-demand CLI to move completed Soulseek downloads into Aurral without
+  # touching /data/slskd/complete itself (moving that root directory orphans
+  # aurral.service's confinement bind mount) or breaking media-group permissions.
+  environment.systemPackages = [
+    (
+      let
+        slskdCompleteDir = "${config.nixflix.slskd.downloadsDir}/complete";
+        aurralLibraryDir = config.nixflix.aurral.libraryDir;
+        slskdHost = "http://${config.nixflix.slskd.connectionAddress}:${toString config.services.slskd.settings.web.port}";
+        slskdApiKeyFile = config.age.secrets.slskd-api-key.path;
+      in
+      pkgs.writeShellApplication {
+        name = "slskd-to-aurral";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+          pkgs.rsync
+          pkgs.curl
+          pkgs.gawk
+        ];
+        text = ''
+          SRC_ROOT=${lib.escapeShellArg slskdCompleteDir}
+          DST_ROOT=${lib.escapeShellArg aurralLibraryDir}
+          SLSKD_HOST=${lib.escapeShellArg slskdHost}
+          SLSKD_API_KEY_FILE=${lib.escapeShellArg slskdApiKeyFile}
+
+          usage() {
+            cat <<'EOF'
+          Usage: slskd-to-aurral [OPTIONS] [ITEM ...]
+
+          Safely move completed Soulseek downloads from /data/slskd/complete into
+          /data/Aurral while preserving /data/slskd/complete (and Aurral's bind mount)
+          and normalizing ownership/permissions to aurral:media (2770 dirs, 0660 files).
+
+          Options:
+            -l, --list           List completed downloads in /data/slskd/complete
+            -a, --all            Move all top-level entries in /data/slskd/complete
+            -d, --dest SUBDIR    Destination subdirectory under /data/Aurral (e.g. Artist)
+            -n, --dry-run        Show what would be moved without changing anything
+                --merge          Merge into existing destination dirs without overwriting
+                --min-age SECS   Skip items modified within SECS seconds (default: 60)
+                --no-rescan      Do not trigger a slskd share rescan after moving
+            -h, --help           Show this help
+
+          Examples:
+            slskd-to-aurral --list
+            slskd-to-aurral -n -d "Bizarre Uproar" "Bizarre Uproar - Hardline (2026) [FLAC] {2026 WEB Remastered, m0ngk}"
+            slskd-to-aurral -d "Artist" /data/slskd/complete/"Album Name"
+            slskd-to-aurral --all --min-age 120
+          EOF
+          }
+
+          ORIG_ARGS=("$@")
+          LIST_ONLY=0
+          MOVE_ALL=0
+          DRY_RUN=0
+          MERGE=0
+          RESCAN=1
+          MIN_AGE=60
+          DEST_SUBDIR=""
+          ITEMS=()
+
+          while (($# > 0)); do
+            case "$1" in
+              -l|--list)
+                LIST_ONLY=1
+                shift
+                ;;
+              -a|--all)
+                MOVE_ALL=1
+                shift
+                ;;
+              -d|--dest)
+                if (($# < 2)); then
+                  echo "Error: $1 requires a subdirectory argument" >&2
+                  exit 2
+                fi
+                DEST_SUBDIR="$2"
+                shift 2
+                ;;
+              -n|--dry-run)
+                DRY_RUN=1
+                shift
+                ;;
+              --merge)
+                MERGE=1
+                shift
+                ;;
+              --min-age)
+                if (($# < 2)) || ! [[ "$2" =~ ^[0-9]+$ ]]; then
+                  echo "Error: --min-age requires a non-negative integer" >&2
+                  exit 2
+                fi
+                MIN_AGE="$2"
+                shift 2
+                ;;
+              --no-rescan)
+                RESCAN=0
+                shift
+                ;;
+              -h|--help)
+                usage
+                exit 0
+                ;;
+              --)
+                shift
+                while (($# > 0)); do
+                  ITEMS+=("$1")
+                  shift
+                done
+                ;;
+              -*)
+                echo "Error: unknown option: $1" >&2
+                usage >&2
+                exit 2
+                ;;
+              *)
+                ITEMS+=("$1")
+                shift
+                ;;
+            esac
+          done
+
+          if [[ ! -d "$SRC_ROOT" ]]; then
+            echo "Error: source directory does not exist: $SRC_ROOT" >&2
+            exit 1
+          fi
+          if [[ ! -d "$DST_ROOT" ]]; then
+            echo "Error: destination directory does not exist: $DST_ROOT" >&2
+            exit 1
+          fi
+
+          SRC_ROOT_REAL=$(realpath -e -- "$SRC_ROOT")
+          DST_ROOT_REAL=$(realpath -e -- "$DST_ROOT")
+
+          if ((LIST_ONLY == 1)) || ((MOVE_ALL == 0 && ''${#ITEMS[@]} == 0)); then
+            echo "Completed downloads in $SRC_ROOT:"
+            shopt -s nullglob
+            entries=("$SRC_ROOT_REAL"/*)
+            shopt -u nullglob
+            if ((''${#entries[@]} == 0)); then
+              echo "  (empty)"
+            else
+              for entry in "''${entries[@]}"; do
+                size=$(du -sh -- "$entry" 2>/dev/null | cut -f1)
+                mtime=$(stat -c '%y' -- "$entry" | cut -d'.' -f1)
+                printf '  %-8s  %s  %s\n' "$size" "$mtime" "$(basename -- "$entry")"
+              done
+            fi
+            exit 0
+          fi
+
+          if ((MOVE_ALL == 1 && ''${#ITEMS[@]} > 0)); then
+            echo "Error: cannot combine --all with explicit item arguments" >&2
+            exit 2
+          fi
+
+          if ((DRY_RUN == 0 && EUID != 0)); then
+            exec /run/wrappers/bin/sudo -- "$0" "''${ORIG_ARGS[@]}"
+          fi
+
+          # Validate destination subdirectory (if given) so it stays strictly inside DST_ROOT.
+          DST_PARENT="$DST_ROOT_REAL"
+          if [[ -n "$DEST_SUBDIR" ]]; then
+            if [[ "$DEST_SUBDIR" == /* ]]; then
+              echo "Error: --dest must be a relative path under $DST_ROOT" >&2
+              exit 2
+            fi
+            DST_PARENT=$(realpath -m -- "$DST_ROOT_REAL/$DEST_SUBDIR")
+            if [[ "$DST_PARENT" != "$DST_ROOT_REAL"/* ]]; then
+              echo "Error: --dest escapes $DST_ROOT: $DEST_SUBDIR" >&2
+              exit 2
+            fi
+          fi
+
+          # Resolve item list.
+          RESOLVED_ITEMS=()
+          if ((MOVE_ALL == 1)); then
+            shopt -s nullglob
+            for entry in "$SRC_ROOT_REAL"/*; do
+              RESOLVED_ITEMS+=("$entry")
+            done
+            shopt -u nullglob
+            if ((''${#RESOLVED_ITEMS[@]} == 0)); then
+              echo "Nothing to move in $SRC_ROOT."
+              exit 0
+            fi
+          else
+            for raw in "''${ITEMS[@]}"; do
+              if [[ "$raw" == /* ]]; then
+                candidate="$raw"
+              else
+                candidate="$SRC_ROOT_REAL/$raw"
+              fi
+              if [[ ! -e "$candidate" ]]; then
+                echo "Error: not found: $raw" >&2
+                exit 1
+              fi
+              real=$(realpath -e -- "$candidate")
+              if [[ "$real" == "$SRC_ROOT_REAL" || "$real" != "$SRC_ROOT_REAL"/* ]]; then
+                echo "Error: refusing to move path outside (or equal to) $SRC_ROOT: $raw" >&2
+                exit 1
+              fi
+              RESOLVED_ITEMS+=("$real")
+            done
+          fi
+
+          DEST_PARENT_READY=0
+          ensure_dest_parent() {
+            if ((DEST_PARENT_READY == 1)) || [[ "$DST_PARENT" == "$DST_ROOT_REAL" ]]; then
+              DEST_PARENT_READY=1
+              return 0
+            fi
+            local rel="''${DST_PARENT#"$DST_ROOT_REAL"/}"
+            local cur="$DST_ROOT_REAL"
+            local part
+            local -a parts=()
+            IFS=/ read -r -a parts <<< "$rel"
+            for part in "''${parts[@]}"; do
+              [[ -n "$part" ]] || continue
+              cur="$cur/$part"
+              if [[ ! -d "$cur" ]]; then
+                if ((DRY_RUN == 1)); then
+                  echo "[dry-run] mkdir (2770 aurral:media) $cur"
+                else
+                  install -d -m 2770 -o aurral -g media -- "$cur"
+                fi
+              fi
+            done
+            DEST_PARENT_READY=1
+          }
+
+          normalize_perms() {
+            local target="$1"
+            chown -R aurral:media -- "$target"
+            find "$target" -type d -exec chmod 2770 {} +
+            find "$target" -type f -exec chmod 0660 {} +
+          }
+
+          NOW=$(date +%s)
+          MOVED=0
+          SKIPPED=0
+
+          for src in "''${RESOLVED_ITEMS[@]}"; do
+            name=$(basename -- "$src")
+            target="$DST_PARENT/$name"
+
+            if ((MIN_AGE > 0)); then
+              newest=$(find "$src" -printf '%T@\n' | awk 'BEGIN{m=0} {v=int($1); if (v>m) m=v} END{print m}')
+              age=$((NOW - newest))
+              if ((age < MIN_AGE)); then
+                echo "Skipping (modified ''${age}s ago, min-age=''${MIN_AGE}s): $name"
+                SKIPPED=$((SKIPPED + 1))
+                continue
+              fi
+            fi
+
+            if [[ -e "$target" ]]; then
+              if ((MERGE == 0)); then
+                echo "Skipping (destination already exists; pass --merge to merge): $target" >&2
+                SKIPPED=$((SKIPPED + 1))
+                continue
+              fi
+              if [[ ! -d "$src" || ! -d "$target" ]]; then
+                echo "Skipping (--merge only supports directories): $target" >&2
+                SKIPPED=$((SKIPPED + 1))
+                continue
+              fi
+              ensure_dest_parent
+              if ((DRY_RUN == 1)); then
+                echo "[dry-run] merge $src/ -> $target/"
+                MOVED=$((MOVED + 1))
+                continue
+              fi
+              echo "Merging: $src -> $target"
+              rsync -a --ignore-existing --remove-source-files -- "$src/" "$target/"
+              find "$src" -depth -type d -empty -delete
+              normalize_perms "$target"
+              MOVED=$((MOVED + 1))
+            else
+              ensure_dest_parent
+              if ((DRY_RUN == 1)); then
+                echo "[dry-run] move  $src -> $target"
+                MOVED=$((MOVED + 1))
+                continue
+              fi
+              echo "Moving: $src -> $target"
+              mv -- "$src" "$target"
+              normalize_perms "$target"
+              MOVED=$((MOVED + 1))
+            fi
+          done
+
+          echo "Done: moved=$MOVED skipped=$SKIPPED"
+
+          if ((DRY_RUN == 0 && MOVED > 0 && RESCAN == 1)); then
+            if [[ -r "$SLSKD_API_KEY_FILE" ]]; then
+              api_key=$(tr -d '\r\n' < "$SLSKD_API_KEY_FILE")
+              status=$(
+                printf 'X-API-Key: %s\n' "$api_key" |
+                  curl -s -o /dev/null -w '%{http_code}' -X PUT -H @- "$SLSKD_HOST/api/v0/shares" || true
+              )
+              if [[ "$status" == "200" || "$status" == "204" ]]; then
+                echo "Triggered slskd share rescan (HTTP $status)."
+              else
+                echo "Warning: slskd share rescan returned HTTP ''${status:-error}." >&2
+              fi
+            fi
+          fi
+        '';
+      }
+    )
+  ];
 
   # ─── Pocket ID (OIDC identity provider at https://auth.yuanw.me) ──────────
   clan.core.vars.generators.pocket-id = {
