@@ -22,6 +22,7 @@
       ./nix-custom-conf.nix
       ./dev/agda.nix
       ./dev/ask.nix
+      ./dev/blood.nix
       ./dev/dart.nix
       ./dev/gcloud.nix
       ./dev/go.nix

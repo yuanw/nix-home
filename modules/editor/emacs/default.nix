@@ -174,6 +174,7 @@ with lib;
               # hurl-mode / org-babel-hurl
               stable.hurl
               tree-sitter
+              tree-sitter-blood
               # emacsWithDeps
               (vale.withStyles (s: [
                 s.alex
