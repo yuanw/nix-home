@@ -107,6 +107,19 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       if isDarwin then
         ''
           cp -R std-store "$libexec/std-store"
+
+          # Basename must stay `clang' because Blood checks the compiler driver's
+          # basename for LTO/PGO/macOS flags. Clearing Nix-injected DEVELOPER_DIR
+          # and SDKROOT prevents /usr/bin/clang's xcrun shim from redirecting back
+          # to Nix's clang-wrapper inside direnv/nix-shell devShells.
+          mkdir -p "$libexec/cc"
+          cat > "$libexec/cc/clang" <<'EOF'
+          #!/bin/sh
+          case "''${DEVELOPER_DIR:-}" in /nix/store/*) unset DEVELOPER_DIR ;; esac
+          case "''${SDKROOT:-}" in /nix/store/*) unset SDKROOT ;; esac
+          exec /usr/bin/clang "$@"
+          EOF
+          chmod 0755 "$libexec/cc/clang"
         ''
       else
         ''
@@ -144,16 +157,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         ''
     }
 
-    # On macOS, default BLOOD_CC to Xcode CLT (/usr/bin/clang) when CLT/Xcode is
-    # reachable so Blood uses the native macOS 15+ SDK without Nix cc-wrapper's
-    # --target mismatch warning (while still falling back to Nix clang inside
-    # Nix build sandboxes and honoring explicit BLOOD_CC overrides).
+    # On macOS, default BLOOD_CC to our /usr/bin/clang shim outside Nix builds
+    # so Blood uses Xcode CLT's native macOS SDK without Nix cc-wrapper's
+    # --target mismatch warning (while still using Nix clang inside Nix build
+    # sandboxes and honoring explicit BLOOD_CC overrides).
     makeWrapper "$libexec/blood" "$out/bin/blood" \
-      ${lib.optionalString isDarwin ''--run 'if [ -z "''${BLOOD_CC:-}" ] && [ -x /usr/bin/clang ] && { [ -d /Library/Developer/CommandLineTools/usr/bin ] || [ -d /Applications/Xcode.app ]; }; then export BLOOD_CC=/usr/bin/clang; fi' \''}
+      ${lib.optionalString isDarwin ''--run "if [ -z \"\''${BLOOD_CC:-}\" ] && { [ -z \"\''${NIX_BUILD_TOP:-}\" ] || [ -n \"\''${IN_NIX_SHELL:-}\" ]; } && [ -x /usr/bin/clang ] && { [ -d /Library/Developer/CommandLineTools/usr/bin ] || [ -d /Applications/Xcode.app ]; }; then export BLOOD_CC='$libexec/cc/clang'; fi" \''}
       --suffix PATH : "${lib.makeBinPath runtimeTools}"
     if [ -f "$libexec/blood-dev" ]; then
       makeWrapper "$libexec/blood-dev" "$out/bin/blood-dev" \
-        ${lib.optionalString isDarwin ''--run 'if [ -z "''${BLOOD_CC:-}" ] && [ -x /usr/bin/clang ] && { [ -d /Library/Developer/CommandLineTools/usr/bin ] || [ -d /Applications/Xcode.app ]; }; then export BLOOD_CC=/usr/bin/clang; fi' \''}
+        ${lib.optionalString isDarwin ''--run "if [ -z \"\''${BLOOD_CC:-}\" ] && { [ -z \"\''${NIX_BUILD_TOP:-}\" ] || [ -n \"\''${IN_NIX_SHELL:-}\" ]; } && [ -x /usr/bin/clang ] && { [ -d /Library/Developer/CommandLineTools/usr/bin ] || [ -d /Applications/Xcode.app ]; }; then export BLOOD_CC='$libexec/cc/clang'; fi" \''}
         --suffix PATH : "${lib.makeBinPath runtimeTools}"
     fi
 
