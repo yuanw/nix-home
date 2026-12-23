@@ -53,6 +53,7 @@
       ./terminal-multiplexer/tmux.nix
       ./typing
       ./vicinae
+      ./yubikey.nix
     ];
 
     linux.imports = [
@@ -69,6 +70,7 @@
       ./services/monitoring/pcp.nix
       ./uptime-kuma.nix
       ./wm/xmonad.nix
+      ./yubikey-linux.nix
     ];
     darwin.imports = [
       ./betterdisplay.nix

@@ -4,6 +4,7 @@
   stdenvNoCC,
   fetchurl,
   fetchzip,
+  makeWrapper,
   makeBinaryWrapper,
   patchelf,
   glibc,
@@ -65,7 +66,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   };
 
   nativeBuildInputs = [
-    makeBinaryWrapper
+    (if isDarwin then makeWrapper else makeBinaryWrapper)
   ]
   ++ lib.optionals isLinux ([ patchelf ] ++ runtimeTools);
 
@@ -143,10 +144,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         ''
     }
 
+    # On macOS, default BLOOD_CC to Xcode CLT (/usr/bin/clang) when CLT/Xcode is
+    # reachable so Blood uses the native macOS 15+ SDK without Nix cc-wrapper's
+    # --target mismatch warning (while still falling back to Nix clang inside
+    # Nix build sandboxes and honoring explicit BLOOD_CC overrides).
     makeWrapper "$libexec/blood" "$out/bin/blood" \
+      ${lib.optionalString isDarwin ''--run 'if [ -z "''${BLOOD_CC:-}" ] && [ -x /usr/bin/clang ] && { [ -d /Library/Developer/CommandLineTools/usr/bin ] || [ -d /Applications/Xcode.app ]; }; then export BLOOD_CC=/usr/bin/clang; fi' \''}
       --suffix PATH : "${lib.makeBinPath runtimeTools}"
     if [ -f "$libexec/blood-dev" ]; then
       makeWrapper "$libexec/blood-dev" "$out/bin/blood-dev" \
+        ${lib.optionalString isDarwin ''--run 'if [ -z "''${BLOOD_CC:-}" ] && [ -x /usr/bin/clang ] && { [ -d /Library/Developer/CommandLineTools/usr/bin ] || [ -d /Applications/Xcode.app ]; }; then export BLOOD_CC=/usr/bin/clang; fi' \''}
         --suffix PATH : "${lib.makeBinPath runtimeTools}"
     fi
 

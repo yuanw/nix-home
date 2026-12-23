@@ -116,6 +116,7 @@
     tmux.enable = true;
     terminal.enable = true;
     typing.enable = true;
+    yubikey.enable = true;
     wm.xmonad.enable = true;
     browsers.librewolf.enable = true;
     browsers.tor.enable = true;

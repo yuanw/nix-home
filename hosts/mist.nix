@@ -155,6 +155,7 @@
     rex.enable = true;
     h.enable = true;
     _1password.enable = true;
+    yubikey.enable = true;
     transcribe = {
       enable = true;
       # asrCmd stays "", which leaves whisper.cpp as the backend on this
