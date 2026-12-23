@@ -155,6 +155,12 @@ in
   # release archive from dakra/zweipunkt).
   zweipunkt = prev.callPackage ./zweipunkt/package.nix { };
 
+  # Blood compiler toolchain (prebuilt release archives; macOS untouched, Linux
+  # patchelf'd with std-store re-sealed from the matching tag source). Pinned in
+  # packages/blood/sources.json (refresh: `just update-blood').
+  blood = prev.callPackage ./blood/package.nix { };
+  tree-sitter-blood = prev.callPackage ./tree-sitter-blood.nix { };
+
   # 1.2026.10's test suite fails 6 vega SVG comparisons (stdlib azure/osa2
   # diagrams) on this nixpkgs pin; the failure is in upstream's own rendering
   # checks, not in anything we configure, so the check phase is off.

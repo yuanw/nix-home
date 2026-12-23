@@ -1,0 +1,9 @@
+{
+  "version": "0.0.19",
+  "srcHash": "sha256-fkkoHXXP4HP/PY4C1gzUXuVzPj5fdqMgUkXZyRf23iE=",
+  "hashes": {
+    "aarch64-darwin": "sha256-fLtV2uWdciTi0fscaiBKTTYBBcJY96ig5GNjfO2SISg=",
+    "aarch64-linux": "sha256-JI0XnE1CwjigWrhQi13iye4yeCKQUyJ06AVjk+RtHpA=",
+    "x86_64-linux": "sha256-HtnBoi8mpd4EkBoM0qxOXchvx03BFRIx0wzAH4ihucg="
+  }
+}

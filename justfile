@@ -63,6 +63,8 @@ nix-update:
     # Same shape for the Ladybird dmg (version + sha256 from
     # download.ladybird.org/releases.json).
     @just update-ladybird
+    # Blood compiler toolchain pins (packages/blood/sources.json).
+    @just update-blood
 
 # Refresh the Rex snapshot pins (server rev, macOS app build, all hashes) in
 # packages/rex/sources.json.  Runs from the repo root; the script rewrites the
@@ -76,6 +78,11 @@ update-rex:
 # See modules/browsers/ladybird.nix.
 update-ladybird:
     @{{nix}} run .#ladybird-bin.passthru.updateScript
+
+# Refresh the Blood compiler toolchain pins (version, source hash, and per-system
+# release tarball hashes from SHA256SUMS.txt) in packages/blood/sources.json.
+update-blood:
+    @{{nix}} run .#blood.passthru.updateScript
 
 # Take the newest stable 1Password into packages/_1password-gui/sources.json,
 # so a host does not wait on nixpkgs to notice a release.  Idempotent: it

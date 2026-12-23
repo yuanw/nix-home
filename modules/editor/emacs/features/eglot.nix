@@ -42,6 +42,9 @@
       (when (executable-find "zls")
         (add-to-list 'eglot-server-programs '((zig-mode zig-ts-mode) . ("zls")))
         (add-hook 'zig-mode-hook #'eglot-ensure)
-        (add-hook 'zig-ts-mode-hook #'eglot-ensure)))
+        (add-hook 'zig-ts-mode-hook #'eglot-ensure))
+      (when (executable-find "blood")
+        (add-to-list 'eglot-server-programs '(blood-ts-mode . ("blood" "lsp")))
+        (add-hook 'blood-ts-mode-hook #'eglot-ensure)))
   '';
 }

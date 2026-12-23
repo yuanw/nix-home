@@ -306,6 +306,11 @@ self: _super:
     src = ./packages/prot-modeline.el;
     packageRequires = [ self.prot-common ];
   };
+  blood-ts-mode = self.trivialBuild {
+    pname = "blood-ts-mode";
+    version = "0.1.0";
+    src = ./packages/blood-ts-mode.el;
+  };
 }
 // (
   (import ./ghostel.nix {

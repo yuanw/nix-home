@@ -335,6 +335,8 @@
             rex = pkgs.rex;
             # Same for Ladybird's dmg pin (packages/ladybird/sources.json).
             ladybird-bin = pkgs.ladybird-bin;
+            # Blood compiler toolchain (packages/blood/sources.json).
+            blood = pkgs.blood;
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
               prompts = agentPrompts;
