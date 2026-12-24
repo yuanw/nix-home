@@ -13,6 +13,10 @@
       inherit inputs;
     };
 
+    modules = {
+      forgejo = ../modules/services/forgejo/default.nix;
+    };
+
     inventory.machines = {
       silver = {
         tags = [ "server" ];
@@ -86,6 +90,22 @@
             proxy.enable = false;
             proxy.useSSL = true;
           };
+        };
+      };
+
+      forgejo = {
+        module = {
+          name = "forgejo";
+          input = "self";
+        };
+        roles = {
+          server.machines.silver.settings = {
+            domain = "yuanw.me";
+            subdomain = "git";
+            port = 3004;
+            sshDomain = "silver.lan";
+          };
+          proxy.machines.misfit = { };
         };
       };
 

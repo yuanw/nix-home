@@ -124,6 +124,7 @@ in
             "Beszel"
             "Uptime Kuma"
             "Grafana"
+            "Forgejo"
             "Cockpit"
             "Harmonia"
             "DGX Spark Cockpit"
