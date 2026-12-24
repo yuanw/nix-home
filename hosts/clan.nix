@@ -121,9 +121,6 @@
         {
           imports = [ ./silver ];
           nixpkgs.hostPlatform = system;
-          # Build on silver for the pilot (matches current Colmena behavior; can
-          # switch to yuan@misfit or pass --build-host).
-          clan.core.networking.buildHost = "yuanw@silver.lan";
           _module.args = {
             isDarwin = false;
             isNixOS = true;
@@ -146,7 +143,6 @@
         {
           imports = [ ./misfit ];
           nixpkgs.hostPlatform = system;
-          clan.core.networking.buildHost = "yuan@misfit";
           _module.args = {
             isDarwin = false;
             isNixOS = true;
@@ -233,7 +229,6 @@
             ];
           };
           nixpkgs.config = lib.mkForce { };
-          clan.core.networking.buildHost = "yuanw@dgx-spark";
           # Skip building the configuration.nix(5) manpage on dgx-spark: NixOS
           # 27.05's sandboxed lazy-options.json fails when mixing 27.05 modules
           # with the pinned nixpkgs-spark 26.11 package set.
@@ -282,7 +277,6 @@
             ./asche
           ];
           nixpkgs.hostPlatform = system;
-          clan.core.networking.buildHost = "yuanw@asche";
           home-manager = {
             useGlobalPkgs = true;
             useUserPackages = true;
