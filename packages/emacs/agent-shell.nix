@@ -10,13 +10,13 @@
 
 melpaBuild {
   pname = "agent-shell";
-  version = "1.0.8-unstable-2026-12-17";
+  version = "1.1.7-unstable-2026-12-23";
 
   src = fetchFromGitHub {
     owner = "xenodium";
     repo = "agent-shell";
-    rev = "439f06176ce7429fd29405fa7766b8fddaeecce7";
-    sha256 = "sha256-FHlFqM0fyYExUHDupFx/QNWhy88lsuVoawnWgZa/lJ0=";
+    rev = "f514d2b022195d5e9d8ab8d8f905ac5a9f4e8fb0";
+    sha256 = "sha256-/8Y57sYFNQuceVqhrztlWmEQujAbJ/wSw3Xpe4I9/Y4=";
   };
 
   packageRequires = [

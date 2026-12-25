@@ -10,14 +10,14 @@
 
 melpaBuild {
   pname = "gptel";
-  version = "0.9.9.6-unstable-2026-12-16";
+  version = "0.9.9.6-unstable-2026-12-22";
 
   src = fetchFromGitHub {
     owner = "karthink";
     repo = "gptel";
-    rev = "ebb1fa72149996d260e94b521489c3f3bd9d1390";
+    rev = "8be3336b62cbe741de2125c76c757b17c641a3c7";
     #sha256 = lib.fakeSha256;
-    sha256 = "sha256-yQM1y1MWr75zPiQtNm6lgQ84m0MDQ8ZnYUnjpzulZGY=";
+    sha256 = "sha256-AO/1UIJv3MrLfPGUg3B6SfiJ/rFmG78belntuY24RCk=";
   };
 
   packageRequires = [

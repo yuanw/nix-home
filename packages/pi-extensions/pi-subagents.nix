@@ -7,7 +7,7 @@
   ...
 }:
 let
-  version = "0.90.0";
+  version = "0.91.0";
 in
 buildNpmPackage (finalAttrs: {
   pname = "pi-subagents";
@@ -17,7 +17,7 @@ buildNpmPackage (finalAttrs: {
     owner = "nicobailon";
     repo = "pi-subagents";
     rev = "v${version}";
-    hash = "sha256-I8vK89gZ2o6nTL3N0vvE2/BHJVGJMS4m/VspBlsGYvE=";
+    hash = "sha256-OuqiWwfX6fuO5z1Bfimtv2mIvp8nAeCdeSPVGcCB+UE=";
   };
 
   # Production deps only: acorn, jiti, undici, yaml, @js-temporal/polyfill.
@@ -25,7 +25,7 @@ buildNpmPackage (finalAttrs: {
   # devDependency tree (which pins pi-coding-agent) is never installed.
   npmInstallFlags = [ "--omit=dev" ];
 
-  npmDepsHash = "sha256-qtYTJJ+BN715N9tzLOOPyAM5wymO0jfbVPi0HtRNkZo=";
+  npmDepsHash = "sha256-2AYwgVIxZsdepjhjYa1k+B+MShkohgt2fMDRpcRmqtk=";
 
   dontNpmBuild = true;
 
