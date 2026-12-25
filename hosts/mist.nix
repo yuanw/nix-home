@@ -215,7 +215,6 @@
       neomacs.enable = true;
     };
     dev = {
-      blood.enable = true;
       scheme.enable = true;
       python.enable = true;
     };
