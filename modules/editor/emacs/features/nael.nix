@@ -29,6 +29,8 @@
       :init
       (add-hook 'nael-mode-hook
                 (lambda ()
+                  (setq-local indent-tabs-mode nil
+                              tab-width 2)
                   (when (fboundp 'direnv-update-directory-environment)
                     (direnv-update-directory-environment))))
       (add-hook 'nael-mode-hook #'${if lspStyle == "lsp-mode" then "lsp-deferred" else "eglot-ensure"})
