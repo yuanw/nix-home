@@ -43,7 +43,25 @@
   elisp = ''
     (use-package nael-extra
       :after nael
+      :preface
+      ;; `project-projectile' runs ahead of `project-try-vc', so in repos whose
+      ;; Lake project lives in a subdirectory (e.g. `lean/lakefile.lean'), Eglot
+      ;; would start `lake serve' at the git root instead of the Lake root.
+      (defun my/nael-project-find-lake (dir)
+        "Locate the nearest Lake project root for DIR."
+        (when-let* ((root (locate-dominating-file
+                           dir
+                           (lambda (d)
+                             (or (file-exists-p (expand-file-name "lakefile.lean" d))
+                                 (file-exists-p (expand-file-name "lakefile.toml" d)))))))
+          (or (project-try-vc root)
+              (cons 'transient (expand-file-name root)))))
+
+      (defun my/nael-enable-lake-project-root ()
+        "Prefer the nearest Lake project root over Projectile in `nael-mode'."
+        (add-hook 'project-find-functions #'my/nael-project-find-lake -10 t))
       :config
+      (add-hook 'nael-mode-hook #'my/nael-enable-lake-project-root -10)
       (nael-extra-setup))
   '';
 
