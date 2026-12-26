@@ -295,6 +295,12 @@ self: _super:
       inherit (self) melpaBuild;
     }
   );
+  ob-lean4 = (
+    pkgs.callPackage "${packagePath}/ob-lean4.nix" {
+      inherit (pkgs) fetchFromGitHub;
+      inherit (self) trivialBuild;
+    }
+  );
   prot-common = self.trivialBuild {
     pname = "prot-common";
     version = "0.0.1";
