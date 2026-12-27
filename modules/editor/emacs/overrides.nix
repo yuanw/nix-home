@@ -98,6 +98,42 @@ self: _super:
       inherit (self) melpaBuild agent-shell;
     }
   );
+  # The LispM Agent stack (lispm-ui, lispm-kernel, lispm-auth -> lispm-agent).
+  lispm-ui = (
+    pkgs.callPackage "${packagePath}/lispm-ui.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self) melpaBuild;
+    }
+  );
+  lispm-kernel = (
+    pkgs.callPackage "${packagePath}/lispm-kernel.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self) melpaBuild;
+    }
+  );
+  lispm-auth = (
+    pkgs.callPackage "${packagePath}/lispm-auth.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self) melpaBuild;
+    }
+  );
+  lispm-agent = (
+    pkgs.callPackage "${packagePath}/lispm-agent.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self)
+        melpaBuild
+        mcp
+        eat
+        lispm-ui
+        lispm-auth
+        lispm-kernel
+        ;
+    }
+  );
   whisper = (
     pkgs.callPackage "${packagePath}/whisper-el.nix" {
       inherit (pkgs) fetchFromGitHub writeText;
