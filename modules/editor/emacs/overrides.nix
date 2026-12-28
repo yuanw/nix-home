@@ -232,6 +232,18 @@ self: _super:
         ;
     }
   );
+  hel-org = (
+    pkgs.callPackage "${packagePath}/hel-org.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self)
+        melpaBuild
+        hel
+        dash
+        org
+        ;
+    }
+  );
   ultra-scroll = (
     pkgs.callPackage "${packagePath}/ultra-scroll.nix" {
       inherit (pkgs) fetchFromGitHub writeText;

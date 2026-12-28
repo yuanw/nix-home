@@ -24,6 +24,9 @@
   :config
   (require 'hel-leader))
 
+(use-package hel-org
+  :after (hel org))
+
 (use-package hel-consult
   :no-require t
   :after (hel hel-leader consult embark-consult)
