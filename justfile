@@ -29,7 +29,8 @@ nix-update:
     @nix-update -f ./packages/release.nix gptel-agent --src-only --version=branch
     @nix-update -f ./packages/release.nix gptel-quick --src-only --version=branch
     @nix-update -f ./packages/release.nix hurl-mode --src-only --version=branch
-    @nix-update -f ./packages/release.nix hel --src-only --version=branch --override-filename ./packages/emacs/hel.nix
+    # hel 2.0 lives on develop until it merges to main
+    @nix-update -f ./packages/release.nix hel --src-only --version=branch=develop --override-filename ./packages/emacs/hel.nix
     @nix-update -f ./packages/release.nix hel-leader --src-only --version=branch --override-filename ./packages/emacs/hel-leader.nix
     @nix-update -f ./packages/release.nix hel-ghostel --src-only --version=branch --override-filename ./packages/emacs/hel-ghostel.nix
     @nix-update -f ./packages/release.nix hel-collection --src-only --version=branch --override-filename ./packages/emacs/hel-collection.nix

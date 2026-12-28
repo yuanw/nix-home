@@ -103,7 +103,7 @@ Defined in `justfile` (using `nix-update` against `packages/release.nix`, plus `
 | `gptel` | `0.9.9.6-unstable-2026-11-30` (`9fdb902`) | `github:karthink/gptel` | `packages/emacs/gptel.nix` |
 | `gptel-agent` | `0-unstable-2026-12-05` (`e5b92d8`) | `github:karthink/gptel-agent` | `packages/emacs/gptel-agent.nix` |
 | `gptel-quick` | `0-unstable-2026-06-07` (`36fe296`) | `github:karthink/gptel-quick` | `packages/emacs/gptel-quick.nix` |
-| `hel` | `new_undo_system-unstable-2026-11-16` (`68941b0`) | `github:helheim-emacs/hel` | `packages/emacs/hel.nix` |
+| `hel` | `2.0.0-unstable-2026-12-21` (`5729583`, `develop`) | `github:helheim-emacs/hel` | `packages/emacs/hel.nix` |
 | `hel-collection` | `0.2.0-unstable-2026-12-26` (`1d8b7a6`) | `github:helheim-emacs/hel-collection` | `packages/emacs/hel-collection.nix` |
 | `hel-ghostel` | `0.3.0-unstable-2026-07-09` (`999df8d`) | `github:helheim-emacs/hel-ghostel` | `packages/emacs/hel-ghostel.nix` |
 | `hel-leader` | `2.1-unstable-2026-07-09` (`3223007`) | `github:helheim-emacs/hel-leader` | `packages/emacs/hel-leader.nix` |

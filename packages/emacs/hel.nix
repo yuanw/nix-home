@@ -11,8 +11,9 @@
 }:
 
 let
-  version = "new_undo_system-unstable-2026-11-16";
-  rev = "68941b02448175b8da832054f34a515edc563ba0";
+  # Track develop until 2.0 lands on main (keymap API still compatible).
+  version = "2.0.0-unstable-2026-12-21";
+  rev = "5729583451e947b0fda5739ae81eae8917e15dbb";
 in
 
 melpaBuild {
@@ -23,7 +24,7 @@ melpaBuild {
     owner = "helheim-emacs";
     repo = "hel";
     inherit rev;
-    sha256 = "sha256-exRKnjhdMjLFT8eyMeT+u4xTmoRHXyERNhcoRWX20bU=";
+    hash = "sha256-dI66EY3qHbp9U7wA0IwQwqF0rhRde78Z88T7KwPBJss=";
   };
 
   packageRequires = [
