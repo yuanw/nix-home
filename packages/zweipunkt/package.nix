@@ -49,6 +49,9 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
     mkdir -p "$out"
     cp -a . "$out/"
+    # Archive ships top-level LICENSE files; drop them so home-manager-path
+    # does not collide with pkgs.dart's $out/LICENSE.
+    rm -f "$out/LICENSE" "$out/LICENSES.txt" "$out/SOURCES.txt"
     runHook postInstall
   '';
 

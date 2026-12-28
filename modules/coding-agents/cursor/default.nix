@@ -27,7 +27,8 @@ in
 
   config = lib.mkIf cfg.enable {
     home-manager.users.${config.my.username} = lib.mkMerge [
-      { home.packages = [ (lib.lowPrio pkgs.llm-agents.cursor-agent) ]; }
+      # llm-agents.nix dropped cursor-agent; grok provides `cursor-agent` + `agent`.
+      { home.packages = [ (lib.lowPrio pkgs.llm-agents.grok) ]; }
 
       {
         # The prompt set is rendered into every enabled tool's skills dir
