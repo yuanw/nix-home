@@ -19,7 +19,7 @@ rec {
     inherit (pkgs)
       lib
       stdenv
-      fetchFromGitea
+      fetchFromGitHub
       mupdf-headless
       pkg-config
       ;

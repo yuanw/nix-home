@@ -55,7 +55,7 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `agent-shell-knockknock` | `0.0.1-unstable-2026-03-16` (`5673243`) | `fetchFromGitHub` | `github:xenodium/agent-shell-knockknock` | `packages/emacs/agent-shell-knockknock.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `agent-shell-manager` | `0-unstable-2026-03-16` (`53b73f1`) | `fetchFromGitHub` | `github:jethrokuan/agent-shell-manager` | `packages/emacs/agent-shell-manager.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `whisper` | `0.1.5-unstable-2025-01-10` (`fd9bf57`) | `fetchFromGitHub` | `github:natrys/whisper.el` | `packages/emacs/whisper-el.nix` | |
-| `emacs-reader` | `0-unstable-2025-07-28` (`9824fc9`) | `fetchFromGitea` | Gitea `MonadicSheep/emacs-reader` | `packages/emacs/emacs-reader.nix` | In `packages/release.nix`, missing from `just nix-update` |
+| `emacs-reader` | `0.4.1-unstable-2026-12-17` (`302b500`) | `fetchFromGitHub` | GitHub `emacsmirror/emureader` | `packages/emacs/emacs-reader.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `emacs-reveal` | `9.52.0` (`a201482`) | `fetchFromGitLab` | GitLab `oer/emacs-reveal` | `packages/emacs/emacs-reveal.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `moonbit-mode` | `0.1.0` (`5b330a9`) | `fetchFromGitHub` | `github:tonyfettes/moonbit-mode` | `packages/emacs/moonbit-mode.nix` | |
 | `holo-layer` | `0-unstable-2025-04-05` (`d99a7e2`) | `fetchFromGitHub` | `github:manateelazycat/holo-layer` | `packages/emacs/holo-layer.nix` | |

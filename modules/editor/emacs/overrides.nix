@@ -310,12 +310,12 @@ self: _super:
       inherit (self) melpaBuild websocket;
     }
   );
-  reader = (
+  emureader = (
     pkgs.callPackage "${packagePath}/emacs-reader.nix" {
       inherit (pkgs)
         lib
         stdenv
-        fetchFromGitea
+        fetchFromGitHub
         mupdf-headless
         pkg-config
         ;
