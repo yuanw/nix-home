@@ -53,7 +53,6 @@ inputs.nix-darwin.lib.darwinSystem {
           inputs.mcp-servers-nix.homeManagerModules.default
           inputs.pi-flake.homeModules.default
           inputs.rex.homeManagerModules.default
-          inputs.vicinae.homeManagerModules.default
           (import ../modules/helpers/mergetools.nix)
         ];
 

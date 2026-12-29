@@ -18,7 +18,6 @@ let
     "https://numtide.cachix.org"
     "https://cache.numtide.com"
     "https://cache.zw3rk.com"
-    "https://vicinae.cachix.org"
     "https://eval-exec.cachix.org"
   ];
   # Silver goes first, but its position is cosmetic: harmonia serves at
@@ -37,7 +36,6 @@ let
     "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
     # https://cache.zw3rk.com
     "loony-tools:pr9m4BkM/5/eSTZlkQyRt57Jz7OMBxNSUiMC4FkcNfk="
-    "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
     "eval-exec.cachix.org-1:xvopUI7X7+Vt1gaSsWJ0PQFPP66vs8v5iIaz6boxf64="
   ];
 

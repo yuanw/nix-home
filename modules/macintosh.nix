@@ -148,7 +148,7 @@ with lib;
           # because CustomUserPreferences emits `defaults write ... <plist>`
           # which replaces the entire AppleSymbolicHotKeys dict and wipes every
           # other custom macOS shortcut. Runs before `setupLaunchAgents` so
-          # Spotlight releases Cmd+Space before launchers (e.g. Vicinae) register
+          # Spotlight releases Cmd+Space before launchers (e.g. Switchblade) register
           # their global hotkeys.
           #
           # Refs:

@@ -203,16 +203,6 @@
       url = "github:y3owk1n/neru";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Vicinae desktop launcher (https://docs.vicinae.com/nixos).
-    #
-    # Deliberately NOT `inputs.nixpkgs.follows = "nixpkgs"`: Vicinae's Cachix
-    # cache (https://vicinae.cachix.org) is built against the flake's own
-    # nixpkgs pin; following ours causes a cache miss and builds from source.
-    vicinae.url = "github:vicinaehq/vicinae";
-    vicinae-extensions = {
-      url = "github:vicinaehq/extensions";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     preservation = {
       url = "github:nix-community/preservation";
@@ -276,12 +266,10 @@
         nixConfig = {
           extra-substituters = [
             "https://cache.numtide.com"
-            "https://vicinae.cachix.org"
             "https://eval-exec.cachix.org"
           ];
           extra-trusted-public-keys = [
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-            "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
             "eval-exec.cachix.org-1:xvopUI7X7+Vt1gaSsWJ0PQFPP66vs8v5iIaz6boxf64="
           ];
         };

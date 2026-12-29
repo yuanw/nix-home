@@ -51,14 +51,13 @@
       ./terminal/h.nix
       ./terminal-multiplexer/rex.nix
       ./terminal-multiplexer/tmux.nix
+      ./switchblade
       ./typing
-      ./vicinae
       ./yubikey.nix
     ];
 
     linux.imports = [
       inputs.rex.nixosModules.default
-      inputs.vicinae.nixosModules.default
       ./beszel.nix
       ./caddy.nix
       ./cockpit.nix

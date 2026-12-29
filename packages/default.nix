@@ -161,6 +161,10 @@ in
   blood = prev.callPackage ./blood/package.nix { };
   tree-sitter-blood = prev.callPackage ./tree-sitter-blood.nix { };
 
+  # Switchblade native keyboard launcher (prebuilt release archives; macOS
+  # notarized app bundle untouched). Pinned in packages/switchblade/sources.json.
+  switchblade = prev.callPackage ./switchblade/package.nix { };
+
   # 1.2026.10's test suite fails 6 vega SVG comparisons (stdlib azure/osa2
   # diagrams) on this nixpkgs pin; the failure is in upstream's own rendering
   # checks, not in anything we configure, so the check phase is off.
