@@ -11,8 +11,9 @@
 }:
 
 let
-  version = "0.10.0-unstable-2026-07-09";
-  rev = "3d7dc4e4e05533f319a05da17d8defe36d6b35b7";
+  # Track develop until 2.0 lands on main (pairs with hel develop).
+  version = "2.0.0-unstable-2026-12-23";
+  rev = "5845b253892b87958c7701151575ad8175528cc3";
 in
 
 melpaBuild {
@@ -23,7 +24,7 @@ melpaBuild {
     owner = "helheim-emacs";
     repo = "hel-org";
     inherit rev;
-    hash = "sha256-73128sCRot/B//mqZ9gRJa25a57S+T/Wg2QQlYbtUOU=";
+    hash = "sha256-OTmJoEYnknTMDxx1BXd41x/Noj8TBQ4GHk/dqyBiTb0=";
   };
 
   packageRequires = [

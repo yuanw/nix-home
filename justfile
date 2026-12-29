@@ -34,7 +34,8 @@ nix-update:
     @nix-update -f ./packages/release.nix hel-leader --src-only --version=branch --override-filename ./packages/emacs/hel-leader.nix
     @nix-update -f ./packages/release.nix hel-ghostel --src-only --version=branch --override-filename ./packages/emacs/hel-ghostel.nix
     @nix-update -f ./packages/release.nix hel-collection --src-only --version=branch --override-filename ./packages/emacs/hel-collection.nix
-    @nix-update -f ./packages/release.nix hel-org --src-only --version=branch --override-filename ./packages/emacs/hel-org.nix
+    # hel-org 2.0 lives on develop until it merges to main
+    @nix-update -f ./packages/release.nix hel-org --src-only --version=branch=develop --override-filename ./packages/emacs/hel-org.nix
     @nix-update -f ./packages/release.nix knockknock --src-only --version=branch
     @nix-update -f ./packages/release.nix ob-gptel --src-only --version=branch
     @nix-update -f ./packages/release.nix ob-racket --src-only --version=branch
