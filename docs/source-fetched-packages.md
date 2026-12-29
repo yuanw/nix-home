@@ -107,7 +107,7 @@ Defined in `justfile` (using `nix-update` against `packages/release.nix`, plus `
 | `hel-collection` | `0.2.0-unstable-2026-12-26` (`1d8b7a6`) | `github:helheim-emacs/hel-collection` | `packages/emacs/hel-collection.nix` |
 | `hel-ghostel` | `0.3.0-unstable-2026-07-09` (`999df8d`) | `github:helheim-emacs/hel-ghostel` | `packages/emacs/hel-ghostel.nix` |
 | `hel-leader` | `2.1-unstable-2026-07-09` (`3223007`) | `github:helheim-emacs/hel-leader` | `packages/emacs/hel-leader.nix` |
-| `hel-org` | `0.10.0-unstable-2026-07-09` (`3d7dc4e`) | `github:helheim-emacs/hel-org` | `packages/emacs/hel-org.nix` |
+| `hel-org` | `0.10.0-unstable-2026-07-09` (`3d7dc4e`) | `github:helheim-emacs/hel-org` | `packages/emacs/hel-org.nix` *(packaged; not loaded — Hel 0.x API)* |
 | `hurl-mode` | `0-unstable-2026-08-23` (`054a9bb`) | `github:JasZhe/hurl-mode` | `packages/emacs/hurl-mode.nix` |
 | `knockknock` | `0-unstable-2026-01-07` (`0920b9b`) | `github:konrad1977/knockknock` | `packages/emacs/knockknock.nix` |
 | `markdown-table-wrap` | `0.2.0-unstable-2026-08-06` (`f846b77`) | `github:dnouri/markdown-table-wrap` | `packages/emacs/markdown-table-wrap.nix` |

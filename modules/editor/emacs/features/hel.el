@@ -24,8 +24,9 @@
   :config
   (require 'hel-leader))
 
-(use-package hel-org
-  :after (hel org))
+;; hel-org is Hel 0.x-only for now (void hel-mark-inner-thing / hel-set-region
+;; under Hel 2.0). Re-enable with epkgs.hel-org in hel.nix when upstream catches up.
+;; (use-package hel-org :after (hel org))
 
 (use-package hel-consult
   :no-require t
