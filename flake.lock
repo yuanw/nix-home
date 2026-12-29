@@ -47,11 +47,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796443434,
-        "narHash": "sha256-Qg6wpDYw8S1ptzCqXYhBtp0+lzXebuKm8UA7vf6UgVE=",
+        "lastModified": 1798061495,
+        "narHash": "sha256-sLPOP4ohsfTZ2xt5wzE7UI+U7cXaOqI1IHGeEg8eRyw=",
         "owner": "jwiegley",
         "repo": "agent-cat",
-        "rev": "771a3e36eef099f0a2612789f5070ea2f0455bfb",
+        "rev": "7a54cc6c2749a01ab177a81fb47f81c997e5853b",
         "type": "github"
       },
       "original": {
@@ -1546,15 +1546,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797156338,
-        "narHash": "sha256-Nt2ReNG6/fZacLeeQY20MUo0zjYTt8586KiiZFCgjCg=",
+        "lastModified": 1786348146,
+        "narHash": "sha256-we5zDEFfn8TgzeWKjKDMIjeQZ59omEPl23NIF+13/ys=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d67c86a84b59454a22ec95a729488ea002fddaa0",
+        "rev": "d482ef84049d9b7276b83a06e4e4d76983830097",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -2065,7 +2066,7 @@
         "agenix": "agenix",
         "agent-bundle": "agent-bundle",
         "agent-cat": "agent-cat",
-        "agent-workflows": "agent-workflows",
+        "agent-workflows": "wf-agent-workflows",
         "betterfox": "betterfox",
         "catppuccin": "catppuccin",
         "clan-core": "clan-core",
@@ -2504,6 +2505,92 @@
       "original": {
         "owner": "Maroka-chan",
         "repo": "VPN-Confinement",
+        "type": "github"
+      }
+    },
+    "wf-agent-workflows": {
+      "inputs": {
+        "agent-cat": "wf-agent-cat_2",
+        "flake-utils": "wf-flake-utils_2",
+        "nixpkgs": "wf-nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1795941791,
+        "narHash": "sha256-rLDJph+lSzDhVFvwUhvAyKMZ80LMY0ipuzDwenr7EtY=",
+        "owner": "jwiegley",
+        "repo": "agent-workflows",
+        "rev": "297e9ee07eadb86d40b21e785091c2c489169eb5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jwiegley",
+        "repo": "agent-workflows",
+        "type": "github"
+      }
+    },
+    "wf-agent-cat_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795941682,
+        "narHash": "sha256-u1AK0ee97zv7YO5n2BZSJKdMP8Hs1cboJgvQr34bjMQ=",
+        "owner": "jwiegley",
+        "repo": "agent-cat",
+        "rev": "0ba2246768ca994c3a109cb97ea1e65ba7dee92f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jwiegley",
+        "repo": "agent-cat",
+        "rev": "0ba2246768ca994c3a109cb97ea1e65ba7dee92f",
+        "type": "github"
+      }
+    },
+    "wf-flake-utils_2": {
+      "inputs": {
+        "systems": "wf-systems_2"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "wf-systems_2": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "wf-nixpkgs_2": {
+      "locked": {
+        "lastModified": 1787964612,
+        "narHash": "sha256-0N9nghg3nwzX6b6qc77EzjR9cu/Z+UR66FlfsCqiURs=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e8be7818e19ada32105a8af937a6a473b38167ca",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
         "type": "github"
       }
     }
