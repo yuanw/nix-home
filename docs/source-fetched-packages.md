@@ -20,12 +20,11 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `bandcamp-dl` | `1.0.0.dev1` (`0bf086b`) | `fetchFromGitHub` | `github:Evolution0/bandcamp-dl` | `packages/bandcamp/default.nix` | Maintained fork |
 | `unicode-slugify` | `0.1.5` | `fetchPypi` | PyPI `unicode-slugify` | `packages/bandcamp/unicode-slugify.nix` | Dependency of `bandcamp-dl` |
 | `cockpit-gpu` | `0.0.0` (`3cb1708`) | `fetchFromGitHub` | `github:binbinsh/cockpit-gpu` | `packages/cockpit-gpu.nix` | |
-| `configarr` | `1.39.2` | `fetchurl` | `github:raydak-labs/configarr` (`linux-x64.tar.xz`) | `packages/configarr.nix` | |
 | `dart` | `2.19.6` | `fetchurl` | `storage.googleapis.com/dart-archive` (`macos-arm64`) | `packages/dart.nix` | |
 | `healthsave-observatory` | `1.5.4` | `fetchzip` / `fetchurl` | `github:umutkeltek/healthsave-observatory` | `packages/healthsave-observatory.nix`, `modules/healthsave-observatory.nix` | Module also fetches `config.yaml.example` from same tag |
 | `timescaledb` | `2.32.0` | `fetchFromGitHub` | `github:timescale/timescaledb` | `modules/healthsave-observatory.nix` | Inline in module |
 | `StevenBlack-hosts` | `3.9.30` | `fetchFromGitHub` | `github:StevenBlack/hosts` | `packages/hosts.nix` | |
-| `ladybird-emacs` | `0-unstable-2026-11-24` (`51afc35`) | `fetchFromGitHub` / `fetchurl` | `github:dakra/ladybird` + `github:llvm/llvm-project` | `packages/ladybird-emacs/package.nix` | Also pins `cargoDeps` |
+| `zweipunkt` | `0.2.0` (`v0.2.0`) | `fetchurl` | `github:dakra/zweipunkt` | `packages/zweipunkt/package.nix` | Prebuilt server archive for `ladybird.el` |
 | `pcp` | `7.1.1-unstable-2026-03-28` (`fd1045a`) | `fetchFromGitHub` | `github:performancecopilot/pcp` | `packages/pcp/package.nix` | Re-adds `pcp` removed from nixpkgs |
 | `reveal-js` | `5.1.0` | `fetchFromGitHub` | `github:hakimel/reveal.js` | `packages/reveal-js.nix` | |
 | `spookfox-firefox-extension` | `0.8.1` | `fetchurl` | `github:bitspook/spookfox` (`spookfox-ff.xpi`) | `packages/spookfox-firefox-extension.nix` | |
@@ -48,7 +47,7 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ghostel` | `0.66.0` (`v0.66.0`) | `fetchFromGitHub` | `github:dakra/ghostel` | `modules/editor/emacs/ghostel.nix` | Also pins `zigDeps` |
 | `rexel` / `consult-rexel` | `0.6.0` (`v0.6.0`) | `fetchFromGitHub` | `github:dakra/rexel` | `modules/editor/emacs/features/rexel.nix` | |
-| `ladybird` | `0.1.0-unstable-2026-11-24` (`ca3cbfb`) | `fetchFromGitHub` | `github:dakra/ladybird.el` | `packages/emacs/ladybird.nix` | |
+| `ladybird` | `0.2.0` (`ec39de9`) | `fetchFromGitHub` | `github:dakra/ladybird.el` | `packages/emacs/ladybird.nix` | |
 | `ecss` | `0.1.0-unstable-2026-10-22` (`bfb553a`) | `fetchFromGitHub` | `github:emacs-taf/ecss` | `packages/emacs/ecss.nix` | ETAF stack |
 | `ebox` | `3.1.2-unstable-2026-11-14` (`09f5ab3`) | `fetchFromGitHub` | `github:emacs-taf/ebox` | `packages/emacs/ebox.nix` | ETAF stack |
 | `etaf` | `0.3.5-unstable-2026-11-09` (`59bf3c6`) | `fetchFromGitHub` | `github:emacs-taf/etaf` | `packages/emacs/etaf.nix` | ETAF stack |
@@ -56,7 +55,7 @@ These packages are not updated automatically by `just nix-update` and must be bu
 | `agent-shell-knockknock` | `0.0.1-unstable-2026-03-16` (`5673243`) | `fetchFromGitHub` | `github:xenodium/agent-shell-knockknock` | `packages/emacs/agent-shell-knockknock.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `agent-shell-manager` | `0-unstable-2026-03-16` (`53b73f1`) | `fetchFromGitHub` | `github:jethrokuan/agent-shell-manager` | `packages/emacs/agent-shell-manager.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `whisper` | `0.1.5-unstable-2025-01-10` (`fd9bf57`) | `fetchFromGitHub` | `github:natrys/whisper.el` | `packages/emacs/whisper-el.nix` | |
-| `emacs-reader` | `0-unstable-2025-07-28` (`9824fc9`) | `fetchFromGitea` | Gitea `MonadicSheep/emacs-reader` | `packages/emacs/emacs-reader.nix` | In `packages/release.nix`, missing from `just nix-update` |
+| `emacs-reader` | `0.4.1-unstable-2026-12-17` (`302b500`) | `fetchFromGitHub` | GitHub `emacsmirror/emureader` | `packages/emacs/emacs-reader.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `emacs-reveal` | `9.52.0` (`a201482`) | `fetchFromGitLab` | GitLab `oer/emacs-reveal` | `packages/emacs/emacs-reveal.nix` | In `packages/release.nix`, missing from `just nix-update` |
 | `moonbit-mode` | `0.1.0` (`5b330a9`) | `fetchFromGitHub` | `github:tonyfettes/moonbit-mode` | `packages/emacs/moonbit-mode.nix` | |
 | `holo-layer` | `0-unstable-2025-04-05` (`d99a7e2`) | `fetchFromGitHub` | `github:manateelazycat/holo-layer` | `packages/emacs/holo-layer.nix` | |
@@ -104,10 +103,11 @@ Defined in `justfile` (using `nix-update` against `packages/release.nix`, plus `
 | `gptel` | `0.9.9.6-unstable-2026-11-30` (`9fdb902`) | `github:karthink/gptel` | `packages/emacs/gptel.nix` |
 | `gptel-agent` | `0-unstable-2026-12-05` (`e5b92d8`) | `github:karthink/gptel-agent` | `packages/emacs/gptel-agent.nix` |
 | `gptel-quick` | `0-unstable-2026-06-07` (`36fe296`) | `github:karthink/gptel-quick` | `packages/emacs/gptel-quick.nix` |
-| `hel` | `new_undo_system-unstable-2026-11-16` (`68941b0`) | `github:helheim-emacs/hel` | `packages/emacs/hel.nix` |
-| `hel-collection` | `0-unstable-2026-08-31` (`7d0d050`) | `github:helheim-emacs/hel-collection` | `packages/emacs/hel-collection.nix` |
+| `hel` | `2.0.0-unstable-2026-12-21` (`5729583`, `develop`) | `github:helheim-emacs/hel` | `packages/emacs/hel.nix` |
+| `hel-collection` | `0.2.0-unstable-2026-12-26` (`1d8b7a6`) | `github:helheim-emacs/hel-collection` | `packages/emacs/hel-collection.nix` |
 | `hel-ghostel` | `0.3.0-unstable-2026-07-09` (`999df8d`) | `github:helheim-emacs/hel-ghostel` | `packages/emacs/hel-ghostel.nix` |
 | `hel-leader` | `2.1-unstable-2026-07-09` (`3223007`) | `github:helheim-emacs/hel-leader` | `packages/emacs/hel-leader.nix` |
+| `hel-org` | `2.0.0-unstable-2026-12-23` (`5845b25`, `develop`) | `github:helheim-emacs/hel-org` | `packages/emacs/hel-org.nix` |
 | `hurl-mode` | `0-unstable-2026-08-23` (`054a9bb`) | `github:JasZhe/hurl-mode` | `packages/emacs/hurl-mode.nix` |
 | `knockknock` | `0-unstable-2026-01-07` (`0920b9b`) | `github:konrad1977/knockknock` | `packages/emacs/knockknock.nix` |
 | `markdown-table-wrap` | `0.2.0-unstable-2026-08-06` (`f846b77`) | `github:dnouri/markdown-table-wrap` | `packages/emacs/markdown-table-wrap.nix` |

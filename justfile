@@ -1,27 +1,15 @@
 host := `hostname -s`
 pipe_feature := `nix --version 2>/dev/null | grep -qi lix && echo pipe-operator || echo pipe-operators`
-nix_config := `feature=$(nix --version 2>/dev/null | grep -qi lix && echo pipe-operator || echo pipe-operators); printf 'extra-experimental-features = nix-command flakes %s' "$feature"`
-nix := `feature=$(nix --version 2>/dev/null | grep -qi lix && echo pipe-operator || echo pipe-operators); printf "env NIX_CONFIG='extra-experimental-features = nix-command flakes %s' nix" "$feature"`
+nix_config := "extra-experimental-features = nix-command flakes " + pipe_feature
+nix := "env NIX_CONFIG='" + nix_config + "' nix"
 
-# Workiva tools are flake packages from nix-home-private (see devshell.nix).
-# Sibling checkout layout is the default inside those packages; this file only
-# names the commands.
 # list all commands
 default:
     @just --list
 
-# prefetch Workiva git sources (needed before build on work hosts)
-prefetch-work-sources:
-    @{{nix}} run .#prefetch-work-sources
-
 # build os
 build:
-    @if [ "{{lowercase(host)}}" = "wk01174" ]; then \
-        {{nix}} run .#prefetch-work-sources; \
-        {{nix}} run .#nix-build-with-workiva-netrc -- ".#{{lowercase(host)}}"; \
-    else \
-        {{nix}} build --quiet --fallback ".#{{lowercase(host)}}"; \
-    fi
+    @{{nix}} build --quiet --fallback ".#{{lowercase(host)}}"
 
 update-all:
     @{{nix}} flake update
@@ -41,10 +29,13 @@ nix-update:
     @nix-update -f ./packages/release.nix gptel-agent --src-only --version=branch
     @nix-update -f ./packages/release.nix gptel-quick --src-only --version=branch
     @nix-update -f ./packages/release.nix hurl-mode --src-only --version=branch
-    @nix-update -f ./packages/release.nix hel --src-only --version=branch --override-filename ./packages/emacs/hel.nix
+    # hel 2.0 lives on develop until it merges to main
+    @nix-update -f ./packages/release.nix hel --src-only --version=branch=develop --override-filename ./packages/emacs/hel.nix
     @nix-update -f ./packages/release.nix hel-leader --src-only --version=branch --override-filename ./packages/emacs/hel-leader.nix
     @nix-update -f ./packages/release.nix hel-ghostel --src-only --version=branch --override-filename ./packages/emacs/hel-ghostel.nix
     @nix-update -f ./packages/release.nix hel-collection --src-only --version=branch --override-filename ./packages/emacs/hel-collection.nix
+    # hel-org 2.0 lives on develop until it merges to main
+    @nix-update -f ./packages/release.nix hel-org --src-only --version=branch=develop --override-filename ./packages/emacs/hel-org.nix
     @nix-update -f ./packages/release.nix knockknock --src-only --version=branch
     @nix-update -f ./packages/release.nix ob-gptel --src-only --version=branch
     @nix-update -f ./packages/release.nix ob-racket --src-only --version=branch
@@ -75,6 +66,8 @@ nix-update:
     # Same shape for the Ladybird dmg (version + sha256 from
     # download.ladybird.org/releases.json).
     @just update-ladybird
+    # Blood compiler toolchain pins (packages/blood/sources.json).
+    @just update-blood
 
 # Refresh the Rex snapshot pins (server rev, macOS app build, all hashes) in
 # packages/rex/sources.json.  Runs from the repo root; the script rewrites the
@@ -89,52 +82,28 @@ update-rex:
 update-ladybird:
     @{{nix}} run .#ladybird-bin.passthru.updateScript
 
+# Refresh the Blood compiler toolchain pins (version, source hash, and per-system
+# release tarball hashes from SHA256SUMS.txt) in packages/blood/sources.json.
+update-blood:
+    @{{nix}} run .#blood.passthru.updateScript
+
 # Take the newest stable 1Password into packages/_1password-gui/sources.json,
 # so a host does not wait on nixpkgs to notice a release.  Idempotent: it
 # rewrites only the os/arch pairs that file already lists.
 bump-1password:
     @./scripts/bump-1password
 
-# Regenerate the Workiva pins from upstream, then warm the store.
-update-wk:
-	@{{nix}} run .#nvfetcher-work-sources
-	@{{nix}} run .#bump-semver-git-sources
-	just prefetch-work-sources
+# list machines managed by Clan
+machines:
+    @clan machines list
 
-# Run colmena against one host from the hive, with an ssh agent available to the
-# target (private flake inputs get fetched there when buildOnTarget is set).
-#
-# NIX_CONFIG has to be passed explicitly: hosts that reach the private flake
-# (asche, the work laptop) evaluate its flake.nix, which uses the |> pipe
-# operator, and colmena does not inherit the feature from nix.conf.
-# darwin-rebuild below already does the same thing for the same reason.
-colmena-run ACTION HOST:
-    @set -e; \
-    if [ "$(uname)" = "Darwin" ]; then \
-        ssh-add -l 2>/dev/null || ssh-add --apple-use-keychain ~/.ssh/id_ed25519; \
-        env NIX_CONFIG="{{nix_config}}" colmena {{ACTION}} --on {{HOST}}; \
-    else \
-        eval `ssh-agent -s`; \
-        trap 'ssh-agent -k >/dev/null' EXIT; \
-        setsid ssh-add ~/.ssh/id_ed25519 < /dev/null; \
-        env NIX_CONFIG="{{nix_config}}" colmena {{ACTION}} --on {{HOST}}; \
-    fi
+# build a Clan machine configuration (no activation)
+machine-build HOST *ARGS:
+    @clan machines build {{HOST}} {{ARGS}}
 
-# build the closure on a remote host (no activation).  HOST is a hive name:
-# just remote-build misfit | dgx-spark | asche
-remote-build HOST:
-    @just colmena-run build {{HOST}}
-
-# build + activate on a remote host
-remote-apply HOST:
-    @just colmena-run apply {{HOST}}
-
-# kept so muscle memory keeps working
-colmena-spark-build:
-    @just remote-build dgx-spark
-
-colmena-spark-apply:
-    @just remote-apply dgx-spark
+# build + activate a Clan machine (targetHost/buildHost from hosts/clan.nix)
+deploy HOST *ARGS:
+    @clan machines update {{HOST}} {{ARGS}}
 
 # The closures the LAN binary cache keeps warm (docs/harmonia-build-hub.org D5).
 #
@@ -144,8 +113,8 @@ colmena-spark-apply:
 # Run that target by name when inference is idle:
 #     just cache-build-one dgx-spark
 #
-# mono-gateway is likewise run by name, for the same capacity reason: it has no
-# hive node and its aarch64-linux toplevel is packages.aarch64-linux.mono-gateway-
+# mono-gateway is likewise run by name, for the same capacity reason: it is not
+# managed by Clan and its aarch64-linux toplevel is packages.aarch64-linux.mono-gateway-
 # system, so it goes to dgx-spark (silver's only aarch64 builder).  Rooting it
 # here is what keeps the 6.12.49 NXP kernel and the ASK userspace out of reach of
 # the Spark's weekly --delete-older-than 30d; the board itself never substitutes
@@ -175,19 +144,12 @@ cache-build:
 # gcroots scan covers, so Harmonia's GC keeps it.  Drop a target from
 # cache-targets and its root has to be deleted by hand.
 #
-# Warm the closure the deploy actually installs.  `.#<host>` is the flake's own
-# nixosConfigurations toplevel, which is a *different* derivation from the one
-# `just remote-apply` puts on the box — the hive imports its own meta.nixpkgs /
-# nodeNixpkgs, so nothing in it shares a hash with the nixosConfigurations
-# build (measured: the two misfit toplevels are
-# nixos-system-misfit-26.11.20261017.9e91791 and nixos-system-misfit-26.11pre-
-# git).  A host substituting its own closure from silver only works if the drv
-# matches, so the hive path is tried first; darwin hosts have no hive node and
-# fall through to `.#<host>` = darwinConfigurations.<host>.system.
+# `.#<host>` evaluates the Clan-exported nixosConfigurations /
+# darwinConfigurations toplevel; mono-gateway falls through to its standalone
+# aarch64-linux package.
 cache-build-one HOST:
     @set -e; \
-    drv=$({{nix}} eval --raw ".#colmenaHive.nodes.{{HOST}}.config.system.build.toplevel.drvPath" 2>/dev/null \
-        || {{nix}} eval --raw ".#{{HOST}}.drvPath" 2>/dev/null \
+    drv=$({{nix}} eval --raw ".#{{HOST}}.drvPath" 2>/dev/null \
         || {{nix}} eval --raw ".#packages.aarch64-linux.{{HOST}}-system.drvPath"); \
     echo "drv: $drv"; \
     {{nix}} copy --derivation --to ssh-ng://{{silver-ssh}} "$drv"; \
@@ -376,3 +338,6 @@ neru-selfsign-cert:
 
 # Router management lives in openwrt/justfile, reachable as `just openwrt-...`.
 import 'openwrt/justfile'
+
+# Cloud VPS + Cloudflare DNS management via Terranix/OpenTofu (`just infra-...`).
+import 'infra/justfile'

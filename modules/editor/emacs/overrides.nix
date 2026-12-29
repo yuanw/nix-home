@@ -98,6 +98,42 @@ self: _super:
       inherit (self) melpaBuild agent-shell;
     }
   );
+  # The LispM Agent stack (lispm-ui, lispm-kernel, lispm-auth -> lispm-agent).
+  lispm-ui = (
+    pkgs.callPackage "${packagePath}/lispm-ui.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self) melpaBuild;
+    }
+  );
+  lispm-kernel = (
+    pkgs.callPackage "${packagePath}/lispm-kernel.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self) melpaBuild;
+    }
+  );
+  lispm-auth = (
+    pkgs.callPackage "${packagePath}/lispm-auth.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self) melpaBuild;
+    }
+  );
+  lispm-agent = (
+    pkgs.callPackage "${packagePath}/lispm-agent.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self)
+        melpaBuild
+        mcp
+        eat
+        lispm-ui
+        lispm-auth
+        lispm-kernel
+        ;
+    }
+  );
   whisper = (
     pkgs.callPackage "${packagePath}/whisper-el.nix" {
       inherit (pkgs) fetchFromGitHub writeText;
@@ -196,6 +232,18 @@ self: _super:
         ;
     }
   );
+  hel-org = (
+    pkgs.callPackage "${packagePath}/hel-org.nix" {
+      inherit (pkgs) fetchFromGitHub writeText;
+      inherit lib;
+      inherit (self)
+        melpaBuild
+        hel
+        dash
+        org
+        ;
+    }
+  );
   ultra-scroll = (
     pkgs.callPackage "${packagePath}/ultra-scroll.nix" {
       inherit (pkgs) fetchFromGitHub writeText;
@@ -262,12 +310,12 @@ self: _super:
       inherit (self) melpaBuild websocket;
     }
   );
-  reader = (
+  emureader = (
     pkgs.callPackage "${packagePath}/emacs-reader.nix" {
       inherit (pkgs)
         lib
         stdenv
-        fetchFromGitea
+        fetchFromGitHub
         mupdf-headless
         pkg-config
         ;
@@ -295,6 +343,12 @@ self: _super:
       inherit (self) melpaBuild;
     }
   );
+  ob-lean4 = (
+    pkgs.callPackage "${packagePath}/ob-lean4.nix" {
+      inherit (pkgs) fetchFromGitHub;
+      inherit (self) trivialBuild;
+    }
+  );
   prot-common = self.trivialBuild {
     pname = "prot-common";
     version = "0.0.1";
@@ -305,6 +359,11 @@ self: _super:
     version = "0.0.1";
     src = ./packages/prot-modeline.el;
     packageRequires = [ self.prot-common ];
+  };
+  blood-ts-mode = self.trivialBuild {
+    pname = "blood-ts-mode";
+    version = "0.1.0";
+    src = ./packages/blood-ts-mode.el;
   };
 }
 // (

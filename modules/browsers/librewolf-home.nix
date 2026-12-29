@@ -340,11 +340,7 @@ in
                 # };
                 # {3c078156-979c-498b-8990-85f7987dd929}
                 "${sidebery.addonId}".settings = import ./librewolf-config/sidebery.nix;
-                "${mtab.addonId}".settings =
-                  if hostname == "WK01174" then
-                    import (inputs.nix-home-private + "/modules/workMtab.nix")
-                  else
-                    import ./librewolf-config/mtab.nix;
+                "${mtab.addonId}".settings = cfg.mtabSettings;
 
                 "${vimium-c.addonId}".settings = {
                   searchUrl = "https://kagi.com/search?q=$s";

@@ -1,11 +1,29 @@
 {
   pkgs,
   lib,
+  nixConfig,
   ...
 }:
 
 let
-  ladybirdProgram = lib.getExe pkgs.ladybird-emacs;
+  ladybirdProgram = lib.getExe pkgs.zweipunkt;
+  extensionPaths = nixConfig.modules.editors.emacs.ladybird.extensions.loadPaths;
+  extensionArgs = lib.concatMap (path: [
+    "--load-extension"
+    path
+  ]) extensionPaths;
+  escapeElisp = lib.replaceStrings [ "\\" "\"" ] [ "\\\\" "\\\"" ];
+  customForms = lib.concatStringsSep "\n  " (
+    [
+      ''(ladybird-program "${ladybirdProgram}")''
+      "(ladybird-module-auto-install nil)"
+    ]
+    ++
+      lib.optional (extensionArgs != [ ])
+        "(ladybird-program-arguments '(${
+          lib.concatMapStringsSep " " (arg: ''"${escapeElisp arg}"'') extensionArgs
+        }))"
+  );
 in
 {
   epkgs = epkgs: [
@@ -18,9 +36,12 @@ in
                  ladybird-browse-url
                  ladybird-connect
                  ladybird-attach
-                 ladybird-start-server)
+                 ladybird-start-server
+                 ladybird-stop-server
+                 ladybird-downloads
+                 ladybird-bookmark-jump)
       :custom
-      (ladybird-program "${ladybirdProgram}")
+      ${customForms}
       :init
       ;; `ladybird-mode' manages its own command/insert states (`ladybird-command-mode');
       ;; keep Hel in emacs state so it does not intercept Ladybird's keys.
@@ -30,6 +51,9 @@ in
       ;; in Ladybird while keeping http(s) URLs on `browse-url-browser-function'.
       (with-eval-after-load 'browse-url
         (add-to-list 'browse-url-handlers
-                     '("\\`file://.*\\.html?\\'" . ladybird-browse-url))))
+                     '("\\`file://.*\\.html?\\'" . ladybird-browse-url)))
+      :config
+      (with-eval-after-load 'org
+        (require 'ladybird-org)))
   '';
 }

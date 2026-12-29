@@ -155,6 +155,7 @@
     rex.enable = true;
     h.enable = true;
     _1password.enable = true;
+    yubikey.enable = true;
     transcribe = {
       enable = true;
       # asrCmd stays "", which leaves whisper.cpp as the backend on this
@@ -175,7 +176,7 @@
     pi = {
       enable = true;
       defaultProvider = "dgx-spark";
-      defaultModel = "Inkling-2-Mini";
+      defaultModel = "Inkling-2-Mini-Abliterated";
       extensions = {
         web-fetch.enable = true;
         antigravity.enable = true;
@@ -209,11 +210,13 @@
       ladybird.enable = true;
       defaultBrowser = "librewolf";
     };
-    editors.emacs = {
-      enable = true;
-      enableLatex = false;
-      enableService = true;
-
+    editors = {
+      emacs = {
+        enable = true;
+        enableLatex = false;
+        enableService = true;
+      };
+      neomacs.enable = true;
     };
     dev = {
       scheme.enable = true;

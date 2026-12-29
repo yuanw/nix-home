@@ -1,14 +1,8 @@
 {
   inputs,
   inputs',
-  config,
   ...
 }:
-let
-  # Nix and Lix use different names for the same pipe-operator parser feature.
-  pipeOperatorFeature =
-    if builtins.elem config.my.hostname [ "mist" ] then "pipe-operator" else "pipe-operators";
-in
 {
   nix = {
     # configureBuildUsers = true;
@@ -27,7 +21,7 @@ in
       max-free = 17179870000
       log-lines = 128
 
-      experimental-features = nix-command flakes auto-allocate-uids ${pipeOperatorFeature}
+      experimental-features = nix-command flakes auto-allocate-uids
       keep-outputs          = true
       keep-derivations      = true
       fallback              = true
@@ -54,25 +48,6 @@ in
         inputs.agenix.overlays.default
         (_final: _prev: {
           stable = inputs'.nixpkgs-stable.legacyPackages;
-          # gtk3 =
-          #   if _prev.stdenv.isDarwin then
-          #     inputs'.nixpkgs-stable.legacyPackages.gtk3
-          #   else
-          #     inputs.nixpkgs.legacyPackages.${_prev.system}.gtk3;
-          # sbcl =
-          #   if _prev.stdenv.isDarwin then
-          #     inputs'.nixpkgs-stable.legacyPackages.sbcl
-          #   else
-          #     inputs.nixpkgs.legacyPackages.${_prev.system}.sbcl;
-          sioyek = inputs'.nixpkgs-stable.legacyPackages.sioyek;
-          # batgrep =
-          #   if _prev.stdenv.isDarwin then
-          #     _prev.batgrep.overrideAttrs (_oldAttrs: {
-          #       doCheck = false;
-          #     })
-          #   else
-          #     _prev.batgrep;
-          #https://github.com/NixOS/nixpkgs/pull/476210
           yt-dlp =
             if _prev.stdenv.hostPlatform.isDarwin then
               inputs'.nixpkgs-stable.legacyPackages.yt-dlp

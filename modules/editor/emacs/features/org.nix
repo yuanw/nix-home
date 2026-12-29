@@ -4,6 +4,7 @@
   epkgs = epkgs: [
     epkgs.org
     epkgs.ob-racket
+    epkgs.ob-lean4
   ];
 
   elisp = ''
@@ -50,6 +51,7 @@
                                      (python . t)
                                      (dot . t)
                                      (scheme . t)
-                                     (racket . t))))
+                                     (racket . t)
+                                     (lean4 . t))))
   '';
 }

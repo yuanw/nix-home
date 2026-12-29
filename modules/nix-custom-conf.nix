@@ -19,6 +19,7 @@ let
     "https://cache.numtide.com"
     "https://cache.zw3rk.com"
     "https://vicinae.cachix.org"
+    "https://eval-exec.cachix.org"
   ];
   # Silver goes first, but its position is cosmetic: harmonia serves at
   # priority 10 and cache.nixos.org at 40, so it wins wherever it is listed.
@@ -37,6 +38,7 @@ let
     # https://cache.zw3rk.com
     "loony-tools:pr9m4BkM/5/eSTZlkQyRt57Jz7OMBxNSUiMC4FkcNfk="
     "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
+    "eval-exec.cachix.org-1:xvopUI7X7+Vt1gaSsWJ0PQFPP66vs8v5iIaz6boxf64="
   ];
 
   # Silver is a substituter but deliberately NOT a trusted-substituter: every
@@ -95,14 +97,7 @@ in
       ${toLine "substituters" cacheSubstituters}
       ${toLine "trusted-substituters" trustedSubstituters}
       ${toLine "trusted-public-keys" trustedPublicKeys}
-      # An input of this flake uses the pipe operator (`|>`), and the Lix installer's
-      # /etc/nix/nix.conf enables only nix-command and flakes, so `darwin-rebuild`
-      # running nix as root dies with "Pipe operator is disabled".  Nothing else
-      # reaches root: nix.enable is false on the Darwin hosts, so nix.settings never
-      # writes nix.conf.  SetConfig adds to the parent file instead of replacing it,
-      # and darwin-rebuild's own --extra-experimental-features appends as well.
-      # Lix spells the feature singular; upstream Nix has pipe-operators.
-      extra-experimental-features = nix-command flakes pipe-operator
+      extra-experimental-features = nix-command flakes
       # A powered-off silver must not stall every missing path for a minute. It is
       # also Nix's default, spelled out because on the Darwin hosts this file,
       # not nix.settings, is what the daemon reads (nix.enable = false there).

@@ -257,6 +257,25 @@ https://linuxreviews.org/Mozilla_Is_Rolling_Out_Redirect_Tracking_Protection_In_
 
 https://github.com/brckd/nixdots/blob/15f25bd8a35cdc8b3ceb898cb1c81d898faa2414/modules/librewolf/home.nix
 
+* open a URL into already-running LibreWolf
+
+nixpkgs LibreWolf wraps =Contents/MacOS/librewolf= in bash, so Launch Services
+drops the URL and the real =/usr/bin/open https://…= only focuses the app.
+=packages/macos-open-url.nix= installs a PATH shadow of =open= (and =open-url=)
+that uses AppleScript =open location= for scheme URLs, and sets =$BROWSER=open=.
+
+#+begin_src shell
+  open https://codeberg.org/MonadicSheep/emureader/issues/37
+  open-url https://codeberg.org/MonadicSheep/emureader/issues/37
+#+end_src
+
+File opens (=open file.pdf=) still go to the real =/usr/bin/open=.
+
+On Darwin, =packages/librewolf-macos-gurl.nix= also overrides the LibreWolf
+wrapper so =Contents/MacOS/librewolf= is the Mach-O again (with =MOZ_*= in
+=LSEnvironment=). That makes absolute =/usr/bin/open https://…= and
+NSWorkspace GURL work after a full quit/relaunch of LibreWolf.
+
 * open a new tab
 
 #+begin_src gptel

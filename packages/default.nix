@@ -151,10 +151,15 @@ in
   # See modules/browsers/ladybird.nix.
   ladybird-bin = prev.callPackage ./ladybird/package.nix { };
 
-  # dakra's Ladybird fork (`emacs-headless' branch) with `--headless=emacs'
-  # server mode for ladybird.el.  Built from source via nixpkgs' ladybird
-  # recipe (apple-sdk_26 + rcodesign on Darwin, no Xcode needed).
-  ladybird-emacs = prev.callPackage ./ladybird-emacs/package.nix { };
+  # Standalone headless Ladybird rendering server for ladybird.el (prebuilt
+  # release archive from dakra/zweipunkt).
+  zweipunkt = prev.callPackage ./zweipunkt/package.nix { };
+
+  # Blood compiler toolchain (prebuilt release archives; macOS untouched, Linux
+  # patchelf'd with std-store re-sealed from the matching tag source). Pinned in
+  # packages/blood/sources.json (refresh: `just update-blood').
+  blood = prev.callPackage ./blood/package.nix { };
+  tree-sitter-blood = prev.callPackage ./tree-sitter-blood.nix { };
 
   # 1.2026.10's test suite fails 6 vega SVG comparisons (stdlib azure/osa2
   # diagrams) on this nixpkgs pin; the failure is in upstream's own rendering
@@ -164,5 +169,19 @@ in
       doCheck = false;
     }
   );
+
+  betterdisplay =
+    if prev.lib.versionOlder prev.betterdisplay.version "5.3.3" then
+      prev.betterdisplay.overrideAttrs (
+        finalAttrs: _previousAttrs: {
+          version = "5.3.3";
+          src = prev.fetchurl {
+            url = "https://github.com/waydabber/BetterDisplay/releases/download/v${finalAttrs.version}/BetterDisplay-v${finalAttrs.version}.dmg";
+            hash = "sha256-hWzYoPX6eNJwqptxlgeJ1YF158cN+N6exbbSZ+5+sck=";
+          };
+        }
+      )
+    else
+      prev.betterdisplay;
 
 }

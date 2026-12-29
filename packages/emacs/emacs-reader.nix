@@ -2,28 +2,27 @@
   lib,
   stdenv,
   melpaBuild,
-  fetchFromGitea,
+  fetchFromGitHub,
   mupdf-headless,
   pkg-config,
   ...
 }:
 
 let
-  version = "0-unstable-2025-07-28";
+  version = "0.4.1-unstable-2026-12-17";
 
-  libName = "render-core${stdenv.hostPlatform.extensions.sharedLibrary}";
+  libName = "emureader-dyn${stdenv.hostPlatform.extensions.sharedLibrary}";
 
-  src = fetchFromGitea {
-    domain = "codeberg.org";
-    owner = "MonadicSheep";
-    repo = "emacs-reader";
-    rev = "9824fc91eb51bec0edb8c3634a74d73226d26525";
-    hash = "sha256-84v8NzAjH0djD98RKElzy3dIkSSh1c3OyjrHXR8cQrY=";
+  src = fetchFromGitHub {
+    owner = "emacsmirror";
+    repo = "emureader";
+    rev = "302b500a0b9e8cd8270b655e4713301f8d18236c";
+    hash = "sha256-HWnfv15tJpfHIk8wUspD+RQj48NWbAgfMnbMpgbzP18=";
   };
 
-  render-core = stdenv.mkDerivation {
+  emureader-dyn = stdenv.mkDerivation {
     inherit version src;
-    pname = "render-core";
+    pname = "emureader-dyn";
 
     strictDeps = true;
 
@@ -39,21 +38,14 @@ let
     # Darwin: upstream disables pkg-config and expects Homebrew MuPDF; Nix has mupdf via pkg-config.
     # Also, HAVE_NIX=yes runs before the Darwin branch and forces USE_PKGCONFIG=no, which then
     # incorrectly selects the Homebrew MuPDF branch — skip that assignment on Darwin.
+    # Still required as of 302b500 (2026-12-17): Makefile unchanged in this regard.
     postPatch = lib.optionalString stdenv.hostPlatform.isDarwin ''
-            substituteInPlace Makefile \
-              --replace-fail 'else ifeq ($(HAVE_NIX),yes)
-        $(info Nix detected: skipping pkg-config checks.)
-        USE_PKGCONFIG := no' 'else ifeq ($(HAVE_NIX),yes)
-      ifneq ($(OS_NAME),Darwin)
-        $(info Nix detected: skipping pkg-config checks.)
-        USE_PKGCONFIG := no
-      endif'
-            substituteInPlace Makefile \
-              --replace-fail 'else ifeq ($(OS_NAME),Darwin)
-        $(info macOS detected: skipping pkg-config and using Homebrew for MuPDF paths.)
-        USE_PKGCONFIG := no' 'else ifeq ($(OS_NAME),Darwin)
-        $(info macOS (Nix stdenv): use pkg-config for MuPDF)
-        USE_PKGCONFIG := yes'
+      substituteInPlace Makefile \
+        --replace-fail ''$'else ifeq ($(HAVE_NIX),yes)\n  $(info Nix detected: skipping pkg-config checks.)\n  USE_PKGCONFIG := no' \
+        ''$'else ifeq ($(HAVE_NIX),yes)\n  ifneq ($(OS_NAME),Darwin)\n    $(info Nix detected: skipping pkg-config checks.)\n    USE_PKGCONFIG := no\n  endif'
+      substituteInPlace Makefile \
+        --replace-fail ''$'else ifeq ($(OS_NAME),Darwin)\n  $(info macOS detected: skipping pkg-config and using Homebrew for MuPDF paths.)\n  USE_PKGCONFIG := no' \
+        ''$'else ifeq ($(OS_NAME),Darwin)\n  $(info macOS (Nix stdenv): use pkg-config for MuPDF)\n  USE_PKGCONFIG := yes'
     '';
 
     # Only build the shared library; skip autoloads generation and byte-compilation
@@ -74,17 +66,17 @@ let
 
 in
 melpaBuild {
-  pname = "reader";
+  pname = "emureader";
 
   inherit src version;
 
   files = ''
-    (:defaults "${lib.getLib render-core}/lib/render-core.*")
+    (:defaults "${lib.getLib emureader-dyn}/lib/emureader-dyn.*")
   '';
 
   meta = {
-    homepage = "https://codeberg.org/MonadicSheep/emacs-reader";
-    description = "An all-in-one document reader for all formats in Emacs, backed by MuPDF";
+    homepage = "https://github.com/emacsmirror/emureader";
+    description = "General-purpose document reader for Emacs, backed by MuPDF";
     license = lib.licenses.gpl3Plus;
     maintainers = [ ];
   };

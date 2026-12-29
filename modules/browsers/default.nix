@@ -91,5 +91,17 @@ in
       inherit darwinAppName darwinOpenTarget darwinLaunchCmd;
       defaultbrowserCliName = cfg.defaultBrowser;
     };
+
+    # nixpkgs LibreWolf wraps Contents/MacOS/librewolf in bash; Launch Services
+    # then drops GURL for the already-running app. macos_packages.nix puts a
+    # PATH shadow of `open` (and `open-url`) that uses AppleScript `open
+    # location`. $BROWSER=open so CLI tools that spawn the browser go through
+    # that shadow. Absolute `/usr/bin/open` and NSWorkspace still hit LibreWolf
+    # directly — those need a LibreWolf packaging fix, not PATH.
+    # Setting BROWSER also stops Rex from injecting rex-open in local terminals;
+    # for a remote Rex server that needs client-side opens, unset BROWSER there.
+    home-manager.users.${config.my.username} = lib.mkIf isDarwin {
+      home.sessionVariables.BROWSER = "open";
+    };
   };
 }

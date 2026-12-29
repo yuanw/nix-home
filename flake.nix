@@ -31,6 +31,15 @@
 
     iets.url = "github:numtide/iets";
 
+    # Prebuilt Rex release flake (CLI, Linux server, home-manager & NixOS modules).
+    # Follows the snapshot channel to stay aligned with packages/rex/package.nix
+    # (which still packages Rex.app on macOS, since upstream only ships the CLI
+    # binary on darwin).
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/snapshot.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Project jumper (modules/terminal/h.nix): `h <name>` finds a repo by name,
     # `h <owner>/<repo>` and `h <url>` name <codeRoot>/<host>/<owner>/<repo> and
     # clone it when it is missing.  The workspace tree is laid out for it.
@@ -117,6 +126,10 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    terranix = {
+      url = "github:terranix/terranix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     betterfox = {
       url = "github:HeitorAugustoLN/betterfox-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -129,6 +142,14 @@
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
+    clan-core = {
+      url = "git+https://git.clan.lol/clan/clan-core?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.disko.follows = "disko";
+      inputs.nix-darwin.follows = "nix-darwin";
+      inputs.treefmt-nix.follows = "treefmt-nix";
     };
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -147,6 +168,12 @@
       inputs.home-manager.follows = "home-manager";
       inputs.flake-parts.follows = "flake-parts";
     };
+    # Neomacs (GPU-accelerated Emacs in Rust, https://github.com/eval-exec/neomacs).
+    #
+    # Deliberately NOT `inputs.nixpkgs.follows = "nixpkgs"`: its Cachix cache
+    # (https://eval-exec.cachix.org) is built against the flake's own nixpkgs
+    # pin; following ours causes a cache miss and rebuilds from source.
+    neomacs.url = "github:eval-exec/neomacs";
     agenix = {
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -164,16 +191,13 @@
       url = "github:natsukium/mcp-servers-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Declarative Jellyfin config over the REST API; replaced
-    # Sveske-Juice/declarative-jellyfin, which wrote system.xml and the SQLite
-    # DB directly and asserted on Jellyfin versions it had not been taught
-    # (that assertion is what forced the 10.11.x pin on misfit).
-    #
-    # Deliberately NOT `inputs.nixpkgs.follows`: the input's nixpkgs plays no
-    # part in our build anyway — its module does `pkgs.callPackage ../package.nix {}`
-    # with *our* pkgs, so the Node/pnpm versions that build jellarr are ours
-    # either way. Following ours would only repin its checks.
-    jellarr.url = "github:venkyr77/jellarr";
+    # Declarative media stack (docs/nixflix-migration-plan.org).  Follows this
+    # repo's nixpkgs — the module builds packages with OUR pkgs, so this is only
+    # about keeping one nixpkgs in the flake.
+    nixflix = {
+      url = "github:kiriwalawren/nixflix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     impermanence.url = "github:nix-community/impermanence";
     nix-casks = {
       url = "github:atahanyorganci/nix-casks/archive";
@@ -220,7 +244,6 @@
       url = "github:nixified-ai/flake/7408b8bca6c0043dee3b583093e8a5b79a7bda89";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    colmena.url = "github:zhaofengli/colmena";
     # Fork of we-are-mono/nix carrying the two ASK fixes this board needs --
     # libnetfilter_conntrack's 8-byte CTA_COMCERTO_FP_XFRM_HANDLE and
     # mono-gateway.ask.ipsecOffload (see hosts/mono-gateway/default.nix). Both
@@ -237,28 +260,7 @@
     # maintained nixos-26.05 (6aefcda, 2026-09-09), rebases the cmm conntrack
     # patch onto it and fixes the initrd for the newer systemd. Kernel unchanged:
     # 6.12.49 at nxp-qoriq/linux@df24f94, so this bump fixes no kernel CVE.
-    mono-nix.url = "github:yuanw/mono-gateway-nix/f6560787c95b95af9d0457d3213e6d2e38770892";
-    # Private modules live in a separate repo; see nix-home-private/README.md.
-    #
-    # git+https, not github:, deliberately: a github: input is fetched as a tarball
-    # from the unauthenticated github.com/<owner>/<repo>/archive/<rev> endpoint, which
-    # answers 404 for a private repo, and the token is read daemon-side so a CLI
-    # --option netrc-file is not seen (verified: update fails with that 404; see the
-    # note in nix-build-with-workiva-netrc.sh on the same trap). The git transport
-    # authenticates client-side through the user's git credential helper, which works.
-    # To use github: instead, put an access token where the DAEMON reads config.
-    #
-    # Public builds (CI) must not need it; disable it explicitly:
-    #   nix develop --override-input nix-home-private path:$PWD/blank
-    #   nix build .#mist --override-input nix-home-private path:$PWD/blank
-    # (a bare ./blank is taken for the whole repo: a flake-less input ignores
-    #  the subdir part of a URL, so the path: scheme is what actually works).
-    # WK-only paths (hosts/wk01174.nix, nix run .#prefetch-work-sources, …)
-    # throw from blank/; public hosts never force those imports.
-    nix-home-private = {
-      url = "git+https://github.com/yuanw/nix-home-private";
-      flake = false;
-    };
+    mono-nix.url = "github:yuanw/mono-gateway-nix/abe7c07d9fe31ad647c317ee1929bee91855d471";
   };
 
   outputs =
@@ -270,11 +272,13 @@
         "x86_64-linux"
       ];
       imports = [
+        inputs.clan-core.flakeModules.default
         ./devshell.nix
         ./hosts
-        ./hosts/colmena.nix
+        ./hosts/clan.nix
         ./modules
         ./openwrt/flake-module.nix
+        ./infra/flake-module.nix
         ./tests/flake-module.nix
         inputs.git-hooks.flakeModule
         inputs.treefmt-nix.flakeModule
@@ -283,14 +287,15 @@
 
       flake = {
         nixConfig = {
-          extra-experimental-features = [ "pipe-operator" ];
           extra-substituters = [
             "https://cache.numtide.com"
             "https://vicinae.cachix.org"
+            "https://eval-exec.cachix.org"
           ];
           extra-trusted-public-keys = [
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
             "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc="
+            "eval-exec.cachix.org-1:xvopUI7X7+Vt1gaSsWJ0PQFPP66vs8v5iIaz6boxf64="
           ];
         };
       };
@@ -351,6 +356,8 @@
               agentCatSrc = inputs.agent-cat.outPath;
               agentCat = inputs.agent-cat.packages.${system}.agent-cat;
             };
+            # Blood compiler toolchain (packages/blood/sources.json).
+            blood = pkgs.blood;
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
               prompts = agentPrompts;

@@ -10,8 +10,8 @@
 }:
 
 let
-  version = "0-unstable-2026-08-31";
-  rev = "7d0d050fd555b3ac187e2754c0b2d327256a58ab";
+  version = "0.2.0-unstable-2026-12-26";
+  rev = "1d8b7a6134b62f24794592b787e5ee00e0fcac11";
 in
 
 melpaBuild {
@@ -22,7 +22,7 @@ melpaBuild {
     owner = "helheim-emacs";
     repo = "hel-collection";
     inherit rev;
-    hash = "sha256-TeTyoWSeUur9LaTYWJ/w1CE1Ze+yuwVGBl1wzCICTd0=";
+    hash = "sha256-j4MtSLKoYSP7aUYWIJSgyN7RxHs9OknW9RHrS6+oH4s=";
   };
 
   packageRequires = [

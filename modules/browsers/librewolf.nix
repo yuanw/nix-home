@@ -116,6 +116,14 @@ in
         (see modules/browsers/librewolf-darwin.nix).
       '';
     };
+    mtabSettings = mkOption {
+      type = types.attrs;
+      default = import ./librewolf-config/mtab.nix;
+      description = ''
+        Settings attrset for the mtab new-tab extension. Overridable by
+        external host modules (e.g. nix-home-private's workMtab.nix).
+      '';
+    };
     keybindings = {
       enable = mkEnableOption "LibreWolf extension keybindings management" // {
         default = true;

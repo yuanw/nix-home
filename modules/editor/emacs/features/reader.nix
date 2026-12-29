@@ -1,12 +1,12 @@
 {
-  epkgs = epkgs: [ epkgs.reader ];
+  epkgs = epkgs: [ epkgs.emureader ];
 
   elisp = ''
-    (use-package reader
+    (use-package emureader
       :defer t
-      :mode (("\\.pdf\\'" . reader-mode))
+      :mode (("\\.pdf\\'" . emureader-mode))
       :config
-      ;; reader.el re-registers every format it supports, epub included, when it
+      ;; emureader re-registers every format it supports, epub included, when it
       ;; loads.  Keep epub on nov, which shows metadata and covers properly.
       (add-to-list 'auto-mode-alist '("\\.epub\\'" . nov-mode)))
   '';

@@ -19,7 +19,7 @@ rec {
     inherit (pkgs)
       lib
       stdenv
-      fetchFromGitea
+      fetchFromGitHub
       mupdf-headless
       pkg-config
       ;
@@ -102,6 +102,13 @@ rec {
     inherit (pkgs) fetchFromGitHub writeText;
     inherit hel;
     inherit (pkgs.emacsPackages) dash;
+  };
+
+  hel-org = pkgs.callPackage ./emacs/hel-org.nix {
+    melpaBuild = pkgs.stdenv.mkDerivation;
+    inherit (pkgs) fetchFromGitHub writeText;
+    inherit hel;
+    inherit (pkgs.emacsPackages) dash org;
   };
 
   home-row-expreg = pkgs.callPackage ./emacs/expreg.nix {

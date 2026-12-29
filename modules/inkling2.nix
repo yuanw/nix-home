@@ -37,7 +37,9 @@ let
     optionals
     optionalString
     types
+    concatMapStringsSep
     concatStringsSep
+    escapeShellArg
     replaceStrings
     ;
 
@@ -66,40 +68,132 @@ let
   # The engine is served the checkpoint's snapshot directory (the recipe's
   # MODEL_DIR flat folder and HF snapshots carry the same top-level files).
   hfDir = repo: "${cfg.hfCache}/hub/models--${replaceStrings [ "/" ] [ "--" ] repo}";
-  modelSnapshotDir = "${hfDir cfg.modelId}/snapshots/${cfg.modelRevision}";
   drafterSnapshotDir = "${hfDir cfg.drafterId}/snapshots/${cfg.drafterRevision}";
 
-  serveArgs = [
-    "--host ${cfg.host}"
-    "--port ${toString cfg.port}"
-    "--name ${cfg.servedName}"
-    "--context ${toString cfg.context}"
-    "--parallel ${toString cfg.parallel}"
-    "--max-tokens ${toString cfg.maxTokens}"
-    "--temperature ${toString cfg.temperature}"
-    "--top-p ${toString cfg.topP}"
-    "--top-k ${toString cfg.topK}"
-  ]
-  ++ optional cfg.thinking "--thinking"
-  ++ optional (!cfg.thinking) "--no-thinking"
-  ++ optional (cfg.reasoningEffort != null) "--reasoning-effort ${cfg.reasoningEffort}"
-  ++ (
-    if cfg.drafts then
-      [ "--drafter ${if cfg.drafter == "dflash2" then drafterSnapshotDir else modelSnapshotDir}" ]
-    else
-      [ "--no-drafts" ]
-  )
-  ++ optional (cfg.kvDtype == "fp8") "--kv-cache fp8"
-  ++ optionals cfg.vision (
-    [
-      "--vision"
-    ]
-    ++ optional cfg.visionUrls "--vision-urls"
-    ++ optional (cfg.visionMaxImages != null) "--vision-max-images ${toString cfg.visionMaxImages}"
-    ++ optional (
-      cfg.visionImageTokens != null
-    ) "--vision-image-tokens ${toString cfg.visionImageTokens}"
-  );
+  mkInklingService =
+    {
+      modelId,
+      modelRevision,
+      modelDownloadExcludes ? [ ],
+      servedName,
+      drafter ? cfg.drafter,
+      drafts ? cfg.drafts,
+      reasoningField ? cfg.reasoningField,
+      autoStart ? false,
+      stateDir,
+      conflicts,
+    }:
+    let
+      modelSnapshotDir = "${hfDir modelId}/snapshots/${modelRevision}";
+      excludeFlags = concatMapStringsSep " " (p: "--exclude ${escapeShellArg p}") modelDownloadExcludes;
+      serveArgs = [
+        "--host ${cfg.host}"
+        "--port ${toString cfg.port}"
+        "--name ${servedName}"
+        "--context ${toString cfg.context}"
+        "--parallel ${toString cfg.parallel}"
+        "--max-tokens ${toString cfg.maxTokens}"
+        "--temperature ${toString cfg.temperature}"
+        "--top-p ${toString cfg.topP}"
+        "--top-k ${toString cfg.topK}"
+      ]
+      ++ optional cfg.thinking "--thinking"
+      ++ optional (!cfg.thinking) "--no-thinking"
+      ++ optional (cfg.reasoningEffort != null) "--reasoning-effort ${cfg.reasoningEffort}"
+      ++ (
+        if drafts then
+          [ "--drafter ${if drafter == "dflash2" then drafterSnapshotDir else modelSnapshotDir}" ]
+        else
+          [ "--no-drafts" ]
+      )
+      ++ optional (cfg.kvDtype == "fp8") "--kv-cache fp8"
+      ++ optionals cfg.vision (
+        [
+          "--vision"
+        ]
+        ++ optional cfg.visionUrls "--vision-urls"
+        ++ optional (cfg.visionMaxImages != null) "--vision-max-images ${toString cfg.visionMaxImages}"
+        ++ optional (
+          cfg.visionImageTokens != null
+        ) "--vision-image-tokens ${toString cfg.visionImageTokens}"
+      );
+    in
+    {
+      description = "TensorFold Inkling 2 Mini server (${servedName}, native CUDA)";
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      wantedBy = optional autoStart "multi-user.target";
+      inherit conflicts;
+
+      path = [
+        pkgs.coreutils
+        pkgs.bash
+      ];
+
+      environment = {
+        HF_HOME = cfg.hfCache;
+        HF_HUB_OFFLINE = "1";
+        LD_LIBRARY_PATH = "/run/opengl-driver/lib:${cudaHome}/lib64:${cudaHome}/lib";
+        HOME = stateDir;
+        TENSORFOLD_MEMORY_RESERVE_GIB = toString cfg.memoryReserveGib;
+        TF_INKLING2_ATTN_FP8 = if cfg.attnFp8 then "1" else "0";
+        TF_INKLING2_PREFILL_TC = if cfg.prefillTc then "1" else "0";
+        TF_INKLING2_ATTN_FP8_TC = if cfg.attnFp8Tc then "1" else "0";
+        TF_INKLING2_STRAY_CALLS = if cfg.strayCalls then "1" else "0";
+        TF_INKLING2_IMPLICIT_CODE_TOOL = if cfg.implicitCodeTool then "1" else "0";
+      }
+      // optionalAttrs (reasoningField != null) {
+        TF_REASONING_FIELD = reasoningField;
+      };
+
+      # First start: the ~19 GiB checkpoint and, with DFlash2 drafts, the
+      # ~1 GiB draft model, resumable, skipped once the pinned snapshots are
+      # present. HF_HUB_OFFLINE=1 above is overridden so the downloads can
+      # reach the Hub.
+      preStart = ''
+        set -eu
+        snap="${modelSnapshotDir}"
+        if [ -d "$snap" ]; then
+          echo "checkpoint present: $snap"
+        else
+          echo "downloading ${modelId} (~19 GiB) into ${cfg.hfCache}/hub (resumes if interrupted)"
+          HF_HUB_OFFLINE=0 ${pkgs.python313Packages.huggingface-hub}/bin/hf download \
+            ${modelId} --revision ${modelRevision} --cache-dir ${cfg.hfCache}/hub ${excludeFlags}
+        fi
+        ${optionalString (drafts && drafter == "dflash2") ''
+          snap="${drafterSnapshotDir}"
+          if [ -d "$snap" ]; then
+            echo "drafter present: $snap"
+          else
+            echo "downloading ${cfg.drafterId} (~1 GiB) into ${cfg.hfCache}/hub (resumes if interrupted)"
+            HF_HUB_OFFLINE=0 ${pkgs.python313Packages.huggingface-hub}/bin/hf download \
+              ${cfg.drafterId} --revision ${cfg.drafterRevision} --cache-dir ${cfg.hfCache}/hub
+          fi
+        ''}
+        test -f "${modelSnapshotDir}/config.json"
+      '';
+
+      serviceConfig = {
+        Type = "simple";
+        WorkingDirectory = stateDir;
+        EnvironmentFile = optional (cfg.environmentFile != null) cfg.environmentFile;
+        # systemd word-splits this line, which is the argv the engine expects.
+        ExecStart = concatStringsSep " " (
+          [
+            "${pkgs.tensorfold-inkling2}/native/bin/tensorfold-native"
+            "serve"
+            modelSnapshotDir
+          ]
+          ++ serveArgs
+        );
+        LimitMEMLOCK = "infinity";
+        LimitSTACK = 67108864;
+        # The first start downloads the checkpoint; no start timeout.
+        TimeoutStartSec = 0;
+        TimeoutStopSec = 120;
+        KillSignal = "SIGINT";
+      };
+    };
 in
 {
   options.services.inkling2 = {
@@ -149,6 +243,12 @@ in
       type = types.str;
       default = "7a67ae2314b44ef05c87fd1d4d311c58aaeb18f6";
       description = "Pinned checkpoint revision (≡ scripts/fetch.sh's HF_REVISION).";
+    };
+
+    modelDownloadExcludes = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = "Glob patterns passed as --exclude to hf download when fetching modelId.";
     };
 
     drafterId = mkOption {
@@ -324,91 +424,131 @@ in
       default = null;
       description = "Environment file loaded for the service (e.g. an agenix HF_TOKEN for the first download; TENSORFOLD_API_KEY can ride along).";
     };
+
+    abliterated = {
+      enable = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Define a sibling inkling2-mini-abliterated-tf.service unit serving an
+          abliterated NVFP4/MXFP8 Inkling 2 Mini checkpoint on the same port.
+          Mutually conflicts with inkling2-mini-tf.service and tensorfold-zig.service
+          so only one model occupies the 128 GiB unified memory at a time.
+        '';
+      };
+
+      autoStart = mkOption {
+        type = types.bool;
+        default = false;
+        description = "Start the abliterated unit on boot (off: switch manually with systemctl start).";
+      };
+
+      servedName = mkOption {
+        type = types.str;
+        default = "Inkling-2-Mini-Abliterated";
+        description = "Model id clients see in /v1/models and replies.";
+      };
+
+      modelId = mkOption {
+        type = types.str;
+        default = "heswithme/Inkling-2-Mini-Orca-Abliterated-NVFP4";
+        description = "HuggingFace repo of the abliterated NVFP4/MXFP8 checkpoint.";
+      };
+
+      modelRevision = mkOption {
+        type = types.str;
+        default = "47d07289c9902f99f28e97321437afa7612a85e6";
+        description = "Pinned revision of the abliterated checkpoint.";
+      };
+
+      modelDownloadExcludes = mkOption {
+        type = types.listOf types.str;
+        default = [ "basalt/*" ];
+        description = "Glob patterns excluded during hf download (skips the ~19 GiB .basalt bundle unused by TensorFold).";
+      };
+
+      drafts = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Enable speculative drafting for the abliterated unit.";
+      };
+
+      drafter = mkOption {
+        type = types.enum [
+          "dflash2"
+          "dspark"
+        ];
+        default = "dflash2";
+        description = "Drafter backend for the abliterated unit (switch to dspark if DFlash2 acceptance drops on edge prompts).";
+      };
+
+      reasoningField = mkOption {
+        type = types.nullOr (
+          types.enum [
+            "reasoning_content"
+            "reasoning"
+            "both"
+          ]
+        );
+        default = null;
+        description = "Optional TF_REASONING_FIELD override (e.g. 'both' when pointing modelId at Blackfrost-AI/Inkling-2-Mini-Derisked).";
+      };
+
+      stateDir = mkOption {
+        type = types.path;
+        default = "/var/lib/tensorfold-inkling2-abliterated";
+        description = "State directory for the abliterated unit.";
+      };
+    };
   };
 
   config = mkIf cfg.enable {
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];
 
-    systemd.tmpfiles.rules = [ "d ${cfg.stateDir} 0755 root root - -" ];
+    systemd.tmpfiles.rules = [
+      "d ${cfg.stateDir} 0755 root root - -"
+    ]
+    ++ optional cfg.abliterated.enable "d ${cfg.abliterated.stateDir} 0755 root root - -";
 
-    systemd.services.inkling2-mini-tf = {
-      description = "TensorFold Inkling 2 Mini server (${cfg.servedName}, native CUDA)";
-      after = [ "network-online.target" ];
-      wants = [ "network-online.target" ];
-      wantedBy = optional cfg.autoStart "multi-user.target";
+    systemd.services = {
       # 128 GiB of unified memory fits one model. Starting Inkling 2 Mini
-      # stops the Qwen3.8-Flash-Next server (services.tensorfold-zig) even if
-      # it was left running; a manual `systemctl start tensorfold-zig`
-      # afterwards stops this one instead.
-      conflicts = [ "tensorfold-zig.service" ];
-
-      path = [
-        pkgs.coreutils
-        pkgs.bash
-      ];
-
-      environment = {
-        HF_HOME = cfg.hfCache;
-        HF_HUB_OFFLINE = "1";
-        LD_LIBRARY_PATH = "/run/opengl-driver/lib:${cudaHome}/lib64:${cudaHome}/lib";
-        HOME = cfg.stateDir;
-        TENSORFOLD_MEMORY_RESERVE_GIB = toString cfg.memoryReserveGib;
-        TF_INKLING2_ATTN_FP8 = if cfg.attnFp8 then "1" else "0";
-        TF_INKLING2_PREFILL_TC = if cfg.prefillTc then "1" else "0";
-        TF_INKLING2_ATTN_FP8_TC = if cfg.attnFp8Tc then "1" else "0";
-        TF_INKLING2_STRAY_CALLS = if cfg.strayCalls then "1" else "0";
-        TF_INKLING2_IMPLICIT_CODE_TOOL = if cfg.implicitCodeTool then "1" else "0";
-      }
-      // optionalAttrs (cfg.reasoningField != null) {
-        TF_REASONING_FIELD = cfg.reasoningField;
+      # stops the Qwen3.8-Flash-Next server (services.tensorfold-zig) and the
+      # abliterated sibling even if left running.
+      inkling2-mini-tf = mkInklingService {
+        inherit (cfg)
+          modelId
+          modelRevision
+          modelDownloadExcludes
+          servedName
+          drafter
+          drafts
+          reasoningField
+          autoStart
+          stateDir
+          ;
+        conflicts = [
+          "tensorfold-zig.service"
+        ]
+        ++ optional cfg.abliterated.enable "inkling2-mini-abliterated-tf.service";
       };
-
-      # First start: the ~19 GiB checkpoint and, with DFlash2 drafts, the
-      # ~1 GiB draft model, resumable, skipped once the pinned snapshots are
-      # present. HF_HUB_OFFLINE=1 above is overridden so the downloads can
-      # reach the Hub.
-      preStart = ''
-        set -eu
-        snap="${modelSnapshotDir}"
-        if [ -d "$snap" ]; then
-          echo "checkpoint present: $snap"
-        else
-          echo "downloading ${cfg.modelId} (~19 GiB) into ${cfg.hfCache}/hub (resumes if interrupted)"
-          HF_HUB_OFFLINE=0 ${pkgs.python313Packages.huggingface-hub}/bin/hf download \
-            ${cfg.modelId} --revision ${cfg.modelRevision} --cache-dir ${cfg.hfCache}/hub
-        fi
-        ${optionalString (cfg.drafts && cfg.drafter == "dflash2") ''
-          snap="${drafterSnapshotDir}"
-          if [ -d "$snap" ]; then
-            echo "drafter present: $snap"
-          else
-            echo "downloading ${cfg.drafterId} (~1 GiB) into ${cfg.hfCache}/hub (resumes if interrupted)"
-            HF_HUB_OFFLINE=0 ${pkgs.python313Packages.huggingface-hub}/bin/hf download \
-              ${cfg.drafterId} --revision ${cfg.drafterRevision} --cache-dir ${cfg.hfCache}/hub
-          fi
-        ''}
-        test -f "${modelSnapshotDir}/config.json"
-      '';
-
-      serviceConfig = {
-        Type = "simple";
-        WorkingDirectory = cfg.stateDir;
-        EnvironmentFile = optional (cfg.environmentFile != null) cfg.environmentFile;
-        # systemd word-splits this line, which is the argv the engine expects.
-        ExecStart = concatStringsSep " " (
-          [
-            "${pkgs.tensorfold-inkling2}/native/bin/tensorfold-native"
-            "serve"
-            modelSnapshotDir
-          ]
-          ++ serveArgs
-        );
-        LimitMEMLOCK = "infinity";
-        LimitSTACK = 67108864;
-        # The first start downloads the checkpoint; no start timeout.
-        TimeoutStartSec = 0;
-        TimeoutStopSec = 120;
-        KillSignal = "SIGINT";
+    }
+    // optionalAttrs cfg.abliterated.enable {
+      inkling2-mini-abliterated-tf = mkInklingService {
+        inherit (cfg.abliterated)
+          modelId
+          modelRevision
+          modelDownloadExcludes
+          servedName
+          drafter
+          drafts
+          reasoningField
+          autoStart
+          stateDir
+          ;
+        conflicts = [
+          "tensorfold-zig.service"
+          "inkling2-mini-tf.service"
+        ];
       };
     };
   };

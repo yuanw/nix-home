@@ -15,25 +15,6 @@
     ./configuration.nix
   ];
 
-  # colmena deployment configuration
-  deployment = {
-    # buildOnTarget like misfit and dgx-spark: without it colmena builds on the
-    # control machine, and the Mac is aarch64-darwin with no x86_64-linux builder,
-    # so a remote apply dies on asche's ghc/IFD xmonad config asking for a
-    # 'x86_64-linux' it cannot get.  Deploying on the laptop itself still works.
-    targetHost = "asche";
-    targetUser = "yuanw";
-    buildOnTarget = true;
-    # colmena prefixes its remote nix invocation with `sudo -H --` when the target
-    # user is not root, and asche still asks yuanw for a password, so the build
-    # died with "sudo: a terminal is required to read the password".  Dropping the
-    # escalation is enough here: modules/nix-custom-conf.nix puts my.username in
-    # trusted-users, so yuanw can realise a .drv without becoming root.  The
-    # alternative, security.sudo.wheelNeedsPassword = false (what misfit and
-    # dgx-spark do), would hand passwordless sudo to a laptop that travels.
-    privilegeEscalationCommand = [ ];
-  };
-
   my = {
     username = "yuanw";
     name = "Yuan Wang";
@@ -112,10 +93,6 @@
       };
     };
   };
-  # Off for the Phase 5.5 run: with the tunnel up, Mullvad's own firewall can drop
-  # inbound connections from the lab link, which would read as a broken gateway rather
-  # than a missing exception. Re-enable when the throughput baseline is taken.
-  my.mullvad.enable = false;
 
   modules = {
 
@@ -135,9 +112,11 @@
       enable = true;
       #pkg = pkgs.emacs-unstable;
     };
+    rex.enable = true;
     tmux.enable = true;
     terminal.enable = true;
     typing.enable = true;
+    yubikey.enable = true;
     wm.xmonad.enable = true;
     browsers.librewolf.enable = true;
     browsers.tor.enable = true;

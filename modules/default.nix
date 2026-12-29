@@ -1,4 +1,4 @@
-{ ... }:
+{ inputs, ... }:
 {
 
   flake.myModules = {
@@ -23,6 +23,7 @@
       ./nix-custom-conf.nix
       ./dev/agda.nix
       ./dev/ask.nix
+      ./dev/blood.nix
       ./dev/dart.nix
       ./dev/gcloud.nix
       ./dev/go.nix
@@ -42,6 +43,7 @@
       ./dev/zig.nix
       ./editor/emacs
       ./editor/emacs/lib.nix
+      ./editor/neomacs.nix
       ./helix.nix
       ./settings.nix
       ./speech2text/speak2text.nix
@@ -52,19 +54,24 @@
       ./terminal-multiplexer/tmux.nix
       ./typing
       ./vicinae
+      ./yubikey.nix
     ];
 
     linux.imports = [
+      inputs.rex.nixosModules.default
+      inputs.vicinae.nixosModules.default
       ./beszel.nix
       ./caddy.nix
       ./cockpit.nix
       ./homepage.nix
-      ./mullvad.nix
+      ./pocket-id.nix
       ./qmk.nix
       ./nixos_system.nix
+      ./scrutiny.nix
       ./services/monitoring/pcp.nix
       ./uptime-kuma.nix
       ./wm/xmonad.nix
+      ./yubikey-linux.nix
     ];
     darwin.imports = [
       ./betterdisplay.nix

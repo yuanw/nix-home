@@ -12,11 +12,8 @@ jobs:
       with:
         extra-conf: |
           experimental-features = nix-command flakes pipe-operators
-    - uses: cachix/cachix-action@v17
+    - uses: cachix/cachix-action@v18
       with:
         name: yuanwang-wf
         authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-    # Public CI must not fetch nix-home-private (private GitHub repo). blank/
-    # stubs the input; see flake.nix comment on nix-home-private.
-    #https://github.com/github/roadmap/issues/528
-    - run: nix develop --override-input nix-home-private path:$PWD/blank
+    - run: nix develop --command true
