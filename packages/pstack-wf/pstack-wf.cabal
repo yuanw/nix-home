@@ -1,0 +1,38 @@
+cabal-version:   3.0
+name:            pstack-wf
+version:         0.2.0.0
+synopsis:        pstack engineering workflows as typed agent-cat 0.2 programs
+description:
+  Selected skills and playbooks from cursor/plugins/pstack compiled into typed
+  agent-cat 0.2 workflows, speaking the agent-cat JSON-lines engine protocol.
+
+build-type:      Simple
+license:         MIT
+
+common settings
+  ghc-options:      -Wall -Wno-name-shadowing
+  default-language: GHC2021
+  build-depends:
+    , aeson
+    , agentic
+    , base
+    , bytestring
+    , text
+
+library
+  import:          settings
+  hs-source-dirs:  src
+  exposed-modules:
+    PStack.BugFix
+    PStack.Evidence
+    PStack.Interrogate
+    PStack.NoComments
+    PStack.Parties
+    PStack.Registry
+    PStack.Rubrics
+
+executable pstack-wf
+  import:          settings
+  hs-source-dirs:  bin
+  main-is:         Main.hs
+  build-depends:   pstack-wf

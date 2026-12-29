@@ -11,6 +11,7 @@
       ./browsers/librewolf.nix
       ./browsers/tor.nix
       ./catppuccin.nix
+      ./coding-agents/agent-cat
       ./coding-agents/antigravity-cli.nix
       ./coding-agents/cursor
       ./coding-agents/hermes-agent.nix
