@@ -24,11 +24,18 @@ let
     cfg.darwinExtraPolicies
   ];
 
-  librewolfPkg = pkgs.librewolf.override {
-    extraPolicies = enterprisePolicies;
-  };
+  # Policies first, then restore Mach-O as CFBundleExecutable so
+  # `/usr/bin/open https://…` / NSWorkspace GURL reach the running app.
+  withGurlFix = pkgs.callPackage ../../packages/librewolf-macos-gurl.nix { };
+
+  librewolfPkg = withGurlFix (
+    pkgs.librewolf.override {
+      extraPolicies = enterprisePolicies;
+    }
+  );
 
   hmLibrewolfApp = "${config.my.homeDirectory}/Applications/Home Manager Apps/LibreWolf.app";
+  # After the GURL fix this is the Mach-O again (not the bash wrapper).
   hmLibrewolfExe = "${hmLibrewolfApp}/Contents/MacOS/librewolf";
 in
 {

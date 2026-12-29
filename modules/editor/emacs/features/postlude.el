@@ -1,19 +1,15 @@
 ;; Late init tweaks loaded after other nima features.
 
-;; On macOS, open web links (Org, etc.) with the LibreWolf that Home Manager
-;; installed.  Address it by *path* (`open -a ~/Applications/Home Manager Apps/
-;; LibreWolf.app') rather than by bundle id (`open -b org.nixos.librewolf'): the
-;; id is not reliably registered with LaunchServices, so `-b` intermittently opens
-;; a blank tab / fails with -1712, whereas `-a <app>' goes straight to that bundle
-;; and hands the URL to the already-running instance.  `browse-url-generic'
-;; appends the URL as its own argv element and we pass everything through
-;; `call-process' with no shell in between, so odd characters in the URL stay inert.
+;; On macOS, open web links (Org, etc.) via `open-url' (packages/macos-open-url.nix).
+;; Plain `/usr/bin/open https://…' only focuses nix-wrapped LibreWolf when it is
+;; already running; `open-url' uses AppleScript `open location', which delivers
+;; the URL.  `browse-url-generic' appends the URL as its own argv element through
+;; `call-process' with no shell in between, so odd characters stay inert.
 (when (eq system-type 'darwin)
   (require 'browse-url)
   (setq browse-url-browser-function #'browse-url-generic
-        browse-url-generic-program "/usr/bin/open"
-        browse-url-generic-args
-        (list "-a" (expand-file-name "~/Applications/Home Manager Apps/LibreWolf.app"))))
+        browse-url-generic-program (or (executable-find "open-url") "open-url")
+        browse-url-generic-args nil))
 
 (repeat-mode 1)
 
