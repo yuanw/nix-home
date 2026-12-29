@@ -53,6 +53,12 @@ in
               default = "";
               description = "Extra Caddyfile directives prepended before reverse_proxy.";
             };
+
+            proxyExtraConfig = lib.mkOption {
+              type = lib.types.lines;
+              default = "";
+              description = "Extra Caddyfile directives inside the reverse_proxy block.";
+            };
           };
         }
       );
@@ -75,6 +81,13 @@ in
             upstream =
               "${svc.backendProtocol}://${svc.host}"
               + lib.optionalString (svc.port != null) ":${toString svc.port}";
+            proxyBody =
+              lib.optionalString (svc.backendProtocol == "https") ''
+                transport http {
+                  tls_insecure_skip_verify
+                }
+              ''
+              + lib.optionalString (svc.proxyExtraConfig != "") "${lib.removeSuffix "\n" svc.proxyExtraConfig}\n";
           in
           lib.nameValuePair "${name}.${cfg.domain}" (
             lib.optionalAttrs (cfg.useACMEHost != null) {
@@ -84,13 +97,10 @@ in
               extraConfig =
                 lib.optionalString (svc.extraConfig != "") "${svc.extraConfig}\n"
                 + (
-                  if svc.backendProtocol == "https" then
+                  if proxyBody != "" then
                     ''
                       reverse_proxy ${upstream} {
-                        transport http {
-                          tls_insecure_skip_verify
-                        }
-                      }
+                      ${proxyBody}}
                     ''
                   else
                     ''

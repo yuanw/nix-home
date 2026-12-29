@@ -460,6 +460,16 @@
         host = "silver.lan";
         port = 80;
       };
+
+      # lean4game dev server (Vite on :3000 proxying /api & /stats to :8000) on mist.
+      # Rewrite Host to the upstream IP:port so Vite's allowedHosts check accepts it.
+      lean4game = {
+        host = "192.168.1.189";
+        port = 3000;
+        proxyExtraConfig = ''
+          header_up Host {upstream_hostport}
+        '';
+      };
     };
   };
 
