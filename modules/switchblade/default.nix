@@ -1,11 +1,12 @@
 # Switchblade native keyboard launcher (https://github.com/anomalyco/switchblade).
 #
-# Installs the pinned Switchblade package (packages/switchblade), registers
-# Switchblade.app as a macOS login item (or systemd user service on Linux),
-# applies declarative settings via `switchblade ctl config set`, and optionally
-# materializes a generated `pass-copy` Tier 0 extension manifest as a regular
-# file under `~/.config/switchblade/extensions/pass-copy/switchblade.toml`
-# (Switchblade opens extension manifests with O_NOFOLLOW and refuses symlinks).
+# Installs the pinned Switchblade package (packages/switchblade), runs
+# `switchblade --background` as a launchd user agent on macOS (or a systemd
+# user service on Linux), applies declarative settings via
+# `switchblade ctl config set`, and optionally materializes a generated
+# `pass-copy` Tier 0 extension manifest as a regular file under
+# `~/.config/switchblade/extensions/pass-copy/switchblade.toml` (Switchblade
+# opens extension manifests with O_NOFOLLOW and refuses symlinks).
 {
   config,
   options,
@@ -17,8 +18,8 @@ let
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
   cfg = config.modules.switchblade;
 
-  appPath = "${config.my.homeDirectory}/Applications/Home Manager Apps/Switchblade.app";
   switchbladeBin = lib.getExe cfg.package;
+  darwinExecutable = "${cfg.package}/Applications/Switchblade.app/Contents/MacOS/switchblade";
 
   settingValueType =
     with lib.types;
@@ -84,12 +85,6 @@ in
       '';
     };
 
-    startAtLogin = lib.mkOption {
-      type = lib.types.bool;
-      default = isDarwin;
-      description = "Register Switchblade.app as a macOS login item.";
-    };
-
     passExtension = {
       enable = lib.mkEnableOption ''
         generated pass-copy Switchblade extension pack (scans ~/.password-store
@@ -110,6 +105,20 @@ in
         default = pkgs.pass;
         defaultText = lib.literalExpression "pkgs.pass";
         description = "GNU pass package invoked by the generated pass-copy commands.";
+      };
+    };
+
+    launchd = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = isDarwin;
+        description = "Run `switchblade --background` as a launchd user agent on macOS.";
+      };
+
+      autoStart = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Start the Switchblade launchd agent automatically at login on macOS.";
       };
     };
 
@@ -144,63 +153,66 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    modules.switchblade.settings = {
-      # Updates come through packages/switchblade/sources.json, not self-update.
-      auto_updates = lib.mkDefault false;
-    };
-
-    home-manager.users.${config.my.username} =
-      hm@{ ... }:
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
       {
-        home.packages = [
-          cfg.package
-        ]
-        ++ lib.optional cfg.passExtension.enable passCopyGen;
+        modules.switchblade.settings = {
+          # Updates come through packages/switchblade/sources.json, not self-update.
+          auto_updates = lib.mkDefault false;
+        };
 
-        home.activation.switchbladeConfig =
-          hm.config.lib.dag.entryAfter (if isDarwin then [ "copyApps" ] else [ "writeBoundary" ])
-            ''
-              if [ -z "''${DRY_RUN:-}" ]; then
-                ${lib.optionalString cfg.passExtension.enable ''
-                  ${lib.escapeShellArg (lib.getExe passCopyGen)}
-                ''}
-                ${applySettingsScript}
-                ${lib.optionalString (isDarwin && cfg.startAtLogin) ''
-                  sb_status=$(${lib.escapeShellArg switchbladeBin} ctl status 2>/dev/null || true)
-                  sb_running=$(${lib.escapeShellArg (lib.getExe pkgs.jq)} -r '.data.running // false' <<<"$sb_status" 2>/dev/null || echo false)
-                  sb_version=$(${lib.escapeShellArg (lib.getExe pkgs.jq)} -r '.data.version // ""' <<<"$sb_status" 2>/dev/null || true)
-                  if [ "$sb_running" = "true" ] && [ "$sb_version" != ${lib.escapeShellArg cfg.package.version} ]; then
-                    ${lib.escapeShellArg switchbladeBin} ctl quit >/dev/null 2>&1 || true
-                    sleep 1
-                    sb_running=false
-                  fi
-                  if [ "$sb_running" != "true" ] && [ -d ${lib.escapeShellArg appPath} ]; then
-                    /usr/bin/open -g -a ${lib.escapeShellArg appPath} || true
-                  fi
-                ''}
-              fi
-            '';
+        home-manager.users.${config.my.username} =
+          hm@{ ... }:
+          {
+            home.packages = [
+              cfg.package
+            ]
+            ++ lib.optional cfg.passExtension.enable passCopyGen;
 
-        systemd.user.services.switchblade = lib.mkIf (isLinux && cfg.systemd.enable) {
-          Unit = {
-            Description = "Switchblade keyboard launcher";
-            PartOf = [ cfg.systemd.target ];
-            After = [ cfg.systemd.target ];
+            home.activation.switchbladeConfig =
+              hm.config.lib.dag.entryAfter (if isDarwin then [ "copyApps" ] else [ "writeBoundary" ])
+                ''
+                  if [ -z "''${DRY_RUN:-}" ]; then
+                    ${lib.optionalString cfg.passExtension.enable ''
+                      ${lib.escapeShellArg (lib.getExe passCopyGen)}
+                    ''}
+                    ${applySettingsScript}
+                  fi
+                '';
+
+            systemd.user.services.switchblade = lib.mkIf (isLinux && cfg.systemd.enable) {
+              Unit = {
+                Description = "Switchblade keyboard launcher";
+                PartOf = [ cfg.systemd.target ];
+                After = [ cfg.systemd.target ];
+              };
+              Service = {
+                ExecStart = "${switchbladeBin} --background";
+                Restart = "on-failure";
+                RestartSec = 2;
+              };
+              Install = {
+                WantedBy = [ cfg.systemd.target ];
+              };
+            };
           };
-          Service = {
-            ExecStart = "${switchbladeBin} --background";
-            Restart = "on-failure";
-            RestartSec = 2;
-          };
-          Install = {
-            WantedBy = [ cfg.systemd.target ];
+      }
+
+      (lib.optionalAttrs (options ? launchd) {
+        launchd.user.agents.switchblade = lib.mkIf (isDarwin && cfg.launchd.enable) {
+          serviceConfig = {
+            ProgramArguments = [
+              darwinExecutable
+              "--background"
+            ];
+            RunAtLoad = cfg.launchd.autoStart;
+            KeepAlive = true;
+            ProcessType = "Interactive";
+            StandardOutPath = "/tmp/switchblade.log";
+            StandardErrorPath = "/tmp/switchblade.err.log";
           };
         };
-      };
-
-    environment.loginItems.items = lib.mkIf (
-      isDarwin && cfg.startAtLogin && options ? environment.loginItems.items
-    ) (lib.mkAfter [ appPath ]);
-  };
+      })
+    ]
+  );
 }
