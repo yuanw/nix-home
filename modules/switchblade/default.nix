@@ -166,6 +166,19 @@ in
                   ${lib.escapeShellArg (lib.getExe passCopyGen)}
                 ''}
                 ${applySettingsScript}
+                ${lib.optionalString (isDarwin && cfg.startAtLogin) ''
+                  sb_status=$(${lib.escapeShellArg switchbladeBin} ctl status 2>/dev/null || true)
+                  sb_running=$(${lib.escapeShellArg (lib.getExe pkgs.jq)} -r '.data.running // false' <<<"$sb_status" 2>/dev/null || echo false)
+                  sb_version=$(${lib.escapeShellArg (lib.getExe pkgs.jq)} -r '.data.version // ""' <<<"$sb_status" 2>/dev/null || true)
+                  if [ "$sb_running" = "true" ] && [ "$sb_version" != ${lib.escapeShellArg cfg.package.version} ]; then
+                    ${lib.escapeShellArg switchbladeBin} ctl quit >/dev/null 2>&1 || true
+                    sleep 1
+                    sb_running=false
+                  fi
+                  if [ "$sb_running" != "true" ] && [ -d ${lib.escapeShellArg appPath} ]; then
+                    /usr/bin/open -g -a ${lib.escapeShellArg appPath} || true
+                  fi
+                ''}
               fi
             '';
 
