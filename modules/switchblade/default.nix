@@ -3,10 +3,13 @@
 # Installs the pinned Switchblade package (packages/switchblade), runs
 # `switchblade --background` as a launchd user agent on macOS (or a systemd
 # user service on Linux), applies declarative settings via
-# `switchblade ctl config set`, and optionally materializes a generated
-# `pass-copy` Tier 0 extension manifest as a regular file under
-# `~/.config/switchblade/extensions/pass-copy/switchblade.toml` (Switchblade
-# opens extension manifests with O_NOFOLLOW and refuses symlinks).
+# `switchblade ctl config set`, and optionally installs the `pass-copy`
+# schema=2 WebAssembly plugin (single top-level "Pass Copy" entry with a
+# searchable List view backed by a local 127.0.0.1 loopback helper).
+#
+# Extension files are materialized as regular files under
+# `~/.config/switchblade/extensions/pass-copy/` because Switchblade opens
+# extension manifests and `.wasm` modules with O_NOFOLLOW and refuses symlinks.
 {
   config,
   options,
@@ -40,27 +43,31 @@ let
     else
       toString value;
 
-  passCopyWrapper = pkgs.writeShellScript "switchblade-pass-copy" ''
-    set -euo pipefail
-    export PATH="$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
-    ${lib.optionalString (cfg.passExtension.passwordStoreDir != null) ''
-      export PASSWORD_STORE_DIR=${lib.escapeShellArg cfg.passExtension.passwordStoreDir}
-    ''}
-    exec ${lib.escapeShellArg (lib.getExe cfg.passExtension.passPackage)} -c "$1"
-  '';
+  passCopyPlugin = import ./pass-copy-wasm {
+    inherit lib pkgs;
+    helperPort = cfg.passExtension.helperPort;
+  };
 
-  passCopyGen = pkgs.writeShellScriptBin "switchblade-gen-pass-copy" ''
+  passHelper = pkgs.writeShellScriptBin "switchblade-pass-helper" ''
     set -euo pipefail
     exec ${lib.escapeShellArg (lib.getExe pkgs.python3)} \
-      ${lib.escapeShellArg ./gen-pass-copy.py} \
-      ${lib.escapeShellArg (toString passCopyWrapper)} \
-      "$0" \
-      ${
-        lib.escapeShellArg (
-          if cfg.passExtension.passwordStoreDir != null then cfg.passExtension.passwordStoreDir else ""
-        )
-      } \
-      "''${1:-}"
+      ${lib.escapeShellArg ./pass-helper.py} \
+      ${lib.escapeShellArg (toString cfg.passExtension.helperPort)} \
+      ${lib.escapeShellArg (lib.getExe cfg.passExtension.passPackage)} \
+      ${lib.escapeShellArg (
+        if cfg.passExtension.passwordStoreDir != null then cfg.passExtension.passwordStoreDir else ""
+      )}
+  '';
+
+  installPassPluginScript = ''
+    ext_dir="$HOME/.config/switchblade/extensions/pass-copy"
+    if [ -L "$ext_dir" ]; then rm -f "$ext_dir"; fi
+    mkdir -p "$ext_dir"
+    for f in switchblade.toml plugin.wasm; do
+      if [ -L "$ext_dir/$f" ]; then rm -f "$ext_dir/$f"; fi
+      install -m 0644 "${passCopyPlugin}/$f" "$ext_dir/$f.tmp.$$"
+      mv -f "$ext_dir/$f.tmp.$$" "$ext_dir/$f"
+    done
   '';
 
   applySettingsScript = lib.concatStringsSep "\n" (
@@ -87,8 +94,9 @@ in
 
     passExtension = {
       enable = lib.mkEnableOption ''
-        generated pass-copy Switchblade extension pack (scans ~/.password-store
-        and writes one root-searchable command per entry calling `pass -c`)
+        pass-copy Switchblade schema=2 WebAssembly plugin (single top-level
+        "Pass Copy" entry with a searchable list view backed by a local
+        127.0.0.1 helper running `pass -c`)
       '';
 
       passwordStoreDir = lib.mkOption {
@@ -104,7 +112,13 @@ in
         type = lib.types.package;
         default = pkgs.pass;
         defaultText = lib.literalExpression "pkgs.pass";
-        description = "GNU pass package invoked by the generated pass-copy commands.";
+        description = "GNU pass package invoked by the local pass helper.";
+      };
+
+      helperPort = lib.mkOption {
+        type = lib.types.port;
+        default = 18423;
+        description = "Loopback TCP port (127.0.0.1) used by the local pass helper.";
       };
     };
 
@@ -167,15 +181,13 @@ in
             home.packages = [
               cfg.package
             ]
-            ++ lib.optional cfg.passExtension.enable passCopyGen;
+            ++ lib.optional cfg.passExtension.enable passHelper;
 
             home.activation.switchbladeConfig =
               hm.config.lib.dag.entryAfter (if isDarwin then [ "copyApps" ] else [ "writeBoundary" ])
                 ''
                   if [ -z "''${DRY_RUN:-}" ]; then
-                    ${lib.optionalString cfg.passExtension.enable ''
-                      ${lib.escapeShellArg (lib.getExe passCopyGen)}
-                    ''}
+                    ${lib.optionalString cfg.passExtension.enable installPassPluginScript}
                     ${applySettingsScript}
                   fi
                 '';
@@ -195,6 +207,24 @@ in
                 WantedBy = [ cfg.systemd.target ];
               };
             };
+
+            systemd.user.services.switchblade-pass-helper =
+              lib.mkIf (isLinux && cfg.systemd.enable && cfg.passExtension.enable)
+                {
+                  Unit = {
+                    Description = "Switchblade pass-copy loopback helper";
+                    PartOf = [ cfg.systemd.target ];
+                    After = [ cfg.systemd.target ];
+                  };
+                  Service = {
+                    ExecStart = lib.getExe passHelper;
+                    Restart = "on-failure";
+                    RestartSec = 2;
+                  };
+                  Install = {
+                    WantedBy = [ cfg.systemd.target ];
+                  };
+                };
           };
       }
 
@@ -212,6 +242,20 @@ in
             StandardErrorPath = "/tmp/switchblade.err.log";
           };
         };
+
+        launchd.user.agents.switchblade-pass-helper =
+          lib.mkIf (isDarwin && cfg.launchd.enable && cfg.passExtension.enable)
+            {
+              serviceConfig = {
+                ProgramArguments = [
+                  (lib.getExe passHelper)
+                ];
+                RunAtLoad = true;
+                KeepAlive = true;
+                StandardOutPath = "/tmp/switchblade-pass-helper.log";
+                StandardErrorPath = "/tmp/switchblade-pass-helper.err.log";
+              };
+            };
       })
     ]
   );
