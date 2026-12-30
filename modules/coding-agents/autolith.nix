@@ -114,8 +114,9 @@ in
         }
       '';
       description = ''
-        Passed to programs.agent-bundle.mcpServers and rendered as
-        `~/.config/autolith/mcp.sexp` when non-empty.
+        MCP servers rendered only as `~/.config/autolith/mcp.sexp` (via
+        agent-bundle's autolith target). Not shared onto pi/cursor mcp.json —
+        those stay with programs.pi / linkCursorMcp.
       '';
     };
 
@@ -136,35 +137,51 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home-manager.users.${user} = {
-      home.packages = [ wrappedPackage ];
+    home-manager.users.${user} =
+      let
+        # Render Autolith MCP alone. Putting servers on programs.agent-bundle.mcpServers
+        # would also emit pi/cursor mcp.json (tools merge across modules) and
+        # conflict with programs.pi.linkCursorMcp / programs.pi.mcpServers.
+        autolithMcpBundle =
+          if cfg.mcpServers == { } then
+            null
+          else
+            inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
+              name = "autolith-mcp";
+              tools = [ "autolith" ];
+              mcpServers = cfg.mcpServers;
+            };
+      in
+      {
+        home.packages = [ wrappedPackage ];
 
-      xdg.configFile."autolith/init.lisp" = lib.mkIf (initText != "") {
-        text = initText;
-      };
+        xdg.configFile."autolith/init.lisp" = lib.mkIf (initText != "") {
+          text = initText;
+        };
 
-      # Skills land in ~/.config/autolith/skills; MCP as mcp.sexp via
-      # agent-bundle's autolith target. Pi/cursor modules contribute their
-      # own tools entries; prompts are shared when those modules also enable
-      # agent-bundle.
-      programs.agent-bundle = {
-        enable = true;
-        tools = [ "autolith" ];
-        mcpServers = cfg.mcpServers;
-        prompts = lib.mkDefault (
-          import ./prompts {
-            inherit lib;
-            agent-bundle = inputs.agent-bundle.lib;
-            inherit (inputs)
-              janestreet-skills
-              humanizer
-              i-have-adhd
-              emacs-skills
-              cursor-plugins
-              ;
-          }
-        );
+        home.file.".config/autolith/mcp.sexp" = lib.mkIf (autolithMcpBundle != null) {
+          source = "${autolithMcpBundle}/autolith/mcp.sexp";
+        };
+
+        # Skills only via agent-bundle. Pi/cursor keep owning their mcp.json
+        # (pi-flake); Autolith MCP is the home.file above.
+        programs.agent-bundle = {
+          enable = true;
+          tools = [ "autolith" ];
+          prompts = lib.mkDefault (
+            import ./prompts {
+              inherit lib;
+              agent-bundle = inputs.agent-bundle.lib;
+              inherit (inputs)
+                janestreet-skills
+                humanizer
+                i-have-adhd
+                emacs-skills
+                cursor-plugins
+                ;
+            }
+          );
+        };
       };
-    };
   };
 }
