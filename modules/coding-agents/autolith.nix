@@ -4,10 +4,12 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
   cfg = config.modules.autolith;
+  user = config.my.username;
 
   localModelInit = ''
     ;; Local DGX Spark / TensorFold OpenAI-compatible endpoint
@@ -100,6 +102,23 @@ in
       description = "Session environment variables for Autolith.";
     };
 
+    mcpServers = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
+      default = { };
+      example = lib.literalExpression ''
+        {
+          Amplitude = {
+            type = "http";
+            url = "https://mcp.amplitude.com/mcp";
+          };
+        }
+      '';
+      description = ''
+        Passed to programs.agent-bundle.mcpServers and rendered as
+        `~/.config/autolith/mcp.sexp` when non-empty.
+      '';
+    };
+
     initContent = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -117,11 +136,34 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home-manager.users.${config.my.username} = {
+    home-manager.users.${user} = {
       home.packages = [ wrappedPackage ];
 
       xdg.configFile."autolith/init.lisp" = lib.mkIf (initText != "") {
         text = initText;
+      };
+
+      # Skills land in ~/.config/autolith/skills; MCP as mcp.sexp via
+      # agent-bundle's autolith target. Pi/cursor modules contribute their
+      # own tools entries; prompts are shared when those modules also enable
+      # agent-bundle.
+      programs.agent-bundle = {
+        enable = true;
+        tools = [ "autolith" ];
+        mcpServers = cfg.mcpServers;
+        prompts = lib.mkDefault (
+          import ./prompts {
+            inherit lib;
+            agent-bundle = inputs.agent-bundle.lib;
+            inherit (inputs)
+              janestreet-skills
+              humanizer
+              i-have-adhd
+              emacs-skills
+              cursor-plugins
+              ;
+          }
+        );
       };
     };
   };

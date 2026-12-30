@@ -28,15 +28,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1795916485,
-        "narHash": "sha256-rcgeSJBDjLArzajv8VAnfzPgKQj7tPCjT7PwCQkqtP8=",
-        "owner": "yuanw",
+        "lastModified": 1798653563,
+        "narHash": "sha256-f6v7ZW55/7id67DTvZb7ccb4O/9DgFfpAFZ8FmSupl4=",
+        "owner": "yuanwang-wf",
         "repo": "agent-bundle",
-        "rev": "7ea46c46e9545048bdcc4e48757f4167c51a5264",
+        "rev": "a6398771fb2f4af564046bc9b8ee77fcb504f104",
         "type": "github"
       },
       "original": {
-        "owner": "yuanw",
+        "owner": "yuanwang-wf",
         "repo": "agent-bundle",
         "type": "github"
       }

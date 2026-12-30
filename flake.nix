@@ -55,10 +55,10 @@
 
     mics-skills.url = "github:Mic92/mics-skills";
 
-    # Own standalone repo: skills + MCP servers for pi and cursor, linked
-    # per-skill into .pi/agent/skills.
+    # Own standalone repo: skills + MCP servers for pi, cursor, antigravity,
+    # and autolith, linked per-skill into each tool's skills dir.
     agent-bundle = {
-      url = "github:yuanw/agent-bundle";
+      url = "github:yuanwang-wf/agent-bundle";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
