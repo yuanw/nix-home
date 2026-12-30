@@ -46,6 +46,8 @@ pkgs.runCommand "switchblade-plugin-pass-copy"
 
     clang \
       --target=wasm32 \
+      -ffreestanding \
+      -fno-builtin \
       -nostdlib \
       -O2 \
       -Wall -Wextra -Werror \
