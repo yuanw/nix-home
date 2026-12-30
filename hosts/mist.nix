@@ -257,8 +257,6 @@
       settings.summon_hotkey = "cmd+space";
     };
     wm = {
-      # OmniWM trial. Revert with yabai.enable = true and
-      # yabai.enableJankyborders = true (the two cannot both be on).
       omniwm = {
         enable = true;
         # Two-monitor Mac mini desk topology (LG left, BenQ right); UUIDs are
