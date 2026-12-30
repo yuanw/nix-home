@@ -246,10 +246,10 @@
     terminal = {
       enable = true;
     };
-    vicinae = {
+    switchblade = {
       enable = true;
       passExtension.enable = true;
-      settings.global_shortcuts.toggle = "cmd+space";
+      settings.summon_hotkey = "cmd+space";
     };
     wm = {
       # OmniWM trial. Revert with yabai.enable = true and
