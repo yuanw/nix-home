@@ -28,6 +28,12 @@ let
 
   initText = lib.concatStringsSep "\n" initParts;
 
+  # Literal MCP env/header values become AUTOLITH_MCP_<server>_<KEY> process
+  # vars; mcp.sexp references them via (TARGET :environment SOURCE).
+  mcpProcessEnv = inputs.agent-bundle.lib.autolithProcessEnvironment (
+    inputs.agent-bundle.lib.normalizeServers cfg.mcpServers
+  );
+
   envVars =
     lib.optionalAttrs cfg.localModel {
       DGX_SPARK_API_KEY = "not-needed";
@@ -38,7 +44,8 @@ let
     // lib.optionalAttrs (cfg.defaultModel != null) {
       AUTOLITH_MODEL = cfg.defaultModel;
     }
-    // cfg.environment;
+    // cfg.environment
+    // mcpProcessEnv;
 
   wrappedPackage =
     if envVars == { } then
