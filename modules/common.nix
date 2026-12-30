@@ -128,6 +128,7 @@
           # };
 
         })
+        inputs.blood-nix.overlays.default
         (import ../packages)
       ];
 

@@ -9,6 +9,33 @@ let
     srt2txt = ./srt2txt.awk;
   };
 
+  # Blood C toolchain:
+  # - Linux: clang linking with LLD by default (GNU ld fails on Blood binaries).
+  # - Darwin: clang + bintools wired to apple-sdk_15 (Blood/Switchblade target
+  #   macOS 15, while nixpkgs' default SDK is 14.4).
+  bloodStdenv =
+    if prev.clangStdenv.hostPlatform.isLinux then
+      prev.overrideCC prev.clangStdenv (
+        prev.clangStdenv.cc.override {
+          inherit (prev.llvmPackages) bintools;
+        }
+      )
+    else if prev.clangStdenv.hostPlatform.isDarwin then
+      prev.overrideCC prev.clangStdenv (
+        prev.clangStdenv.cc.override {
+          apple-sdk = prev.apple-sdk_15;
+          bintools = prev.clangStdenv.cc.bintools.override {
+            apple-sdk = prev.apple-sdk_15;
+          };
+        }
+      )
+    else
+      prev.clangStdenv;
+
+  buildBloodPackage = prev.buildBloodPackage.override {
+    clangStdenv = bloodStdenv;
+  };
+
 in
 {
   installApplication =
@@ -161,9 +188,12 @@ in
   blood = prev.callPackage ./blood/package.nix { };
   tree-sitter-blood = prev.callPackage ./tree-sitter-blood.nix { };
 
-  # Switchblade native keyboard launcher (prebuilt release archives; macOS
-  # notarized app bundle untouched). Pinned in packages/switchblade/sources.json.
-  switchblade = prev.callPackage ./switchblade/package.nix { };
+  inherit bloodStdenv buildBloodPackage;
+
+  # Switchblade native keyboard launcher built from source via blood-nix.
+  switchblade = prev.callPackage ./switchblade/package.nix {
+    inherit bloodStdenv buildBloodPackage;
+  };
 
   # 1.2026.10's test suite fails 6 vega SVG comparisons (stdlib azure/osa2
   # diagrams) on this nixpkgs pin; the failure is in upstream's own rendering
