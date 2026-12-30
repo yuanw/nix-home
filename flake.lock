@@ -66,6 +66,26 @@
         "type": "github"
       }
     },
+    "blood-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798490942,
+        "narHash": "sha256-a7icf1pAnFuANuhRRPE9kCBW4uZ6wlInkS/Px3CdXcU=",
+        "owner": "grisetio",
+        "repo": "blood-nix",
+        "rev": "b4b672b9362f8decec30203eb5aaf5cc40149a58",
+        "type": "github"
+      },
+      "original": {
+        "owner": "grisetio",
+        "repo": "blood-nix",
+        "type": "github"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": [
@@ -1872,6 +1892,7 @@
         "agenix": "agenix",
         "agent-bundle": "agent-bundle",
         "betterfox": "betterfox",
+        "blood-nix": "blood-nix",
         "catppuccin": "catppuccin",
         "clan-core": "clan-core",
         "cursor-plugins": "cursor-plugins",

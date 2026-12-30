@@ -27,6 +27,7 @@
   nixpkgs,
   system,
   fixesOverlay ? null,
+  bloodOverlay ? null,
   extraOverlays ? [ ],
 }:
 import nixpkgs {
@@ -39,6 +40,7 @@ import nixpkgs {
       "aarch64-linux"
       "x86_64-linux"
     ]) [ fixesOverlay ])
+    ++ nixpkgs.lib.optional (bloodOverlay != null) bloodOverlay
     ++ [ (import ../packages) ]
     ++ extraOverlays;
 }

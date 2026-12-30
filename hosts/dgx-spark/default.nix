@@ -31,6 +31,7 @@
     inputs.nixified-ai.overlays.models
     inputs.nixified-ai.overlays.fetchers
     # Package overrides (comfyui)
+    inputs.blood-nix.overlays.default
     (import ../../packages)
   ];
 }

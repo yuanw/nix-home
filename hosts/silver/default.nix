@@ -16,5 +16,8 @@
   # The repo's own packages, notably pcp (re-added here because upstream nixpkgs
   # removed it). Without this, services.pcp resolves pkgs.pcp and throws
   # "'pcp' has been removed".
-  nixpkgs.overlays = [ (import ../../packages) ];
+  nixpkgs.overlays = [
+    inputs.blood-nix.overlays.default
+    (import ../../packages)
+  ];
 }

@@ -19,6 +19,11 @@
 
     direnv-instant.url = "github:Mic92/direnv-instant";
 
+    blood-nix = {
+      url = "github:grisetio/blood-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Faster nix-collect-garbage / nix-store --optimise; its darwin module
     # replaces the hand-rolled launchd GC daemons (modules/macintosh.nix).
     #
@@ -298,6 +303,7 @@
             # read -- see the note in lib/mk-pkgs.nix.
             nixpkgs = inputs.nixpkgs;
             fixesOverlay = inputs.dgx-spark.overlays.fixes;
+            bloodOverlay = inputs.blood-nix.overlays.default;
             inherit system;
           };
           # haskellProjects.default = {
@@ -325,6 +331,7 @@
             ladybird-bin = pkgs.ladybird-bin;
             # Blood compiler toolchain (packages/blood/sources.json).
             blood = pkgs.blood;
+            switchblade = pkgs.switchblade;
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
               prompts = agentPrompts;
