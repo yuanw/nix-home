@@ -12,6 +12,7 @@
       ./browsers/tor.nix
       ./catppuccin.nix
       ./coding-agents/antigravity-cli.nix
+      ./coding-agents/autolith.nix
       ./coding-agents/cursor
       ./coding-agents/hermes-agent.nix
       ./coding-agents/hunk.nix

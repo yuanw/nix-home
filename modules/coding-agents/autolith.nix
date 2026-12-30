@@ -1,0 +1,103 @@
+# Autolith — self-modifying Common Lisp AI agent
+# (https://github.com/lambda-symbolics/autolith).
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.modules.autolith;
+
+  localModelInit = ''
+    ;; Local DGX Spark / TensorFold OpenAI-compatible endpoint
+    ;; (matches modules/coding-agents/pi/providers/dgx-spark.nix).
+    (register-openai-compatible-provider
+     :name "dgx-spark"
+     :endpoint "http://dgx-spark.local:8888/v1/chat/completions"
+     :models-endpoint "http://dgx-spark.local:8888/v1/models"
+     :models '("Inkling-2-Mini-Abliterated" "Inkling-2-Mini")
+     :api-key-environment-variable "DGX_SPARK_API_KEY")
+  '';
+
+  initParts =
+    lib.optional cfg.localModel localModelInit
+    ++ lib.optional (cfg.defaultModel != null) ''
+      (model ${builtins.toJSON cfg.defaultModel})
+    ''
+    ++ lib.optional (cfg.initContent != "") cfg.initContent;
+
+  initText = lib.concatStringsSep "\n" initParts;
+in
+{
+  options.modules.autolith = {
+    enable = lib.mkEnableOption "autolith";
+
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.llm-agents.autolith;
+      description = "Which Autolith package to install.";
+    };
+
+    localModel = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Register the local DGX Spark / TensorFold OpenAI-compatible endpoint
+        (`dgx-spark`) in $XDG_CONFIG_HOME/autolith/init.lisp.
+      '';
+    };
+
+    defaultModel = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "dgx-spark/Inkling-2-Mini-Abliterated";
+      description = ''
+        Default model to select at startup via `(model ...)` in init.lisp.
+      '';
+    };
+
+    environment = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          AUTOLITH_CLASSIFIER_MODEL = "dgx-spark/Inkling-2-Mini-Abliterated";
+          AUTOLITH_ANNEALING_MODEL = "dgx-spark/Inkling-2-Mini-Abliterated";
+        }
+      '';
+      description = "Session environment variables for Autolith.";
+    };
+
+    initContent = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      example = lib.literalExpression ''
+        '''
+          (settings :classifier-model "dgx-spark/Inkling-2-Mini-Abliterated")
+        '''
+      '';
+      description = ''
+        Extra Lisp forms appended to $XDG_CONFIG_HOME/autolith/init.lisp.
+        When localModel is false, defaultModel is null, and initContent is
+        empty, init.lisp is left unmanaged.
+      '';
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    home-manager.users.${config.my.username} = {
+      home.packages = [ cfg.package ];
+
+      home.sessionVariables =
+        lib.optionalAttrs cfg.localModel {
+          DGX_SPARK_API_KEY = lib.mkDefault "not-needed";
+        }
+        // cfg.environment;
+
+      xdg.configFile."autolith/init.lisp" = lib.mkIf (initText != "") {
+        text = initText;
+      };
+    };
+  };
+}

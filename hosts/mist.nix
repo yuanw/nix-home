@@ -222,6 +222,10 @@
     antigravity-cli = {
       enable = true;
     };
+    autolith = {
+      enable = true;
+      defaultModel = "dgx-spark/Inkling-2-Mini-Abliterated";
+    };
     meridian = {
       enable = true;
     };
