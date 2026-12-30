@@ -224,7 +224,8 @@
     };
     autolith = {
       enable = true;
-      defaultModel = "dgx-spark/Inkling-2-Mini-Abliterated";
+      defaultProvider = "dgx-spark";
+      defaultModel = "Inkling-2-Mini-Abliterated";
     };
     meridian = {
       enable = true;

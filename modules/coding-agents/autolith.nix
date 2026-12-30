@@ -16,16 +16,13 @@ let
      :name "dgx-spark"
      :endpoint "http://dgx-spark.local:8888/v1/chat/completions"
      :models-endpoint "http://dgx-spark.local:8888/v1/models"
-     :models '("Inkling-2-Mini-Abliterated" "Inkling-2-Mini")
+     :models '((:name "Inkling-2-Mini-Abliterated" :context-window 262144)
+               (:name "Inkling-2-Mini" :context-window 262144))
      :api-key-environment-variable "DGX_SPARK_API_KEY")
   '';
 
   initParts =
-    lib.optional cfg.localModel localModelInit
-    ++ lib.optional (cfg.defaultModel != null) ''
-      (model ${builtins.toJSON cfg.defaultModel})
-    ''
-    ++ lib.optional (cfg.initContent != "") cfg.initContent;
+    lib.optional cfg.localModel localModelInit ++ lib.optional (cfg.initContent != "") cfg.initContent;
 
   initText = lib.concatStringsSep "\n" initParts;
 in
@@ -48,13 +45,18 @@ in
       '';
     };
 
+    defaultProvider = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "dgx-spark";
+      description = "Default provider passed via AUTOLITH_MODEL_PROVIDER.";
+    };
+
     defaultModel = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "dgx-spark/Inkling-2-Mini-Abliterated";
-      description = ''
-        Default model to select at startup via `(model ...)` in init.lisp.
-      '';
+      example = "Inkling-2-Mini-Abliterated";
+      description = "Default model passed via AUTOLITH_MODEL.";
     };
 
     environment = lib.mkOption {
@@ -74,13 +76,13 @@ in
       default = "";
       example = lib.literalExpression ''
         '''
-          (settings :classifier-model "dgx-spark/Inkling-2-Mini-Abliterated")
+          (setf *default-model* "Inkling-2-Mini-Abliterated")
         '''
       '';
       description = ''
         Extra Lisp forms appended to $XDG_CONFIG_HOME/autolith/init.lisp.
-        When localModel is false, defaultModel is null, and initContent is
-        empty, init.lisp is left unmanaged.
+        When localModel is false and initContent is empty, init.lisp is left
+        unmanaged.
       '';
     };
   };
@@ -92,6 +94,12 @@ in
       home.sessionVariables =
         lib.optionalAttrs cfg.localModel {
           DGX_SPARK_API_KEY = lib.mkDefault "not-needed";
+        }
+        // lib.optionalAttrs (cfg.defaultProvider != null) {
+          AUTOLITH_MODEL_PROVIDER = lib.mkDefault cfg.defaultProvider;
+        }
+        // lib.optionalAttrs (cfg.defaultModel != null) {
+          AUTOLITH_MODEL = lib.mkDefault cfg.defaultModel;
         }
         // cfg.environment;
 
