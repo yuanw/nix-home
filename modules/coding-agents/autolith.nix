@@ -25,6 +25,35 @@ let
     lib.optional cfg.localModel localModelInit ++ lib.optional (cfg.initContent != "") cfg.initContent;
 
   initText = lib.concatStringsSep "\n" initParts;
+
+  envVars =
+    lib.optionalAttrs cfg.localModel {
+      DGX_SPARK_API_KEY = "not-needed";
+    }
+    // lib.optionalAttrs (cfg.defaultProvider != null) {
+      AUTOLITH_MODEL_PROVIDER = cfg.defaultProvider;
+    }
+    // lib.optionalAttrs (cfg.defaultModel != null) {
+      AUTOLITH_MODEL = cfg.defaultModel;
+    }
+    // cfg.environment;
+
+  wrappedPackage =
+    if envVars == { } then
+      cfg.package
+    else
+      pkgs.symlinkJoin {
+        name = "${cfg.package.name or "autolith"}-wrapped";
+        paths = [ cfg.package ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          rm "$out/bin/autolith"
+          makeWrapper "${cfg.package}/bin/autolith" "$out/bin/autolith" \
+            ${lib.concatStringsSep " \\\n          " (
+              lib.mapAttrsToList (k: v: "--set-default ${lib.escapeShellArg k} ${lib.escapeShellArg v}") envVars
+            )}
+        '';
+      };
 in
 {
   options.modules.autolith = {
@@ -89,19 +118,7 @@ in
 
   config = lib.mkIf cfg.enable {
     home-manager.users.${config.my.username} = {
-      home.packages = [ cfg.package ];
-
-      home.sessionVariables =
-        lib.optionalAttrs cfg.localModel {
-          DGX_SPARK_API_KEY = lib.mkDefault "not-needed";
-        }
-        // lib.optionalAttrs (cfg.defaultProvider != null) {
-          AUTOLITH_MODEL_PROVIDER = lib.mkDefault cfg.defaultProvider;
-        }
-        // lib.optionalAttrs (cfg.defaultModel != null) {
-          AUTOLITH_MODEL = lib.mkDefault cfg.defaultModel;
-        }
-        // cfg.environment;
+      home.packages = [ wrappedPackage ];
 
       xdg.configFile."autolith/init.lisp" = lib.mkIf (initText != "") {
         text = initText;
