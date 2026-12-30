@@ -28,11 +28,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798653563,
-        "narHash": "sha256-f6v7ZW55/7id67DTvZb7ccb4O/9DgFfpAFZ8FmSupl4=",
+        "lastModified": 1798658284,
+        "narHash": "sha256-zDqCwrKrCWlf+boI/P64IcZMqS+14Hd6IH5kidni9Xc=",
         "owner": "yuanwang-wf",
         "repo": "agent-bundle",
-        "rev": "a6398771fb2f4af564046bc9b8ee77fcb504f104",
+        "rev": "cd3c9180d41b236ac7a63252de347b36dbf79aa4",
         "type": "github"
       },
       "original": {
