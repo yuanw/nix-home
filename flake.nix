@@ -205,8 +205,9 @@
     # so darwin runs the launchd agent in modules/coding-agents/meridian-darwin.nix.
     meridian.url = "github:rynfar/meridian";
     neru = {
-      url = "github:y3owk1n/neru";
+      url = "git+file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.blood-nix.follows = "blood-nix";
     };
 
     preservation = {

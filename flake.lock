@@ -1185,22 +1185,25 @@
     },
     "neru": {
       "inputs": {
+        "blood-nix": [
+          "blood-nix"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1798077879,
-        "narHash": "sha256-4spUaI6f6vo435heR1oAzIxLRdWEyxe9t83lrbzN8D8=",
-        "owner": "y3owk1n",
-        "repo": "neru",
-        "rev": "05384af8fb003ad09f6ca95d368daf090b144fef",
-        "type": "github"
+        "lastModified": 1798737896,
+        "narHash": "sha256-IiqK1egdT7Cn4yGLsl6/o64bdHeX7qmdcXcEv7UPJOg=",
+        "ref": "refs/heads/main",
+        "rev": "17db3e4add3da7e99174215ba8e668adb59e54e5",
+        "revCount": 2,
+        "type": "git",
+        "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood"
       },
       "original": {
-        "owner": "y3owk1n",
-        "repo": "neru",
-        "type": "github"
+        "type": "git",
+        "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood"
       }
     },
     "nix-casks": {
