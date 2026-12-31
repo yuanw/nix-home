@@ -35,6 +35,7 @@
       "tensorfold-zig.service"
       "inkling2-mini-tf.service"
       "inkling2-mini-abliterated-tf.service"
+      "nemochonk-engine.service"
     ];
     serviceConfig = {
       Type = "oneshot";
@@ -203,6 +204,18 @@
     openFirewall = true;
     environmentFile = config.age.secrets.hf-token.path;
     abliterated.enable = true;
+  };
+
+  # ─── NemoChonk-Nano-95B Heretic (MiaAI-Lab/NemoChonk-Engine) ───────
+  # Bare-metal C++17/CUDA 13 engine (packages/nemochonk-engine) serving
+  # synthetic0x/NemoChonk-Nano-95B-A7B-Heretic (abliterated MXFP4/MXFP8 MoE,
+  # 512K context, 8 slots, MTP=3 + PCA-256 sidecar, Pixtral vision) on :8888.
+  # Mutually conflicts with inkling2-mini-{,abliterated-}tf and tensorfold-zig:
+  #   sudo systemctl start nemochonk-engine   # stops Inkling, starts engine + HTTP
+  services.nemochonk = {
+    enable = true;
+    openFirewall = true;
+    environmentFile = config.age.secrets.hf-token.path;
   };
 
   # (the tensorfold-zig state dir rules live in

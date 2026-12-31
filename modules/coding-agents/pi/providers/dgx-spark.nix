@@ -1,14 +1,38 @@
-# DGX Spark / TensorFold OpenAI-compatible endpoint, declared as a
-# programs.pi.providers entry (freeform fields reach models.json untouched).
-# Serves Inkling 2 Mini (modules/inkling2.nix; the retired Qwen3.8-Flash-Next
-# entry was removed with its service). The engine reads reasoning effort from
-# chat_template_kwargs.reasoning_effort, so thinkingFormat is "chat-template"
-# with that key bound to pi's mapped effort, not "qwen-chat-template".
+# DGX Spark OpenAI-compatible endpoint (TensorFold / NemoChonk-Engine),
+# declared as a programs.pi.providers entry (freeform fields reach models.json
+# untouched). Serves whichever resident unit is active on :8888:
+#   - NemoChonk-Nano-Heretic (modules/nemochonk.nix)
+#   - Inkling-2-Mini{,-Abliterated} (modules/inkling2.nix)
+# Both engines read reasoning effort from chat_template_kwargs.reasoning_effort,
+# so thinkingFormat is "chat-template" with that key bound to pi's mapped effort.
 {
   api = "openai-completions";
   apiKey = "not-needed";
   baseUrl = "http://dgx-spark.local:8888/v1";
   models = [
+    {
+      _launch = true;
+      contextWindow = 524288;
+      # Must match services.nemochonk.servedName.
+      id = "NemoChonk-Nano-Heretic";
+      input = [
+        "text"
+        "image"
+      ];
+      maxTokens = 32768;
+      name = "NemoChonk Nano 95B Heretic (DGX Spark, NemoChonk-Engine)";
+      reasoning = true;
+      # Native Tekken v15 effort levels are low/high/max, plus "none" for direct answers.
+      thinkingLevelMap = {
+        off = "none";
+        minimal = "low";
+        low = "low";
+        medium = "high";
+        high = "high";
+        xhigh = "max";
+        max = "max";
+      };
+    }
     {
       _launch = true;
       contextWindow = 262144;

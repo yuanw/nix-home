@@ -5,6 +5,7 @@
     inputs.dgx-spark.nixosModules.dgx-spark
     ../../modules/cockpit.nix
     ../../modules/inkling2.nix
+    ../../modules/nemochonk.nix
     ../../modules/tensorfold-zig.nix
     ../../modules/vllm.nix
     ../../modules/vllm-models.nix

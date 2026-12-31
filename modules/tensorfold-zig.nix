@@ -241,6 +241,11 @@ in
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       wantedBy = optional cfg.autoStart "multi-user.target";
+      conflicts = [
+        "inkling2-mini-tf.service"
+        "inkling2-mini-abliterated-tf.service"
+        "nemochonk-engine.service"
+      ];
 
       path = [
         pkgs.coreutils
