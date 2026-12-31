@@ -528,6 +528,7 @@ in
           ;
         conflicts = [
           "tensorfold-zig.service"
+          "nemochonk-engine.service"
         ]
         ++ optional cfg.abliterated.enable "inkling2-mini-abliterated-tf.service";
       };
@@ -548,6 +549,7 @@ in
         conflicts = [
           "tensorfold-zig.service"
           "inkling2-mini-tf.service"
+          "nemochonk-engine.service"
         ];
       };
     };

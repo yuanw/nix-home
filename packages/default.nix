@@ -136,6 +136,10 @@ in
   # Spark's 128 GiB; served by modules/inkling2.nix.
   tensorfold-inkling2 = prev.callPackage ./tensorfold-inkling2 { };
 
+  # NemoChonk-Nano-95B bare-metal CUDA 13 engine (MiaAI-Lab/NemoChonk-Engine),
+  # one rank on the Spark's 128 GiB; served by modules/nemochonk.nix.
+  nemochonk-engine = prev.callPackage ./nemochonk-engine { };
+
   ffmpeg-full = prev.ffmpeg-full.override { withWhisper = false; };
 
   cockpit-gpu = prev.callPackage ./cockpit-gpu.nix { };
