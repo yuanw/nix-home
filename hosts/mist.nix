@@ -227,6 +227,9 @@
       defaultProvider = "dgx-spark";
       defaultModel = "Inkling-2-Mini-Abliterated";
     };
+    geb = {
+      enable = true;
+    };
     meridian = {
       enable = true;
     };

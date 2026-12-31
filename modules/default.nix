@@ -14,6 +14,7 @@
       ./coding-agents/antigravity-cli.nix
       ./coding-agents/autolith.nix
       ./coding-agents/cursor
+      ./coding-agents/geb.nix
       ./coding-agents/hermes-agent.nix
       ./coding-agents/hunk.nix
       ./coding-agents/mics-skills.nix
