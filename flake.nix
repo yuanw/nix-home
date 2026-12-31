@@ -209,6 +209,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.blood-nix.follows = "blood-nix";
     };
+    # geb — typed effectful Strange Loop agent (Lean 4 kernel + Blood runtime + geb-org.el).
+    # Deliberately NOT `inputs.nixpkgs.follows`: `lean-flakes` pins Lean 4.36.0 on its own nixpkgs rev.
+    geb = {
+      url = "git+file:///Users/yuan/workspaces/git.yuanw.me/yuan/geb";
+      inputs.blood-nix.follows = "blood-nix";
+      inputs.flake-parts.follows = "flake-parts";
+    };
 
     preservation = {
       url = "github:nix-community/preservation";
@@ -332,6 +339,7 @@
             ladybird-bin = pkgs.ladybird-bin;
             # Blood compiler toolchain (packages/blood/sources.json).
             blood = pkgs.blood;
+            geb = inputs.geb.packages.${system}.geb;
             switchblade = pkgs.switchblade;
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
               name = "agent-prompts";
