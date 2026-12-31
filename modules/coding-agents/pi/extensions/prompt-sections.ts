@@ -12,7 +12,8 @@
  * until asked for. `/prompts` lists, `/prompts <name>` toggles, and the
  * choice is recorded in the session so /fork and /resume keep it.
  *
- * Dir: $PI_PROMPT_SECTIONS_DIR, else $PI_CODING_AGENT_DIR/prompts.
+ * Dir: $PI_PROMPT_SECTIONS_DIR, else $PI_CODING_AGENT_DIR/prompt-sections. Not
+ * prompts/: Pi reads that as slash-command templates.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -73,7 +74,7 @@ export function resolveStates(
 export default function promptSections(pi: ExtensionAPI) {
   const dir =
     process.env.PI_PROMPT_SECTIONS_DIR ||
-    join(process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent"), "prompts");
+    join(process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent"), "prompt-sections");
 
   let sections: Section[] = [];
   let states: Record<string, boolean> = {};

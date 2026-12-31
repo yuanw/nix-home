@@ -169,7 +169,7 @@ in
       description = ''
         Markdown prompts the prompt-sections extension injects as named
         system-prompt sections. Each entry is written to
-        `${agentConfigDir}/prompts/<name>.md`, and the filename becomes the
+        `${agentConfigDir}/prompt-sections/<name>.md`, and the filename becomes the
         section tag. A plain file is injected from session start; a file with
         frontmatter `on: false` ships switched off and `/prompts <name>`
         turns it on for the session.
@@ -264,7 +264,7 @@ in
               hm.config.lib.file.mkOutOfStoreSymlink "${config.my.nixHomeDirectory}/modules/coding-agents/pi/permission-gate-rules.ts";
           }
           // lib.mapAttrs' (
-            name: source: lib.nameValuePair "${agentConfigDir}/prompts/${name}.md" { inherit source; }
+            name: source: lib.nameValuePair "${agentConfigDir}/prompt-sections/${name}.md" { inherit source; }
           ) cfg.promptSections;
       };
   };
