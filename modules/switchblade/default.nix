@@ -7,7 +7,8 @@
 # schema=2 WebAssembly plugin (single top-level "Pass Copy" entry with a
 # searchable List view backed by a local 127.0.0.1 loopback helper).
 #
-# Extension files are materialized as regular files under
+# The pass-copy guest is built with Blood (blood-nix `blood_0_0_26`) from
+# `pass-copy-wasm/`; extension files are materialized as regular files under
 # `~/.config/switchblade/extensions/pass-copy/` because Switchblade opens
 # extension manifests and `.wasm` modules with O_NOFOLLOW and refuses symlinks.
 {

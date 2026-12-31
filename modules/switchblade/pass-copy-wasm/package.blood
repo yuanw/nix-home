@@ -1,0 +1,6 @@
+/// GNU pass browser plugin for Switchblade (schema=2 WebAssembly guest).
+Package {
+    name: "pass_copy"
+    caps: []
+    deps: [Dep { name: "plugin" }]
+}

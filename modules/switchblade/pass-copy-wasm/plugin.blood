@@ -1,0 +1,204 @@
+/// Switchblade schema=2 pass-copy plugin.
+///
+/// Shows a host-filtered list of GNU pass entries from the local 127.0.0.1
+/// helper, then POSTs the selected entry so the helper can run `pass -c`.
+namespace pass_copy
+
+/// Substituted at build time by `default.nix` (no trailing slash).
+priv const HELPER_URL: str = "@helperUrl@"
+
+priv const PASS_HEADER_NAME: str = "X-Switchblade-Pass"
+priv const PASS_HEADER_VALUE: str = "1"
+
+pub struct State {
+    pub entries: Vec<str> = []
+    pub entries_req: Option<plugin.ReqId> = .None
+    pub copy_req: Option<plugin.ReqId> = .None
+    pub loading: bool = false
+    pub error: str = ""
+}
+
+priv fn helper_headers() -> Vec<(str, str)> {
+    [(PASS_HEADER_NAME, PASS_HEADER_VALUE)]
+}
+
+priv fn body_text(body: [u8]) -> str {
+    std.text.trim(std.text.from_utf8_lossy(body))
+}
+
+priv fn parse_entries(body: [u8]) -> Vec<str> {
+    let out: Vec<str> = []
+    for line in body_text(body).lines() {
+        let name = std.text.trim(line)
+        if !name.is_empty() {
+            out.push(name)
+        }
+    }
+    out
+}
+
+priv fn start_load_entries(mut s: State) needs { plugin.Http } {
+    if s.entries_req is .Some(previous) {
+        plugin.Http.cancel(previous)
+        s.entries_req = .None
+    }
+    s.loading = true
+    s.error = ""
+    match try plugin.Http.get("$HELPER_URL/entries", headers: helper_headers()) {
+        .Ok(req_id) => s.entries_req = .Some(req_id),
+        .Err(err) => {
+            s.loading = false
+            s.error = err.message("Could not reach local pass helper ($HELPER_URL)")
+        }
+    }
+}
+
+priv fn start_copy(mut s: State, entry: str) needs { plugin.Http, plugin.Notify } {
+    if s.copy_req is .Some(previous) {
+        plugin.Http.cancel(previous)
+        s.copy_req = .None
+    }
+    s.loading = true
+    match try plugin.Http.send(plugin.HttpRequest {
+        method: "POST",
+        url: "$HELPER_URL/copy",
+        headers: [
+            plugin.Header { name: PASS_HEADER_NAME, value: PASS_HEADER_VALUE },
+        ],
+        body: std.bytes.of_str(entry),
+        timeout_ms: 60_000,
+    }) {
+        .Ok(req_id) => s.copy_req = .Some(req_id),
+        .Err(err) => {
+            s.loading = false
+            plugin.Notify.toast(err.message("Could not reach pass helper"))
+        }
+    }
+}
+
+priv fn handle_entries_done(mut s: State, result: Result<plugin.HttpResponse, plugin.Error>) {
+    s.loading = false
+    match result {
+        .Ok(response) => {
+            if response.status != 200 {
+                let detail = body_text(response.body)
+                s.error = if detail.is_empty() {
+                    "pass helper returned an error"
+                } else {
+                    detail
+                }
+            } else {
+                s.entries = parse_entries(response.body)
+                s.error = ""
+            }
+        }
+        .Err(err) => {
+            s.error = err.message("Failed to connect to pass helper ($HELPER_URL)")
+        }
+    }
+}
+
+priv fn handle_copy_done(mut s: State, result: Result<plugin.HttpResponse, plugin.Error>)
+    needs { plugin.Notify, plugin.Shell }
+{
+    s.loading = false
+    match result {
+        .Ok(response) => {
+            let detail = body_text(response.body)
+            if response.status != 200 {
+                plugin.Notify.toast(if detail.is_empty() { "pass -c failed" } else { detail })
+            } else {
+                plugin.Notify.toast(if detail.is_empty() {
+                    "Copied password to clipboard"
+                } else {
+                    detail
+                })
+                plugin.Shell.close()
+            }
+        }
+        .Err(err) => plugin.Notify.toast(err.message("Failed to copy password")),
+    }
+}
+
+priv fn entry_actions() -> Vec<plugin.Action> {
+    [
+        plugin.action("copy", "Copy Password (pass -c)", icon: "doc.on.clipboard"),
+        plugin.action("copy-name", "Copy Entry Name",
+            icon: "doc.on.doc",
+            shortcut: "cmd+shift+c"),
+        plugin.action("reload", "Reload Entries",
+            icon: "arrow.clockwise",
+            shortcut: "cmd+r"),
+    ]
+}
+
+pub fn on(mut s: State, ev: plugin.Event)
+    needs { plugin.Http, plugin.Clipboard, plugin.Notify, plugin.Shell }
+{
+    match ev {
+        .Launch { .. } => start_load_entries(mut s),
+        .HttpDone { id, result } => {
+            if s.entries_req == .Some(id) {
+                s.entries_req = .None
+                handle_entries_done(mut s, result)
+            } else if s.copy_req == .Some(id) {
+                s.copy_req = .None
+                handle_copy_done(mut s, result)
+            }
+        }
+        .Action { id, item_id } => {
+            if id == "copy" && !item_id.is_empty() {
+                start_copy(mut s, item_id)
+            } else if id == "copy-name" && !item_id.is_empty() {
+                match try plugin.Clipboard.copy(item_id) {
+                    .Ok(_) => {
+                        plugin.Notify.toast("Copied entry name")
+                        plugin.Shell.close()
+                    }
+                    .Err(err) => plugin.Notify.toast(err.message("Failed to copy entry name")),
+                }
+            } else if id == "reload" {
+                start_load_entries(mut s)
+            }
+        }
+        .Refresh { .. } => start_load_entries(mut s),
+        _ => (),
+    }
+}
+
+pub fn draw(s: State) -> plugin.View {
+    let items: Vec<plugin.ListItem> = Vec.with_capacity<plugin.ListItem>(s.entries.len())
+    for entry in s.entries {
+        items.push(plugin.item(entry, entry,
+            icon: "key.fill",
+            tint: "amber",
+            actions: entry_actions()))
+    }
+
+    let empty_title = if s.error.is_empty() {
+        "No pass entries found"
+    } else {
+        "Unable to load pass entries"
+    }
+    let empty_message = if s.error.is_empty() {
+        "Press Cmd+R to reload"
+    } else {
+        s.error.clone()
+    }
+
+    plugin.list(
+        placeholder: "Search pass entries...",
+        filter: .Host,
+        loading: s.loading,
+        error: s.error.clone(),
+        items: items,
+        empty: .Some(plugin.empty(empty_title,
+            icon: "key.fill",
+            message: empty_message)),
+        actions: [
+            plugin.action("reload", "Reload Entries",
+                icon: "arrow.clockwise",
+                shortcut: "cmd+r"),
+        ],
+    )
+}
