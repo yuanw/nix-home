@@ -1193,11 +1193,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798737896,
-        "narHash": "sha256-IiqK1egdT7Cn4yGLsl6/o64bdHeX7qmdcXcEv7UPJOg=",
+        "lastModified": 1798745606,
+        "narHash": "sha256-87QVT8kVYwYuRJ+SAr6GaTkHXnw35i/WXh0d11cNWO8=",
         "ref": "refs/heads/main",
-        "rev": "17db3e4add3da7e99174215ba8e668adb59e54e5",
-        "revCount": 2,
+        "rev": "806202230d25ba77ba42fb76e4f4c42e4e655d8f",
+        "revCount": 3,
         "type": "git",
         "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood"
       },

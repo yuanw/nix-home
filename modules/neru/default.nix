@@ -9,6 +9,7 @@ with lib;
 let
   cfg = config.modules.neru;
   pkg = inputs'.neru.packages.default;
+  configFile = "${config.my.homeDirectory}/.config/neru/config.toml";
   # Where the signed bundle lives. nix-darwin mirrors /Applications from
   # environment.systemPackages into this directory. Re-signing here keeps the
   # Accessibility grant bound to our self-signed certificate across rebuilds.
@@ -21,7 +22,7 @@ let
 in
 {
   options.modules.neru = {
-    enable = mkEnableOption "neru (neru-blood Recursive Grid)";
+    enable = mkEnableOption "neru (neru-blood Recursive Grid & Scroll)";
 
     signingIdentity = mkOption {
       type = types.str;
@@ -65,6 +66,8 @@ in
         ProgramArguments = [
           executable
           "launch"
+          "--config"
+          configFile
         ];
         RunAtLoad = true;
         KeepAlive = true;
@@ -73,5 +76,12 @@ in
         StandardErrorPath = "/tmp/neru-blood.err.log";
       };
     };
+
+    home-manager.users.${config.my.username} =
+      hm@{ ... }:
+      {
+        xdg.configFile."neru/config.toml".source =
+          hm.config.lib.file.mkOutOfStoreSymlink "${config.my.nixHomeDirectory}/modules/neru/config.toml";
+      };
   };
 }
