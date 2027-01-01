@@ -25,6 +25,19 @@ in
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = !config.modules.wm.caelestia.enable;
+        message = "modules.wm.xmonad and modules.wm.caelestia cannot both be enabled.";
+      }
+    ];
+
+    services.xserver = {
+      enable = true;
+      autorun = true;
+      autoRepeatDelay = 200;
+      autoRepeatInterval = 25;
+    };
 
     services.dbus = {
       enable = true;
@@ -91,6 +104,14 @@ in
       home.packages = [
         xmonad-env
         pkgs.libnotify
+        pkgs.stalonetray
+        pkgs.autorandr
+        pkgs.dzen2
+        pkgs.scrot
+        pkgs.xdotool
+        pkgs.xwininfo
+        pkgs.find-cursor
+        pkgs.gxmessage
         (pkgs.writeShellScriptBin "autorandr-load-home" ''
           #
           # load autorandr home profile
