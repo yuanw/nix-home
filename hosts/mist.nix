@@ -145,10 +145,10 @@
           resolution = "1080x1920";
           hiDPI = true;
           rotation = 90;
-          # Corner-only staircase placement (bottom-left of 1920x1280 BenQ at 0x0)
-          # per OmniWM's multi-monitor guide so inactive windows don't bleed across
-          # a shared edge; logical left/right order lives in routingMonitors below.
-          placement = "-1080x1280";
+          # Side-by-side to the left of BenQ (0x0) so the mouse glides naturally
+          # across the shared edge; Guillotine parks inactive windows on BenQ's
+          # bottom-right corner so nothing bleeds onto LG.
+          placement = "-1080x0";
         };
       };
     };
