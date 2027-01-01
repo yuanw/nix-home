@@ -44,6 +44,7 @@
     programs = {
       password-store = {
         enable = true;
+        package = pkgs.pass.override { gnupg = pkgs.gnupg_25_experimental; };
       };
       rofi = {
         enable = true;
