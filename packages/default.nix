@@ -111,6 +111,7 @@ in
           --prefix PATH : ${prev.lib.makeBinPath [ prev.fonttools ]}
       '';
   mermaid-cli-wrapped = prev.callPackage ./mermaid-cli-wrapped.nix { };
+  autolith-acp = prev.callPackage ./autolith-acp.nix { };
   cursor-agent-acp = prev.callPackage ./cursor-agent-acp.nix { };
   pi-acp = prev.callPackage ./pi-acp.nix { };
   pi-extensions = prev.callPackage ./pi-extensions { };

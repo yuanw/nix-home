@@ -23,8 +23,17 @@ let
      :api-key-environment-variable "DGX_SPARK_API_KEY")
   '';
 
+  acpLodeInit = ''
+    ;; Agent Client Protocol (ACP) provider lode (yuanw/autolith-acp).
+    (autolith::declare-lode
+     :system "autolith-acp"
+     :source '(:file "${cfg.acp.package}/share/autolith/lodes/autolith-acp/"))
+  '';
+
   initParts =
-    lib.optional cfg.localModel localModelInit ++ lib.optional (cfg.initContent != "") cfg.initContent;
+    lib.optional cfg.localModel localModelInit
+    ++ lib.optional cfg.acp.enable acpLodeInit
+    ++ lib.optional (cfg.initContent != "") cfg.initContent;
 
   initText = lib.concatStringsSep "\n" initParts;
 
@@ -127,6 +136,38 @@ in
       '';
     };
 
+    acp = {
+      enable = lib.mkEnableOption "autolith-acp (Agent Client Protocol provider lode for Autolith)";
+
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.autolith-acp;
+        description = "Which autolith-acp lode package to declare in init.lisp.";
+      };
+
+      backendsConfig = lib.mkOption {
+        type = lib.types.lines;
+        default = "";
+        example = lib.literalExpression ''
+          '''
+            (:autolith-acp-backends
+             :version 1
+             :backends
+             ((:name "opencode"
+               :provider-name "opencode"
+               :command "opencode"
+               :arguments ("acp")
+               :default-model "opencode-go/deepseek-v4.1-flash"
+               :models ("opencode-go/deepseek-v4.1-flash"))))
+          '''
+        '';
+        description = ''
+          Declarative S-expression content written to
+          $XDG_CONFIG_HOME/autolith/acp-backends.sexp. Left unmanaged when empty.
+        '';
+      };
+    };
+
     initContent = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -137,8 +178,8 @@ in
       '';
       description = ''
         Extra Lisp forms appended to $XDG_CONFIG_HOME/autolith/init.lisp.
-        When localModel is false and initContent is empty, init.lisp is left
-        unmanaged.
+        When localModel is false, acp.enable is false, and initContent is empty,
+        init.lisp is left unmanaged.
       '';
     };
   };
@@ -165,6 +206,12 @@ in
         xdg.configFile."autolith/init.lisp" = lib.mkIf (initText != "") {
           text = initText;
         };
+
+        xdg.configFile."autolith/acp-backends.sexp" =
+          lib.mkIf (cfg.acp.enable && cfg.acp.backendsConfig != "")
+            {
+              text = cfg.acp.backendsConfig;
+            };
 
         home.file.".config/autolith/mcp.sexp" = lib.mkIf (autolithMcpBundle != null) {
           source = "${autolithMcpBundle}/autolith/mcp.sexp";

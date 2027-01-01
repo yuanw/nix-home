@@ -4,6 +4,7 @@
 }:
 rec {
   alerter = pkgs.callPackage ./alerter { };
+  autolith-acp = pkgs.callPackage ./autolith-acp.nix { };
   bandcamp-dl = pkgs.python3Packages.callPackage ./bandcamp { };
   cursor-agent-acp = pkgs.callPackage ./cursor-agent-acp.nix { };
   pi-acp = pkgs.callPackage ./pi-acp.nix { };

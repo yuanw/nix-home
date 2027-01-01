@@ -339,6 +339,7 @@
             ladybird-bin = pkgs.ladybird-bin;
             # Blood compiler toolchain (packages/blood/sources.json).
             blood = pkgs.blood;
+            autolith-acp = pkgs.autolith-acp;
             geb = inputs.geb.packages.${system}.geb;
             switchblade = pkgs.switchblade;
             agent-prompts = inputs.agent-bundle.lib.mkAgentBundlePackage pkgs {
