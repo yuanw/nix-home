@@ -201,6 +201,7 @@
       wm.enable = true;
       launcher.enable = true;
       launcher.summonHotkey = "Cmd+Space";
+      shell.bar.position = "right";
     };
     browsers = {
       librewolf = {

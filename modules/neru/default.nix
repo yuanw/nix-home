@@ -48,7 +48,7 @@ let
         }
         {
           name = "Ctrl+Cmd+${s}";
-          value = "wm:move-to-workspace ${s}";
+          value = "wm:move-to-workspace-and-follow ${s}";
         }
       ]
     ) (builtins.genList (i: i + 1) cfg.wm.workspaces)
@@ -136,13 +136,28 @@ let
 
   baseConfigToml = builtins.readFile ./config.toml;
 
+  extraSectionsToml = ''
+
+    [shell.bar]
+    enabled = ${if cfg.shell.bar.enable then "true" else "false"}
+    position = ${formatTomlString cfg.shell.bar.position}
+    height = ${toString cfg.shell.bar.height}
+    width = ${toString cfg.shell.bar.width}
+
+    [launcher.pass]
+    pass_bin = ${formatTomlString (lib.getExe cfg.launcher.passPackage)}
+    password_store_dir = ${formatTomlString cfg.launcher.passwordStoreDir}
+  '';
+
   generatedConfigToml =
-    lib.replaceStrings
+    (lib.replaceStrings
       [ "[hotkeys]\n" ]
       [
         "[hotkeys]\n${extraHotkeysToml}\n"
       ]
-      baseConfigToml;
+      baseConfigToml
+    )
+    + extraSectionsToml;
 
   workspaceSkhdrc = lib.concatStringsSep "\n" (
     builtins.map (n: ''
@@ -225,6 +240,52 @@ in
         type = types.str;
         default = "Cmd+Space";
         description = "Global hotkey chord to toggle the Guillotine launcher palette.";
+      };
+
+      passPackage = mkOption {
+        type = types.package;
+        default = pkgs.pass.override { gnupg = pkgs.gnupg_25_experimental; };
+        defaultText = literalExpression "pkgs.pass.override { gnupg = pkgs.gnupg_25_experimental; }";
+        description = "GNU pass package invoked by Guillotine's built-in Pass Copy launcher provider.";
+      };
+
+      passwordStoreDir = mkOption {
+        type = types.str;
+        default = "";
+        description = "Override password store directory (empty = $PASSWORD_STORE_DIR or ~/.password-store).";
+      };
+    };
+
+    shell = {
+      bar = {
+        enable = mkOption {
+          type = types.bool;
+          default = true;
+          description = "Show Guillotine's desktop status bar.";
+        };
+
+        position = mkOption {
+          type = types.enum [
+            "top"
+            "bottom"
+            "left"
+            "right"
+          ];
+          default = "top";
+          description = "Screen edge where the status bar docks (top, bottom, left, or right).";
+        };
+
+        height = mkOption {
+          type = types.ints.positive;
+          default = 32;
+          description = "Bar height in pixels when docked at top or bottom.";
+        };
+
+        width = mkOption {
+          type = types.ints.positive;
+          default = 88;
+          description = "Bar width in pixels when docked at left or right.";
+        };
       };
     };
 
