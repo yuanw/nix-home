@@ -79,7 +79,11 @@ in
     };
 
   alerter = prev.callPackage ./alerter { };
-  dart = prev.callPackage ./dart.nix { };
+  dart =
+    if prev.stdenv.hostPlatform.system == "aarch64-darwin" then
+      prev.callPackage ./dart.nix { }
+    else
+      prev.dart;
   hosts = prev.callPackage ./hosts.nix { };
   reveal-js = prev.callPackage ./reveal-js.nix { };
 
