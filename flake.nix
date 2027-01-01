@@ -204,8 +204,8 @@
     # from the flake's package.nix — the hm module ships a systemd unit only,
     # so darwin runs the launchd agent in modules/coding-agents/meridian-darwin.nix.
     meridian.url = "github:rynfar/meridian";
-    neru = {
-      url = "git+file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood";
+    guillotine = {
+      url = "github:yuanw/guillotine";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.blood-nix.follows = "blood-nix";
     };

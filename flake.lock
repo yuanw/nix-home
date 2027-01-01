@@ -736,11 +736,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798761043,
-        "narHash": "sha256-+zqun+jcoxlEEFR5GyNkiJ257M++zsrUuPolSgEl0Xw=",
+        "lastModified": 1798764544,
+        "narHash": "sha256-eF929Psx60pNrBln1w3/YAa3pz1sPPy4yS7XnFUe/3E=",
         "ref": "refs/heads/main",
-        "rev": "0b7b440cdd5e5758081117da3d55242991b751fa",
-        "revCount": 14,
+        "rev": "40d0b1432ca995c2669918af89922e9c3763ffb6",
+        "revCount": 17,
         "type": "git",
         "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/geb"
       },
@@ -767,6 +767,29 @@
       "original": {
         "owner": "cachix",
         "repo": "git-hooks.nix",
+        "type": "github"
+      }
+    },
+    "guillotine": {
+      "inputs": {
+        "blood-nix": [
+          "blood-nix"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798762908,
+        "narHash": "sha256-zYyhXs9DwkXBTkzrSHVWIJGridmZxhGlLdII4mu27xs=",
+        "owner": "yuanw",
+        "repo": "guillotine",
+        "rev": "fd200a633c973dfcbd4a540666f4f3a6783a5bc5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "yuanw",
+        "repo": "guillotine",
         "type": "github"
       }
     },
@@ -1248,29 +1271,6 @@
         "owner": "eval-exec",
         "repo": "neomacs",
         "type": "github"
-      }
-    },
-    "neru": {
-      "inputs": {
-        "blood-nix": [
-          "blood-nix"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798745606,
-        "narHash": "sha256-87QVT8kVYwYuRJ+SAr6GaTkHXnw35i/WXh0d11cNWO8=",
-        "ref": "refs/heads/main",
-        "rev": "806202230d25ba77ba42fb76e4f4c42e4e655d8f",
-        "revCount": 3,
-        "type": "git",
-        "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood"
-      },
-      "original": {
-        "type": "git",
-        "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/neru-blood"
       }
     },
     "nix-casks": {
@@ -2023,6 +2023,7 @@
         "flake-parts": "flake-parts_5",
         "geb": "geb",
         "git-hooks": "git-hooks",
+        "guillotine": "guillotine",
         "h": "h",
         "haskell-flake": "haskell-flake",
         "home-manager": "home-manager_2",
@@ -2037,7 +2038,6 @@
         "mics-skills": "mics-skills",
         "mono-nix": "mono-nix",
         "neomacs": "neomacs",
-        "neru": "neru",
         "nix-casks": "nix-casks",
         "nix-darwin": "nix-darwin_2",
         "nix-darwin-login-items": "nix-darwin-login-items",

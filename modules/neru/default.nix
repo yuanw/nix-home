@@ -8,29 +8,29 @@
 with lib;
 let
   cfg = config.modules.neru;
-  pkg = inputs'.neru.packages.default;
+  pkg = inputs'.guillotine.packages.default;
   configFile = "${config.my.homeDirectory}/.config/neru/config.toml";
   # Where the signed bundle lives. nix-darwin mirrors /Applications from
   # environment.systemPackages into this directory. Re-signing here keeps the
   # Accessibility grant bound to our self-signed certificate across rebuilds.
-  signedApp = "/Applications/Nix Apps/NeruBlood.app";
+  signedApp = "/Applications/Nix Apps/Guillotine.app";
   executable =
     if cfg.signingIdentity != "" then
-      "${signedApp}/Contents/MacOS/neru-blood"
+      "${signedApp}/Contents/MacOS/guillotine"
     else
-      "${pkg}/Applications/NeruBlood.app/Contents/MacOS/neru-blood";
+      "${pkg}/Applications/Guillotine.app/Contents/MacOS/guillotine";
 in
 {
   options.modules.neru = {
-    enable = mkEnableOption "neru (neru-blood Recursive Grid & Scroll)";
+    enable = mkEnableOption "guillotine (Recursive Grid & Scroll)";
 
     signingIdentity = mkOption {
       type = types.str;
       default = "Nix Self-Signed Codesign";
       description = ''
-        Codesigning identity used to re-sign NeruBlood.app so that its designated
+        Codesigning identity used to re-sign Guillotine.app so that its designated
         requirement is bound to a certificate instead of a cdhash. Set to ""
-        to install NeruBlood unsigned-and-adhoc, which means macOS drops the
+        to install Guillotine unsigned-and-adhoc, which means macOS drops the
         Accessibility grant on every rebuild and re-prompts. Create the
         identity once with: just neru-selfsign-cert
       '';
@@ -41,7 +41,7 @@ in
     environment.systemPackages = [ pkg ];
 
     system.activationScripts.postActivation.text = mkIf (cfg.signingIdentity != "") (mkAfter ''
-      echo "re-signing NeruBlood.app for a stable Accessibility grant..."
+      echo "re-signing Guillotine.app for a stable Accessibility grant..."
       KC=/Library/Keychains/nix-selfsign.keychain-db
       APP='${signedApp}'
       security list-keychains -d system -s "$KC" /Library/Keychains/System.keychain
@@ -54,14 +54,14 @@ in
       security unlock-keychain -p "" "$KC"
       chmod -R u+w "$APP"
       codesign --force --deep --sign '${cfg.signingIdentity}' \
-        --entitlements "$APP/Contents/Resources/NeruBlood.entitlements" \
+        --entitlements "$APP/Contents/Resources/Guillotine.entitlements" \
         --options runtime --timestamp=none "$APP"
       codesign --verify --verbose=2 "$APP"
       uid="$(id -u '${config.my.username}')"
-      launchctl kickstart -k "gui/$uid/org.nixos.neru-blood" || true
+      launchctl kickstart -k "gui/$uid/org.nixos.guillotine" || true
     '');
 
-    launchd.user.agents.neru-blood = {
+    launchd.user.agents.guillotine = {
       serviceConfig = {
         ProgramArguments = [
           executable
@@ -72,8 +72,8 @@ in
         RunAtLoad = true;
         KeepAlive = true;
         ProcessType = "Interactive";
-        StandardOutPath = "/tmp/neru-blood.log";
-        StandardErrorPath = "/tmp/neru-blood.err.log";
+        StandardOutPath = "/tmp/guillotine.log";
+        StandardErrorPath = "/tmp/guillotine.err.log";
       };
     };
 

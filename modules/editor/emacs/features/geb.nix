@@ -11,7 +11,8 @@ in
   elisp = lib.optionalString (enableGeb && gebPkg != null) ''
     (use-package geb-org
       :load-path "${gebPkg}/share/emacs/site-lisp"
-      :commands (geb-org-prompt
+      :commands (geb-org-session
+                 geb-org-prompt
                  geb-org-insert-transaction
                  geb-org-approve-at-point
                  geb-org-reject-at-point
