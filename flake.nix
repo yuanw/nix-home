@@ -207,7 +207,7 @@
     # so darwin runs the launchd agent in modules/coding-agents/meridian-darwin.nix.
     meridian.url = "github:rynfar/meridian";
     guillotine = {
-      url = "github:yuanw/guillotine";
+      url = "github:yuanw/guillotine/feat/modular-factory";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.blood-nix.follows = "blood-nix";
     };

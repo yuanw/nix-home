@@ -196,7 +196,12 @@
         "Keystroke Pro" = 1572206224;
       };
     };
-    neru.enable = true;
+    neru = {
+      enable = true;
+      wm.enable = true;
+      launcher.enable = true;
+      launcher.summonHotkey = "Cmd+Space";
+    };
     browsers = {
       librewolf = {
         enable = true;
@@ -255,13 +260,13 @@
       enable = true;
     };
     switchblade = {
-      enable = true;
+      enable = false;
       passExtension.enable = true;
       settings.summon_hotkey = "cmd+space";
     };
     wm = {
       omniwm = {
-        enable = true;
+        enable = false;
         # Two-monitor Mac mini desk topology (LG left, BenQ right); UUIDs are
         # resolved automatically by omniwm-sync-displays.
         routingMonitors = [
