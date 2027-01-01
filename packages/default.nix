@@ -209,6 +209,15 @@ in
     }
   );
 
+  # 4.2.2's test suite fails to compile on Clang 23 with
+  # -Werror,-Wlifetime-safety-intra-tu-constructor-suggestions; microsoft-gsl
+  # is header-only, so disabling doCheck skips GSL_TEST.
+  microsoft-gsl = prev.microsoft-gsl.overrideAttrs (
+    _finalAttrs: _previousAttrs: {
+      doCheck = false;
+    }
+  );
+
   betterdisplay =
     if prev.lib.versionOlder prev.betterdisplay.version "5.3.3" then
       prev.betterdisplay.overrideAttrs (
