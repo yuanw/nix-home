@@ -26,7 +26,7 @@ with pkgs;
   graphviz
   plantuml
   xclip
-  pass
+  (pass.override { gnupg = gnupg_25_experimental; })
   zlib
   pigz
   shellcheck

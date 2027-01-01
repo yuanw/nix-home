@@ -111,8 +111,8 @@ in
 
       passPackage = lib.mkOption {
         type = lib.types.package;
-        default = pkgs.pass;
-        defaultText = lib.literalExpression "pkgs.pass";
+        default = pkgs.pass.override { gnupg = pkgs.gnupg_25_experimental; };
+        defaultText = lib.literalExpression "pkgs.pass.override { gnupg = pkgs.gnupg_25_experimental; }";
         description = "GNU pass package invoked by the local pass helper.";
       };
 

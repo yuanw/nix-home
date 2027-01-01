@@ -3,7 +3,10 @@ let
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
 in
 {
-  programs.gpg.enable = true;
+  programs.gpg = {
+    enable = true;
+    package = pkgs.gnupg_25_experimental;
+  };
 
   services.gpg-agent = {
     enable = true;
