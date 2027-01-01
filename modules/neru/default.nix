@@ -136,6 +136,10 @@ let
 
   baseConfigToml = builtins.readFile ./config.toml;
 
+  workspaceMonitorsToml = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (k: v: "${formatTomlString k} = ${formatTomlString v}") cfg.wm.workspaceMonitors
+  );
+
   extraSectionsToml = ''
 
     [shell.bar]
@@ -147,6 +151,11 @@ let
     [launcher.pass]
     pass_bin = ${formatTomlString (lib.getExe cfg.launcher.passPackage)}
     password_store_dir = ${formatTomlString cfg.launcher.passwordStoreDir}
+  ''
+  + lib.optionalString (cfg.wm.workspaceMonitors != { }) ''
+
+    [wm.workspace_monitors]
+    ${workspaceMonitorsToml}
   '';
 
   generatedConfigToml =
@@ -230,6 +239,16 @@ in
         type = types.ints.positive;
         default = 9;
         description = "Number of workspaces (1..N) to bind Cmd+N / Shift+Cmd+N / Ctrl+Cmd+N hotkeys for.";
+      };
+
+      workspaceMonitors = mkOption {
+        type = types.attrsOf types.str;
+        default = { };
+        example = {
+          "1" = "BenQ RD280U";
+          "4" = "LG HDR 4K";
+        };
+        description = "Pin workspace names to specific display names so each monitor tiles its own workspaces independently.";
       };
     };
 

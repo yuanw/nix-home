@@ -198,7 +198,20 @@
     };
     neru = {
       enable = true;
-      wm.enable = true;
+      wm = {
+        enable = true;
+        workspaceMonitors = {
+          "1" = "BenQ RD280U";
+          "2" = "BenQ RD280U";
+          "3" = "BenQ RD280U";
+          "4" = "LG HDR 4K";
+          "5" = "LG HDR 4K";
+          "6" = "LG HDR 4K";
+          "7" = "LG HDR 4K";
+          "8" = "LG HDR 4K";
+          "9" = "LG HDR 4K";
+        };
+      };
       launcher.enable = true;
       launcher.summonHotkey = "Cmd+Space";
       shell.bar.position = "right";
