@@ -8,13 +8,13 @@
 
 melpaBuild {
   pname = "acp";
-  version = "0.21.1-unstable-2026-12-11";
+  version = "0.22.1-unstable-2026-12-31";
 
   src = fetchFromGitHub {
     owner = "xenodium";
     repo = "acp.el";
-    rev = "d88257acea098a4777366a42c177a27f0b2ca103";
-    sha256 = "sha256-4uxNOlRaLmL+pNKMLEASBwobO2AKmwF+0R6IroBJdNk=";
+    rev = "12aed56003558b0741a76c0a6636db7de55ba360";
+    sha256 = "sha256-zBEt0lIG+GUp6OMYajGY04smRLLfFe6badNL8AU/VsY=";
   };
 
   packageRequires = [ ];

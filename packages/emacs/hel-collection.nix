@@ -10,7 +10,7 @@
 }:
 
 let
-  version = "0.2.0-unstable-2026-12-26";
+  version = "0-unstable-2026-12-28";
   rev = "1d8b7a6134b62f24794592b787e5ee00e0fcac11";
 in
 

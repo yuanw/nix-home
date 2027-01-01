@@ -12,7 +12,7 @@
 
 let
   # Track develop until 2.0 lands on main (pairs with hel develop).
-  version = "2.0.0-unstable-2026-12-23";
+  version = "0-unstable-2026-12-25";
   rev = "5845b253892b87958c7701151575ad8175528cc3";
 in
 

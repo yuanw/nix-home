@@ -8,13 +8,13 @@
 
 melpaBuild {
   pname = "shell-maker";
-  version = "0.98.5-unstable-2026-11-24";
+  version = "0.98.9-unstable-2026-12-30";
 
   src = fetchFromGitHub {
     owner = "xenodium";
     repo = "shell-maker";
-    rev = "6745635b4f5e62c3fe07a0f09b8dd4d92b79839d";
-    sha256 = "sha256-pro1UiOt8hX7ykXIRRoss8v+frEhsiEV/We/6xl37UU=";
+    rev = "09db521f783329acdbcc742f25bfcd09dad42a3d";
+    sha256 = "sha256-bLhdh+tXHInXyS82Irul13+U3TA1x4XIqMDjx8PAybs=";
   };
 
   packageRequires = [ ];

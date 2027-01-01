@@ -17,13 +17,13 @@
 
 melpaBuild {
   pname = "pilish";
-  version = "3.5.0-unstable-2026-12-02";
+  version = "3.5.1-unstable-2026-12-29";
 
   src = fetchFromGitHub {
     owner = "dnouri";
     repo = "pilish";
-    rev = "cfb2adb6949bfdc700cf8b17c2a242aa3f09ccd1";
-    sha256 = "sha256-b8jV4ZtO8e/BjbhdhJLoFB45CshQzpRINgAgNOg0EpM=";
+    rev = "e1d080ee6c244bacdd4b459bc483ee3ebf5a9987";
+    sha256 = "sha256-UGVmOHQtV46EOKepENWiAo+6YeAdh27ntBVhs7HIJ0o=";
   };
 
   packageRequires = [
