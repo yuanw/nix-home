@@ -70,6 +70,7 @@
       ./scrutiny.nix
       ./services/monitoring/pcp.nix
       ./uptime-kuma.nix
+      ./wm/caelestia.nix
       ./wm/xmonad.nix
       ./yubikey-linux.nix
     ];
