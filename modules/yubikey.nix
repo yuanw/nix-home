@@ -88,7 +88,7 @@ in
   config = lib.mkIf cfg.enable {
     home-manager.users.${config.my.username} = {
       home.packages = with pkgs; [
-        openssh
+        openssh_10_7
         yubikey-manager
       ];
 

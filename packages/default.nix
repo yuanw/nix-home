@@ -223,4 +223,28 @@ in
     else
       prev.betterdisplay;
 
+  # https://github.com/NixOS/nixpkgs/pull/608642 (openssh: 10.6p2 -> 10.7p2)
+  # Exposed under its own attribute rather than shadowing `openssh` so
+  # downstream nixpkgs packages (twisted, arrow-cpp, gnupg, ...) keep their
+  # binary cache hits.
+  openssh_10_7 =
+    if prev.lib.versionOlder prev.openssh.version "10.7p2" then
+      prev.openssh.overrideAttrs (
+        finalAttrs: previousAttrs: {
+          version = "10.7p2";
+          src = prev.fetchurl {
+            url = "mirror://openbsd/OpenSSH/portable/openssh-${finalAttrs.version}.tar.gz";
+            hash = "sha256-FvkQB64LlzC6+qLV8uzwheA+gV0sQoPDJbS/uyDRJGA=";
+          };
+          patches = builtins.filter (
+            p: (p.name or (builtins.baseNameOf (toString p))) != "openssh-auth-passwd-include-stdlib.patch"
+          ) (previousAttrs.patches or [ ]);
+          configureFlags = map (f: if f == "--with-ldns" then "--with-experimental-ldns" else f) (
+            previousAttrs.configureFlags or [ ]
+          );
+        }
+      )
+    else
+      prev.openssh;
+
 }

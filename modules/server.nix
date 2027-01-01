@@ -28,6 +28,7 @@
 
   services.openssh = {
     enable = lib.mkDefault true;
+    package = lib.mkDefault pkgs.openssh_10_7;
     settings = {
       PermitRootLogin = lib.mkDefault "no";
       PasswordAuthentication = lib.mkDefault false;

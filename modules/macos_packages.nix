@@ -2,10 +2,10 @@
 
 with pkgs;
 [
-  # Nix OpenSSH (10.6+) for PQ algorithms (ssh-mldsa44-ed25519) and FIDO2;
+  # Nix OpenSSH (10.7+) for PQ algorithms (ssh-mldsa44-ed25519) and FIDO2;
   # Apple's /usr/bin/ssh is older (10.3p1) and lacks FIDO2. Keeping it in
   # home.packages leaves root's nix-daemon (ssh-ng:// builders) untouched.
-  openssh
+  openssh_10_7
   pinentry_mac
   bandcamp-dl
   ffmpeg
