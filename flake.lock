@@ -804,11 +804,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798844892,
-        "narHash": "sha256-De532zJy6iQPVALr9CUIsj0THfIsJMvBrDnxKKQs/NU=",
+        "lastModified": 1798846010,
+        "narHash": "sha256-4Ns3XgeY/ps5MfKVYKwfnpnC+2ozcJ549gEtYgG9LUI=",
         "owner": "yuanw",
         "repo": "guillotine",
-        "rev": "dccb8846c28ad8b452aa9cf1271346baf1a418f7",
+        "rev": "d20af1da69577cbb49972f5f97e829626943c9b0",
         "type": "github"
       },
       "original": {
