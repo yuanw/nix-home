@@ -2181,6 +2181,10 @@
     "ip=dhcp"
     # cap ZFS ARC at 4 GiB so userspace (jellyfin, hass) has headroom
     "zfs.zfs_arc_max=4294967296"
+    # Disable NVMe APST: the Kingston OM8TAP41024K1-A00 (2646:502d) locked up
+    # with "Device not ready; aborting reset, CSTS=0x1" under default 100 ms
+    # latency tolerance (which lets it enter PS3/PS4 deep sleep).
+    "nvme_core.default_ps_max_latency_us=0"
   ];
 
   # ─── Hang recovery + post-mortem ───────────────────────────────────
