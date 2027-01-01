@@ -113,6 +113,7 @@ in
 
   services.openssh = {
     enable = true;
+    package = pkgs.openssh_10_7;
     openFirewall = false;
     settings = {
       PermitRootLogin = "no";
