@@ -736,11 +736,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798764544,
-        "narHash": "sha256-eF929Psx60pNrBln1w3/YAa3pz1sPPy4yS7XnFUe/3E=",
+        "lastModified": 1798765150,
+        "narHash": "sha256-sm+0V1tcGCRqjHAcUpva+5h6JiXreRchVswn2s51msc=",
         "ref": "refs/heads/main",
-        "rev": "40d0b1432ca995c2669918af89922e9c3763ffb6",
-        "revCount": 17,
+        "rev": "c25d527061b9849c9479a18c0247270828bc0418",
+        "revCount": 18,
         "type": "git",
         "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/geb"
       },
