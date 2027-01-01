@@ -762,15 +762,15 @@
       "locked": {
         "lastModified": 1798765150,
         "narHash": "sha256-sm+0V1tcGCRqjHAcUpva+5h6JiXreRchVswn2s51msc=",
-        "ref": "refs/heads/main",
+        "owner": "yuanw",
+        "repo": "geb-agent",
         "rev": "c25d527061b9849c9479a18c0247270828bc0418",
-        "revCount": 18,
-        "type": "git",
-        "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/geb"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "file:///Users/yuan/workspaces/git.yuanw.me/yuan/geb"
+        "owner": "yuanw",
+        "repo": "geb-agent",
+        "type": "github"
       }
     },
     "git-hooks": {
@@ -1284,11 +1284,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798825317,
-        "narHash": "sha256-7hoa04vPSyNEuO/OXb19LXe77vHb8YBlGtdawokWK4Q=",
+        "lastModified": 1798826083,
+        "narHash": "sha256-XfXNT/9qu44T/++IhQ8d4qCDAykkejMVKoPNaMhDRM0=",
         "owner": "eval-exec",
         "repo": "neomacs",
-        "rev": "8cac8e93947a1a910bfc7e03be9c35463707eb0b",
+        "rev": "8e9089a5d8ef1a55c4044c1576b7c85c98da3d46",
         "type": "github"
       },
       "original": {
@@ -1597,11 +1597,11 @@
     },
     "nixpkgs-master": {
       "locked": {
-        "lastModified": 1798823664,
-        "narHash": "sha256-yGBhg61h65+bDYfRm3SbQfORgghxEJQ/5Sr5F4jMk8w=",
+        "lastModified": 1798825786,
+        "narHash": "sha256-KMJv171FqAUc/p+VsuDKDANT4r0g4dMHyXZ2/twgUS8=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "9c3674c22aab14945acc968f213500b1d8531753",
+        "rev": "4c1005ee3a6dde8ef411cdce088d0d1c16e56b3c",
         "type": "github"
       },
       "original": {

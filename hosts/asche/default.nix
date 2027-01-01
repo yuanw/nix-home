@@ -95,9 +95,10 @@
   };
 
   modules = {
-
-    ai.enableOllama = true;
     mics-skills.enable = true;
+    antigravity-cli = {
+      enable = true;
+    };
     pi.enable = true;
     secrets.agenix = {
       enable = true;
