@@ -52,7 +52,7 @@ buildBloodPackage {
   };
 
   entry = "switchblade.main";
-  toolchain = "0.0.26";
+  toolchain = "0.0.30";
   depsHash = null;
 
   nativeBuildInputs =

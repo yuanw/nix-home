@@ -1,6 +1,6 @@
 # Compiles the Switchblade schema=2 pass-copy WebAssembly plugin with Blood.
 #
-# Uses blood-nix's `blood_0_0_26` (same pin as `packages/switchblade`) and the
+# Uses blood-nix's `blood_0_0_30` (same pin as `packages/switchblade`) and the
 # plugin SDK (`libs/plugin`, `plugins/wasm`, `scripts/build-plugin.sh`) from
 # `pkgs.switchblade.src`. The local 127.0.0.1 helper URL is substituted into
 # the guest at build time.
@@ -13,7 +13,7 @@ let
   helperUrl = "http://127.0.0.1:${toString helperPort}";
 
   # Keep in sync with packages/switchblade/package.nix `toolchain`.
-  blood = pkgs.blood_0_0_26;
+  blood = pkgs.blood_0_0_30;
   switchbladeSdk = pkgs.switchblade.src;
 
   guestPlugin = pkgs.replaceVars ./plugin.blood {
