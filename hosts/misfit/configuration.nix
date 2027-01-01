@@ -25,6 +25,7 @@
         "unrar"
         "healthsave-observatory"
         "timescaledb"
+        "postgresql-and-plugins"
       ];
     problems.handlers = {
       # bimmer-connected is used by home-assistant. Marked broken due to test
