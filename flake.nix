@@ -193,7 +193,9 @@
     impermanence.url = "github:nix-community/impermanence";
     nix-casks = {
       url = "github:atahanyorganci/nix-casks/archive";
-      inputs.nixpkgs.follows = "nixpkgs";
+      # nix-casks unpacks archives with magika -> onnxruntime -> microsoft-gsl,
+      # and microsoft-gsl 4.2.2 fails its test suite on unstable's Clang 23.
+      inputs.nixpkgs.follows = "nixpkgs-stable";
       inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.flake-parts.follows = "flake-parts";
     };
