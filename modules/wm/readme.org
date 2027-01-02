@@ -88,4 +88,7 @@ refuses both.
   yabai's ~fn~ modifier bindings.
 
 * NixOS
-xmonad + xmobar
+- ~modules.wm.caelestia~ (modules/wm/caelestia.nix): Hyprland (Lua config) + [[https://github.com/caelestia-dots/shell][Caelestia Shell]] (Quickshell) on Wayland with SDDM.
+- ~modules.wm.xmonad~ (modules/wm/xmonad.nix): XMonad + xmobar on X11.
+
+Enable one or the other; an assertion refuses both.

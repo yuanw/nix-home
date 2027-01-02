@@ -43,10 +43,6 @@ with lib;
   #   keyMap = "us";
   # };
 
-  services.xserver.enable = true;
-  services.xserver.autorun = true;
-  services.xserver.autoRepeatDelay = 200;
-  services.xserver.autoRepeatInterval = 25;
   # enable jackd seems mess up headphone jack
   # services.jack.jackd.enable = true;
   # sound.enable = true;

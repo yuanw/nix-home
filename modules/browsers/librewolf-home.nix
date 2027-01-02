@@ -753,6 +753,20 @@ in
         };
       }
     ]
+    ++ lib.optionals (!isDarwin) [
+      {
+        profiles.home.settings = {
+          "gfx.webrender.all" = true;
+          "media.ffmpeg.vaapi.enabled" = true;
+          "media.hardware-video-decoding.force-enabled" = true;
+          "media.rdd-ffmpeg.enabled" = true;
+          "widget.dmabuf.force-enabled" = true;
+          # Intel Gen11 Ice Lake lacks hardware AV1 decode; forcing VP9/H.264
+          # offloads playback to VA-API instead of pegging CPU.
+          "media.av1.enabled" = false;
+        };
+      }
+    ]
     ++ lib.optionals browserCliEnabled [
       {
         policies = browserCliPolicies;

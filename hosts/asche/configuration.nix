@@ -45,8 +45,6 @@
   #   keyMap = "us";
   # };
 
-  # Enable the X11 windowing system.
-  services.xserver.enable = true;
   services.fwupd.enable = true;
 
   # Enable D-Bus (required for ProtonVPN and many other services)
