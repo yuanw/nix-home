@@ -8,7 +8,7 @@
 let
   # Single toggle between the unified Guillotine daemon (true) and the legacy
   # 4-daemon stack (false: neru + switchblade + omniwm + skhd).
-  useUnifiedGuillotine = false;
+  useUnifiedGuillotine = true;
 in
 {
 
