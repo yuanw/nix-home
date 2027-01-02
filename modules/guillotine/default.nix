@@ -230,26 +230,49 @@ in
 
     environment.systemPackages = [ pkg ];
 
-    system.activationScripts.postActivation.text = mkIf (cfg.signingIdentity != "") (mkAfter ''
-      echo "re-signing Guillotine.app for a stable Accessibility grant..."
-      KC=/Library/Keychains/nix-selfsign.keychain-db
-      APP='${signedApp}'
-      security list-keychains -d system -s "$KC" /Library/Keychains/System.keychain
-      security list-keychains -s "$KC" /Library/Keychains/System.keychain
-      if ! security find-identity -v -p codesigning | grep -qF '${cfg.signingIdentity}'; then
-        echo "ERROR: codesigning identity '${cfg.signingIdentity}' not found in $KC" >&2
-        echo "       run 'just neru-selfsign-cert', or set modules.guillotine.signingIdentity to \"\"" >&2
-        exit 1
-      fi
-      security unlock-keychain -p "" "$KC"
-      chmod -R u+w "$APP"
-      codesign --force --deep --sign '${cfg.signingIdentity}' \
-        --entitlements "$APP/Contents/Resources/Guillotine.entitlements" \
-        --options runtime --timestamp=none "$APP"
-      codesign --verify --verbose=2 "$APP"
-      uid="$(id -u '${username}')"
-      launchctl kickstart -k "gui/$uid/org.nixos.guillotine" || true
-    '');
+    system.activationScripts.postActivation.text = mkAfter (
+      let
+        replacedAgents =
+          lib.optionals cfg.wm.enable [
+            "org.nixos.omniwm"
+            "org.nixos.omniwm-display-sync"
+            "org.nixos.omniwm-github-inbox"
+            "org.nixos.skhd"
+            "org.nixos.skhd-watchdog"
+          ]
+          ++ lib.optionals cfg.launcher.enable [
+            "org.nixos.switchblade"
+            "org.nixos.switchblade-pass-helper"
+          ];
+      in
+      lib.optionalString (replacedAgents != [ ]) ''
+        uid="$(id -u '${username}')"
+        for agent in ${lib.concatStringsSep " " replacedAgents}; do
+          launchctl bootout "gui/$uid/$agent" 2>/dev/null || true
+          rm -f "${config.my.homeDirectory}/Library/LaunchAgents/$agent.plist"
+        done
+      ''
+      + lib.optionalString (cfg.signingIdentity != "") ''
+        echo "re-signing Guillotine.app for a stable Accessibility grant..."
+        KC=/Library/Keychains/nix-selfsign.keychain-db
+        APP='${signedApp}'
+        security list-keychains -d system -s "$KC" /Library/Keychains/System.keychain
+        security list-keychains -s "$KC" /Library/Keychains/System.keychain
+        if ! security find-identity -v -p codesigning | grep -qF '${cfg.signingIdentity}'; then
+          echo "ERROR: codesigning identity '${cfg.signingIdentity}' not found in $KC" >&2
+          echo "       run 'just neru-selfsign-cert', or set modules.guillotine.signingIdentity to \"\"" >&2
+          exit 1
+        fi
+        security unlock-keychain -p "" "$KC"
+        chmod -R u+w "$APP"
+        codesign --force --deep --sign '${cfg.signingIdentity}' \
+          --entitlements "$APP/Contents/Resources/Guillotine.entitlements" \
+          --options runtime --timestamp=none "$APP"
+        codesign --verify --verbose=2 "$APP"
+        uid="$(id -u '${username}')"
+        launchctl kickstart -k "gui/$uid/org.nixos.guillotine" || true
+      ''
+    );
 
     launchd.user.agents.guillotine = {
       serviceConfig = {

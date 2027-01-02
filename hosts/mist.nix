@@ -5,6 +5,11 @@
   pkgs,
   ...
 }:
+let
+  # Single toggle between the unified Guillotine daemon (true) and the legacy
+  # 4-daemon stack (false: neru + switchblade + omniwm + skhd).
+  useUnifiedGuillotine = true;
+in
 {
 
   imports = [
@@ -145,10 +150,11 @@
           resolution = "1080x1920";
           hiDPI = true;
           rotation = 90;
-          # Side-by-side to the left of BenQ (0x0) so the mouse glides naturally
-          # across the shared edge; Guillotine parks inactive windows on BenQ's
-          # bottom-right corner so nothing bleeds onto LG.
-          placement = "-1080x0";
+          # placement = "-1080x1280";
+          # Side-by-side (-1080x0) for unified Guillotine so the mouse glides
+          # across the shared edge; corner-only staircase (-1080x1280) when
+          # reverted to OmniWM so inactive windows don't bleed across the edge.
+          placement = if useUnifiedGuillotine then "-1080x0" else "-1080x1280";
         };
       };
     };
@@ -197,7 +203,7 @@
       };
     };
     guillotine = {
-      enable = true;
+      enable = useUnifiedGuillotine;
       wm = {
         enable = true;
         workspaceMonitors = {
@@ -216,6 +222,7 @@
       launcher.summonHotkey = "Cmd+Space";
       shell.bar.position = "right";
     };
+    neru.enable = !useUnifiedGuillotine;
     browsers = {
       librewolf = {
         enable = true;
@@ -274,13 +281,13 @@
       enable = true;
     };
     switchblade = {
-      enable = false;
+      enable = !useUnifiedGuillotine;
       passExtension.enable = true;
       settings.summon_hotkey = "cmd+space";
     };
     wm = {
       omniwm = {
-        enable = false;
+        enable = !useUnifiedGuillotine;
         # Two-monitor Mac mini desk topology (LG left, BenQ right); UUIDs are
         # resolved automatically by omniwm-sync-displays.
         routingMonitors = [
