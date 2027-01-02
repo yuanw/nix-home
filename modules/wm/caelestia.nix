@@ -9,6 +9,11 @@ let
   cfg = config.modules.wm.caelestia;
   lua = lib.generators.mkLuaInline;
   str = lib.generators.toLua { };
+  esc = builtins.fromJSON ''"\u001b"'';
+  # packages/default.nix overlays pkgs.dart with a macOS-arm64-only binary,
+  # which breaks pkgs.adw-gtk3 -> dart-sass on Linux. Pull the unoverlaid
+  # nixpkgs derivation so Linux builds fetch cleanly from cache.nixos.org.
+  adwGtk3 = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.adw-gtk3;
 
   bind = keys: expr: {
     _args = [
@@ -119,14 +124,41 @@ in
     home-manager.users.${config.my.username} = {
       imports = [ inputs.caelestia-shell.homeManagerModules.default ];
 
+      systemd.user.services.caelestia.Service.KillMode = "process";
+
       programs.caelestia = {
         enable = true;
         systemd.enable = true;
         settings = lib.recursiveUpdate {
+          background = {
+            visualiser = {
+              enabled = true;
+              autoHide = true;
+              rounding = 1;
+              spacing = 1;
+            };
+            desktopClock = {
+              enabled = true;
+              position = "bottom-right";
+            };
+          };
+          bar.workspaces = {
+            showWindows = true;
+            activeTrail = true;
+          };
           general.apps = {
             terminal = [ cfg.terminal ];
             audio = [ "pwvucontrol" ];
             playback = [ "mpv" ];
+          };
+          launcher = {
+            vimKeybinds = true;
+            useFuzzy = {
+              apps = true;
+              actions = true;
+              schemes = true;
+              wallpapers = true;
+            };
           };
         } cfg.shellSettings;
         cli = {
@@ -135,7 +167,92 @@ in
         };
       };
 
+      programs.btop = {
+        enable = true;
+        settings = {
+          color_theme = "caelestia";
+          theme_background = false;
+        };
+      };
+
+      programs.fastfetch.settings = {
+        "$schema" = "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json";
+        logo = null;
+        display = {
+          separator = "  ";
+          color = "white";
+          constants = [
+            "${esc}[37m"
+            "${esc}[38;5;16m"
+            "${esc}[38;5;17m"
+            "${esc}[38;5;18m"
+          ];
+        };
+        modules = [
+          "break"
+          {
+            type = "custom";
+            key = "╭───────────────────────────────────╮";
+          }
+          {
+            type = "kernel";
+            key = "│ {$2}{$1}  kernel";
+            format = "{$2}{release>22}{$1} │";
+          }
+          {
+            type = "uptime";
+            key = "│   uptime";
+            format = "{formatted>22} │";
+          }
+          {
+            type = "shell";
+            key = "│ {$2}{$1}  shell ";
+            format = "{$2}{pretty-name>22}{$1} │";
+          }
+          {
+            type = "command";
+            key = "│ {$3}{$1}  mem   ";
+            text = "free -m | awk 'NR==2{printf \"%.2f GiB / %.2f GiB\",$3/1024,$2/1024}'";
+            format = "{$3}{>22}{$1} │";
+          }
+          {
+            type = "packages";
+            key = "│   pkgs  ";
+            format = "{all>22} │";
+          }
+          {
+            type = "command";
+            key = "│ {$2}{$1}  user  ";
+            text = "echo $USER";
+            format = "{$2}{>22}{$1} │";
+          }
+          {
+            type = "command";
+            key = "│   hname ";
+            text = "hostnamectl hostname";
+            format = "{>22} │";
+          }
+          {
+            type = "os";
+            key = "│ {$4}󰻀{$1}  distro";
+            format = "{$4}{pretty-name>22}{$1} │";
+          }
+          {
+            type = "custom";
+            key = "╰───────────────────────────────────╯";
+          }
+          "break"
+        ];
+      };
+
+      programs.zsh.initContent = lib.mkAfter ''
+        if [[ -n "$WAYLAND_DISPLAY" && -r "$HOME/.local/state/caelestia/sequences.txt" ]]; then
+          command cat "$HOME/.local/state/caelestia/sequences.txt"
+        fi
+      '';
+
       home.file = {
+        ".face".source = ../../pictures/meditate.png;
         "Pictures/Wallpapers/haskell-red-noise.png".source = ../../pictures/haskell-red-noise.png;
         "Pictures/Wallpapers/nix-wallpaper-dracula.png".source = ../../pictures/nix-wallpaper-dracula.png;
         "Pictures/Wallpapers/mountains-clouds-landscape-4k-d6-3840x2400.jpg".source =
@@ -143,6 +260,7 @@ in
       };
 
       home.packages = with pkgs; [
+        cava
         cliphist
         wl-clipboard
         fuzzel
@@ -175,8 +293,8 @@ in
       gtk = {
         enable = true;
         theme = {
-          name = "dracula-theme";
-          package = pkgs.dracula-theme;
+          name = "adw-gtk3-dark";
+          package = adwGtk3;
         };
       };
 
@@ -243,6 +361,12 @@ in
                 "1"
               ];
             }
+            {
+              _args = [
+                "LIBVA_DRIVER_NAME"
+                "iHD"
+              ];
+            }
           ];
 
           monitor = cfg.monitors ++ [
@@ -256,28 +380,45 @@ in
 
           config = {
             general = {
+              border_size = 1;
               gaps_in = 5;
               gaps_out = 10;
-              border_size = 2;
+              gaps_workspaces = 20;
               resize_on_border = true;
               allow_tearing = false;
               layout = "dwindle";
             };
 
             decoration = {
-              rounding = 10;
+              rounding = 15;
               rounding_power = 2;
               blur = {
                 enabled = true;
-                size = 3;
+                size = 6;
                 passes = 2;
+                popups = true;
+                ignore_opacity = true;
+                new_optimizations = true;
                 vibrancy = 0.1696;
               };
               shadow = {
                 enabled = true;
-                range = 4;
-                render_power = 3;
+                range = 15;
+                render_power = 4;
               };
+            };
+
+            animations = {
+              enabled = true;
+            };
+
+            gestures = {
+              workspace_swipe_distance = 700;
+              workspace_swipe_cancel_ratio = 0.15;
+              workspace_swipe_min_speed_to_force = 5;
+              workspace_swipe_direction_lock = true;
+              workspace_swipe_direction_lock_threshold = 10;
+              workspace_swipe_create_new = true;
             };
 
             input = {
@@ -385,9 +526,146 @@ in
             (bind "Print" ''hl.dsp.exec_cmd("caelestia screenshot screen -c")'')
             (bind "SUPER + SHIFT + S" ''hl.dsp.exec_cmd("caelestia screenshot region -e")'')
             (bind "SUPER + V" ''hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard pick")'')
+
+            # Special workspaces / scratchpads
+            (bind "SUPER + S" ''hl.dsp.workspace.toggle_special("special")'')
+            (bind "SUPER + ALT + S" ''hl.dsp.window.move({ workspace = "special:special" })'')
+            (bind "CTRL + SHIFT + Escape" ''hl.dsp.exec_cmd("caelestia toggle sysmon")'')
+            (bind "SUPER + M" ''hl.dsp.workspace.toggle_special("music")'')
           ]
           ++ workspaceBinds;
         };
+
+        extraConfig = ''
+          local xdg_config = os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")
+          local ok, loaded_scheme = pcall(dofile, xdg_config .. "/hypr/scheme/current.lua")
+          local scheme = {
+            primary = "9bd0cc",
+            onPrimary = "0d4845",
+            secondary = "b0ccc9",
+            outline = "6d7876",
+            onSurfaceVariant = "a2adac",
+            surfaceContainer = "131b1a",
+            inversePrimary = "336764",
+          }
+          if ok and type(loaded_scheme) == "table" then
+            for k, v in pairs(loaded_scheme) do
+              if type(v) == "string" then
+                scheme[k] = v
+              end
+            end
+          end
+
+          hl.config({
+            general = {
+              col = {
+                active_border = "rgba(" .. scheme.primary .. "e6)",
+                inactive_border = "rgba(" .. scheme.onSurfaceVariant .. "11)",
+              },
+            },
+            decoration = {
+              shadow = {
+                color = "rgba(" .. scheme.inversePrimary .. "10)",
+              },
+            },
+            misc = {
+              background_color = "rgb(" .. scheme.surfaceContainer .. ")",
+            },
+            group = {
+              col = {
+                border_active = "rgba(" .. scheme.primary .. "e6)",
+                border_inactive = "rgba(" .. scheme.onSurfaceVariant .. "11)",
+                border_locked_active = "rgba(" .. scheme.primary .. "e6)",
+                border_locked_inactive = "rgba(" .. scheme.onSurfaceVariant .. "11)",
+              },
+              groupbar = {
+                font_family = ${str (config.my.monoFont or "monospace")},
+                font_size = 13,
+                gradients = true,
+                gradient_round_only_edges = false,
+                gradient_rounding = 5,
+                height = 25,
+                indicator_height = 0,
+                gaps_in = 3,
+                gaps_out = 3,
+                text_color = "rgb(" .. scheme.onPrimary .. ")",
+                col = {
+                  active = "rgba(" .. scheme.primary .. "d4)",
+                  inactive = "rgba(" .. scheme.outline .. "d4)",
+                  locked_active = "rgba(" .. scheme.primary .. "d4)",
+                  locked_inactive = "rgba(" .. scheme.secondary .. "d4)",
+                },
+              },
+            },
+          })
+
+          -- Material 3 animation curves
+          hl.curve("specialWorkSwitch", { type = "bezier", points = { { 0.05, 0.7 }, { 0.1, 1 } } })
+          hl.curve("emphasizedAccel", { type = "bezier", points = { { 0.3, 0 }, { 0.8, 0.15 } } })
+          hl.curve("emphasizedDecel", { type = "bezier", points = { { 0.05, 0.7 }, { 0.1, 1 } } })
+          hl.curve("standard", { type = "bezier", points = { { 0.2, 0 }, { 0, 1 } } })
+
+          hl.animation({ leaf = "layersIn", enabled = true, speed = 5, bezier = "emphasizedDecel", style = "slide" })
+          hl.animation({ leaf = "layersOut", enabled = true, speed = 4, bezier = "emphasizedAccel", style = "slide" })
+          hl.animation({ leaf = "fadeLayers", enabled = true, speed = 5, bezier = "standard" })
+          hl.animation({ leaf = "windowsIn", enabled = true, speed = 5, bezier = "emphasizedDecel" })
+          hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "emphasizedAccel" })
+          hl.animation({ leaf = "windowsMove", enabled = true, speed = 6, bezier = "standard" })
+          hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "standard" })
+          hl.animation({
+            leaf = "specialWorkspace",
+            enabled = true,
+            speed = 4,
+            bezier = "specialWorkSwitch",
+            style = "slidefadevert 15%",
+          })
+          hl.animation({ leaf = "fade", enabled = true, speed = 6, bezier = "standard" })
+          hl.animation({ leaf = "fadeDim", enabled = true, speed = 6, bezier = "standard" })
+          hl.animation({ leaf = "border", enabled = true, speed = 6, bezier = "standard" })
+
+          -- Touchpad gestures
+          hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
+          hl.gesture({ fingers = 3, direction = "up", action = "special", workspace_name = "special" })
+          hl.gesture({ fingers = 3, direction = "down", action = "special", workspace_name = "special" })
+
+          -- Smart workspace rules
+          hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 20 })
+          hl.workspace_rule({ workspace = "f[1]s[false]", gaps_out = 20 })
+
+          -- Layer rules
+          hl.layer_rule({ match = { namespace = "launcher" }, animation = "popin 80%", blur = true })
+          hl.layer_rule({ match = { namespace = "hyprpicker" }, animation = "fade" })
+          hl.layer_rule({ match = { namespace = "selection" }, animation = "fade" })
+          hl.layer_rule({ match = { namespace = "wayfreeze" }, animation = "fade" })
+
+          -- Window rules
+          hl.window_rule({
+            match = { class = "^(org\\.pulseaudio\\.pavucontrol|com\\.saivert\\.pwvucontrol|pwvucontrol|pavucontrol)$" },
+            float = true,
+            center = true,
+            size = "(monitor_w*0.6) (monitor_h*0.7)",
+          })
+          hl.window_rule({
+            match = { class = "^(1Password|1password)$" },
+            float = true,
+            center = true,
+          })
+          hl.window_rule({
+            match = { title = "^Picture(-| )in(-| )[Pp]icture$" },
+            float = true,
+            pin = true,
+            center = true,
+            keep_aspect_ratio = true,
+          })
+          hl.window_rule({
+            match = { class = "^btop$" },
+            workspace = "special:sysmon",
+          })
+          hl.window_rule({
+            match = { class = "^Alacritty$" },
+            opacity = "0.95 0.90",
+          })
+        '';
       };
     };
   };
