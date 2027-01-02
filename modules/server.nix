@@ -14,6 +14,10 @@
     ./scrutiny.nix
   ];
 
+  nixpkgs.overlays = [
+    (import ../packages)
+  ];
+
   # ─── Bootloader ─────────────────────────────────────────────────────
   boot.loader.systemd-boot.enable = lib.mkDefault true;
   boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
@@ -28,6 +32,7 @@
 
   services.openssh = {
     enable = lib.mkDefault true;
+    package = lib.mkDefault pkgs.openssh_10_7;
     settings = {
       PermitRootLogin = lib.mkDefault "no";
       PasswordAuthentication = lib.mkDefault false;

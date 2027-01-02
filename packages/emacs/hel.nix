@@ -12,8 +12,8 @@
 
 let
   # Track develop until 2.0 lands on main (keymap API still compatible).
-  version = "2.0.0-unstable-2026-12-21";
-  rev = "5729583451e947b0fda5739ae81eae8917e15dbb";
+  version = "new_undo_system-unstable-2026-12-29";
+  rev = "a5bcb15fe3a8d04922f0696df42b10cf6e241a08";
 in
 
 melpaBuild {
@@ -24,7 +24,7 @@ melpaBuild {
     owner = "helheim-emacs";
     repo = "hel";
     inherit rev;
-    hash = "sha256-dI66EY3qHbp9U7wA0IwQwqF0rhRde78Z88T7KwPBJss=";
+    hash = "sha256-G+HrOx0sTA3SWZw/tRaM/U8VN7jhGURolRVV4h52dtk=";
   };
 
   packageRequires = [

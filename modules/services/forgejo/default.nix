@@ -91,12 +91,6 @@
               description = "Enable built-in Forgejo Actions support.";
             };
 
-            dump.enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description = "Enable periodic `forgejo dump` backups.";
-            };
-
             extraSettings = lib.mkOption {
               type = lib.types.attrsOf (lib.types.attrsOf lib.types.anything);
               default = { };
@@ -162,7 +156,6 @@
                   enable = true;
                   database.type = settings.database.type;
                   lfs.enable = settings.lfs.enable;
-                  dump.enable = settings.dump.enable;
                   settings = lib.recursiveUpdate baseSettings settings.extraSettings;
                 };
 

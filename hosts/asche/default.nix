@@ -52,7 +52,10 @@
     };
   };
 
-  services.openssh.enable = true;
+  services.openssh = {
+    enable = true;
+    package = pkgs.openssh_10_7;
+  };
 
   # asche is the Phase 5.5 throughput peer on the lab link, so mist needs to drive it
   # without a password prompt. Same key dgx-spark already trusts; nothing else on this
@@ -62,8 +65,10 @@
   ];
 
   modules = {
-    ai.enableOllama = true;
     mics-skills.enable = true;
+    antigravity-cli = {
+      enable = true;
+    };
     pi.enable = true;
     antigravity-cli.enable = true;
     secrets.agenix = {

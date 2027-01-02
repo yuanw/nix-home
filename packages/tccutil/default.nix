@@ -7,7 +7,7 @@
 buildPythonApplication rec {
   pname = "tccutil-manage";
   version = "1.5.5";
-  format = "other";
+  pyproject = false;
 
   src = fetchFromGitHub {
     owner = "jacobsalmela";

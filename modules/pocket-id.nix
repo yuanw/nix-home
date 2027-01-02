@@ -169,13 +169,13 @@ let
                 "launchURL": client["launchURL"],
             }
 
-            status, _ = request("GET", f"/api/oidc/clients/{encoded_id}", allow_404=True)
+            status, _ = request("GET", f"/api/admin/clients/{encoded_id}", allow_404=True)
             if status == 404:
                 create_payload = {"id": cid, **payload}
-                request("POST", "/api/oidc/clients", create_payload)
+                request("POST", "/api/admin/clients", create_payload)
                 print(f"Created Pocket ID OIDC client '{cid}'")
             else:
-                request("PUT", f"/api/oidc/clients/{encoded_id}", payload)
+                request("PUT", f"/api/admin/clients/{encoded_id}", payload)
                 print(f"Updated Pocket ID OIDC client '{cid}'")
 
             secret_file = client.get("secretFile")
@@ -189,7 +189,7 @@ let
             digest = hashlib.sha256(f"{cid}:{secret}".encode("utf-8")).hexdigest()
             state_file = STATE_DIR / f"{cid}.sha256"
 
-            _, existing_secrets = request("GET", f"/api/oidc/clients/{encoded_id}/secrets")
+            _, existing_secrets = request("GET", f"/api/admin/clients/{encoded_id}/secrets")
             existing_secrets = existing_secrets or []
 
             already_synced = (
@@ -204,14 +204,14 @@ let
                 print(f"Secret for Pocket ID OIDC client '{cid}' is already in sync")
                 return
 
-            _, created = request("POST", f"/api/oidc/clients/{encoded_id}/secrets", {"secret": secret})
+            _, created = request("POST", f"/api/admin/clients/{encoded_id}/secrets", {"secret": secret})
             new_secret_id = created["id"]
 
             for s in existing_secrets:
                 old_id = s.get("id")
                 if old_id and old_id != new_secret_id:
                     encoded_sid = urllib.parse.quote(old_id, safe="")
-                    request("DELETE", f"/api/oidc/clients/{encoded_id}/secrets/{encoded_sid}")
+                    request("DELETE", f"/api/admin/clients/{encoded_id}/secrets/{encoded_sid}")
 
             state_file.write_text(digest + "\n")
             print(f"Synced secret for Pocket ID OIDC client '{cid}'")

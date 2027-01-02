@@ -52,7 +52,7 @@ buildBloodPackage {
   };
 
   entry = "switchblade.main";
-  toolchain = "0.0.26";
+  toolchain = "0.0.30";
   depsHash = null;
 
   nativeBuildInputs =
@@ -84,8 +84,9 @@ buildBloodPackage {
     MACOSX_DEPLOYMENT_TARGET = "15.0";
     NIX_CC_WRAPPER_SUPPRESS_TARGET_WARNING = "1";
     # Nix's cc-wrapper injects -mmacos-version-min=..., while Blood passes
-    # --target=arm64-apple-macosx15.0; libs/ui/package.blood compiles with -Werror.
-    NIX_CFLAGS_COMPILE = "-Wno-overriding-option";
+    # --target=arm64-apple-macosx15.0; upstream builds C/ObjC sources with -Werror,
+    # and Clang 23+ flags -Wunused-but-set-global in emoji_semantic_mac.m.
+    NIX_CFLAGS_COMPILE = "-Wno-overriding-option -Wno-unused-but-set-global";
   };
 
   # Blood probes Apple's /usr/bin/clang metadata even when BLOOD_CC is set.
