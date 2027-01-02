@@ -181,7 +181,7 @@ in
 
         width = mkOption {
           type = types.ints.positive;
-          default = 52;
+          default = 44;
           description = "Bar width in pixels when docked at left or right.";
         };
       };
