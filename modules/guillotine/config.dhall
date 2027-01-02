@@ -4,6 +4,23 @@
 
 let Schema = ./schema.dhall
 
+let NixEnv =
+      { wmEnabled : Bool
+      , launcherEnabled : Bool
+      , summonHotkey : Text
+      , defaultBrowserCmd : Text
+      , rexApp : Text
+      , workspaceHotkeys : List (Schema.MapEntry Text)
+      , extraHotkeys : List (Schema.MapEntry Text)
+      , barEnabled : Bool
+      , barPosition : Text
+      , barHeight : Natural
+      , barWidth : Natural
+      , passBin : Text
+      , passwordStoreDir : Text
+      , workspaceMonitors : List (Schema.MapEntry Text)
+      }
+
 let kv =
       λ(k : Text) → λ(v : Text) → { mapKey = k, mapValue = v }
 
@@ -19,8 +36,8 @@ let pointerHotkeys
       ]
 
 let wmHotkeys
-    : Schema.NixEnv → List (Schema.MapEntry Text)
-    = λ(env : Schema.NixEnv) →
+    : NixEnv → List (Schema.MapEntry Text)
+    = λ(env : NixEnv) →
         [ -- App launcher chords (formerly modules/wm/skhd-launcher.nix)
           kv "Shift+Ctrl+Alt+E" "shell:emacsclient -c -a 'emacs'"
         , kv "Shift+Ctrl+Alt+Cmd+E" "shell:emacsclient --eval \"(emacs-everywhere)\""
@@ -78,7 +95,7 @@ let wmHotkeys
         , kv "Alt+Return" "quake:toggle"
         ] # env.workspaceHotkeys
 
-in  λ(env : Schema.NixEnv) →
+in  λ(env : NixEnv) →
       let activeWmHotkeys =
             if env.wmEnabled then wmHotkeys env else [] : List (Schema.MapEntry Text)
 

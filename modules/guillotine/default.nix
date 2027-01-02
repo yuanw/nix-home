@@ -8,6 +8,7 @@
 # `~/.config/guillotine/config.toml`.
 {
   config,
+  inputs,
   inputs',
   lib,
   pkgs,
@@ -97,7 +98,7 @@ let
       ''
         export XDG_CACHE_HOME="$TMPDIR/cache"
         mkdir -p work "$XDG_CACHE_HOME"
-        cp ${./schema.dhall} work/schema.dhall
+        cp ${inputs.guillotine}/config/schema.dhall work/schema.dhall
         cp ${./config.dhall} work/config.dhall
         cp ${envDhall} work/env.dhall
         cat > work/eval.dhall <<'EOF'
