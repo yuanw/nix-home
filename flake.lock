@@ -878,15 +878,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798768138,
-        "narHash": "sha256-93utj4zpl87iJhPsmriaYjwq9Fz7W60Wipn0hqogFp4=",
+        "lastModified": 1798858602,
+        "narHash": "sha256-LiO0FaXG3DiTq4KR5NnR0Z/LO/mphC5GMMTSCJFW1SE=",
         "owner": "yuanw",
         "repo": "guillotine",
-        "rev": "0a251b60a305829936ec7d8e5e4bc2e707730556",
+        "rev": "b41defed9682ec7e4e37de26688444ef4fe94c03",
         "type": "github"
       },
       "original": {
         "owner": "yuanw",
+        "ref": "feat/modular-factory",
         "repo": "guillotine",
         "type": "github"
       }

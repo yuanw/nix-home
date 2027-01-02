@@ -89,6 +89,7 @@
       ./wm/yabai.nix
       ./login-items.nix
       ./macintosh.nix
+      ./guillotine
       ./neru
       ./nix-casks.nix
       ./terminal/codesign-darwin.nix

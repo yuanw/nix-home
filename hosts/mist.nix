@@ -5,6 +5,11 @@
   pkgs,
   ...
 }:
+let
+  # Single toggle between the unified Guillotine daemon (true) and the legacy
+  # 4-daemon stack (false: neru + switchblade + omniwm + skhd).
+  useUnifiedGuillotine = true;
+in
 {
 
   imports = [
@@ -145,10 +150,11 @@
           resolution = "1080x1920";
           hiDPI = true;
           rotation = 90;
-          # Corner-only staircase placement (bottom-left of 1920x1280 BenQ at 0x0)
-          # per OmniWM's multi-monitor guide so inactive windows don't bleed across
-          # a shared edge; logical left/right order lives in routingMonitors below.
-          placement = "-1080x1280";
+          # placement = "-1080x1280";
+          # Side-by-side (-1080x0) for unified Guillotine so the mouse glides
+          # across the shared edge; corner-only staircase (-1080x1280) when
+          # reverted to OmniWM so inactive windows don't bleed across the edge.
+          placement = if useUnifiedGuillotine then "-1080x0" else "-1080x1280";
         };
       };
     };
@@ -196,7 +202,27 @@
         "Keystroke Pro" = 1572206224;
       };
     };
-    neru.enable = true;
+    guillotine = {
+      enable = useUnifiedGuillotine;
+      wm = {
+        enable = true;
+        workspaceMonitors = {
+          "1" = "BenQ RD280U";
+          "2" = "BenQ RD280U";
+          "3" = "BenQ RD280U";
+          "4" = "LG HDR 4K";
+          "5" = "LG HDR 4K";
+          "6" = "LG HDR 4K";
+          "7" = "LG HDR 4K";
+          "8" = "LG HDR 4K";
+          "9" = "LG HDR 4K";
+        };
+      };
+      launcher.enable = true;
+      launcher.summonHotkey = "Cmd+Space";
+      shell.bar.position = "right";
+    };
+    neru.enable = !useUnifiedGuillotine;
     browsers = {
       librewolf = {
         enable = true;
@@ -255,13 +281,13 @@
       enable = true;
     };
     switchblade = {
-      enable = true;
+      enable = !useUnifiedGuillotine;
       passExtension.enable = true;
       settings.summon_hotkey = "cmd+space";
     };
     wm = {
       omniwm = {
-        enable = true;
+        enable = !useUnifiedGuillotine;
         # Two-monitor Mac mini desk topology (LG left, BenQ right); UUIDs are
         # resolved automatically by omniwm-sync-displays.
         routingMonitors = [

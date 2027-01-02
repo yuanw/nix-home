@@ -11,6 +11,7 @@ hm@{ pkgs, ... }:
     ./home/gpg.nix
     ./home/iets.nix
     ./home/nix.nix
+    ./home/ssh.nix
   ];
   home.username = config.my.username;
   home.homeDirectory = config.my.homeDirectory;
