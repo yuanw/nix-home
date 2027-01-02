@@ -65,6 +65,7 @@
     ai.enableOllama = true;
     mics-skills.enable = true;
     pi.enable = true;
+    antigravity-cli.enable = true;
     secrets.agenix = {
       enable = true;
     };
