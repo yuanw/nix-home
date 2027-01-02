@@ -196,7 +196,7 @@
         "Keystroke Pro" = 1572206224;
       };
     };
-    neru = {
+    guillotine = {
       enable = true;
       wm = {
         enable = true;
