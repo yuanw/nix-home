@@ -8,7 +8,7 @@
 let
   # Single toggle between the unified Guillotine daemon (true) and the legacy
   # 4-daemon stack (false: neru + switchblade + omniwm + skhd).
-  useUnifiedGuillotine = true;
+  useUnifiedGuillotine = false;
 in
 {
 
@@ -16,12 +16,7 @@ in
     inputs.self.myModules.common
     inputs.self.myModules.darwin
     ../modules/hledger.nix
-    # jellyfin-darwin.nix now lives in the nix-home-private repo (modules/jellyfin-darwin.nix)
   ];
-
-  # 1Password comes from modules/_1password.nix now (pkgs._1password-gui into
-  # /Applications, op into /usr/local/bin) - a cask copy here would register the
-  # same bundle twice and fight the CLI integration.
 
   # No racket cask: nix-casks fetches it from mirror.racket-lang.org, which
   # rebuilt the 9.3 DMG in place, so the pinned hash can never match (still
